@@ -465,7 +465,7 @@ Task table columns:
 
 Every turn re-reads your whole context, so a session costs more per task the longer it runs:
 
-- Hand off by the size of your context, by default once it passes about 300k tokens. `bash <skill dir>/scripts/context.sh` prints the figure; append it to each task's commit command, so the check costs no turn of its own. Past the mark, spawn nothing new: let what is in flight finish, merge it, and hand off. The mark is not lower because every handoff needs the human to start the next session.
+- Hand off by the size of your context, by default once it passes about 500k tokens. `bash <skill dir>/scripts/context.sh` prints the figure; append it to each task's commit command, so the check costs no turn of its own. Past the mark, spawn nothing new: let what is in flight finish, merge it, and hand off. The mark is not lower because every handoff needs the human to start the next session.
 - When the script cannot tell, it says so; hand off after a batch then, typically 8–10 merged tasks.
 - Prefer `grep -n` and bounded windows for large files, or delegate them.
 - Query JSON with `jq`.

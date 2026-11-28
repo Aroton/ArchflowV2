@@ -138,7 +138,7 @@ On explicit approval of the final plan, record it in `PROGRESS.md`, set the stat
 1. **Resume** from the run's control files and git, and settle anything a dead session left ("Resume").
 2. **Run the ready tasks through the per-task loop**, in parallel when their files do not overlap ("Per-task loop"). Each task is implemented in an isolated worktree and gets one open-ended review, at the depth its row names. You decide every row of the findings. What gets fixed goes to a fresh fixer, and only the fix is checked. Then the task is squash-merged as one commit.
 3. **At a milestone end**, run full validation, the gate lenses and the whole-milestone counter-review, then the deferral pass, and have a fresh planner detail the next milestone when the plan says so ("Milestones and gates", "Deferral pass").
-4. **Hand off** once your context passes about 300k tokens, which `scripts/context.sh` reports after each merge, or after a batch of typically 8–10 merged tasks when it cannot tell ("Context hygiene"). End with a summary for the human, as "Talking to the human" describes, and the exact command that starts the next session.
+4. **Hand off** once your context passes about 500k tokens, which `scripts/context.sh` reports after each merge, or after a batch of typically 8–10 merged tasks when it cannot tell ("Context hygiene"). End with a summary for the human, as "Talking to the human" describes, and the exact command that starts the next session.
 
 Three things hold throughout. Each run of the tests has one owner ("Where tests run"). Every sub-agent is fresh: never resume or message one that has been idle. And your own context is re-read on every turn, so keep it small: verdict lines and findings tables instead of whole reviews or diffs.
 
