@@ -910,9 +910,9 @@ export function measureRun({
   const fvOpusPct = totalFv > 0 ? round((claude.fixVerifyOnOpus / totalFv) * 100, 0) : 0;
   checks.push({
     name: "Fix-verify Opus share",
-    status: fvOpusPct <= 65 ? "good" : fvOpusPct <= 85 ? "warn" : "bad",
+    status: fvOpusPct <= 35 ? "good" : fvOpusPct <= 65 ? "warn" : "bad",
     value: `${fvOpusPct}% (${claude.fixVerifyOnOpus}/${totalFv})`,
-    target: "≤ 65% (route minor test-backed verifies to Sonnet)",
+    target: "≤ 35% (Opus only for reworks and untested serious fixes)",
   });
 
   return {

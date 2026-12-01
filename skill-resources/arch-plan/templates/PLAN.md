@@ -76,7 +76,8 @@ work, keep only the general pair and give it that guidance.>
 | Write the first plan; a human's revision of the requirements, architecture or invariants | general-purpose + override | `fable` / `high` (always the strongest model) |
 | Detail a later milestone; every other revision, including every revision from a review | general-purpose + override | `opus` / `high` (`fable` when the milestone is marked so, or on escalation) |
 | Implement; fix | the task's implementer agent | `sonnet` / `high` |
-| Task review, `full` or `light`; fix verify; verify | the domain's reviewer | `opus` / `high` |
+| Task review, `full` or `light`; fix verify of a rework, an `opus` fix, or a critical or major fix with no independent test; verify | the domain's reviewer | `opus` / `high` |
+| Fix verify of test- or reference-backed fixes, or of minor fixes | the domain's reviewer + override | `sonnet` / `high` |
 | Counter-review merge; check of a purely mechanical fix | the domain's reviewer + override | `sonnet` / `medium` |
 | Deferral pass | `<name>-reviewer` | `opus` / `high` |
 | Fidelity and architecture lenses | `<name>-reviewer` + override | `fable` / `high` |

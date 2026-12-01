@@ -14,7 +14,7 @@ Automated measurements of whether `/archflow-run` is meeting its goal from [PURP
 | Review signal rate (acted on) | **94.4%** | ≥ 85% | PASS |
 | No-decision review rows | **36.7%** | ≤ 40% (baseline 72%) | PASS |
 | PROGRESS.md live-state hygiene | **66.7 KB** | ≤ 20 KB (archive finished milestones) | ACTION |
-| Fix-verify Opus share | **94% (174/185)** | ≤ 65% (route minor test-backed verifies to Sonnet) | ACTION |
+| Fix-verify Opus share | **94% (174/185)** | ≤ 35% (Opus only for reworks and untested serious fixes) | ACTION |
 
 ## Baseline & Run History
 
