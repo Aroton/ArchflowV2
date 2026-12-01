@@ -1,17 +1,17 @@
 # ArchFlow
 
-A lightweight, human-centered development workflow for Claude Code, Codex, and Google Antigravity: a standalone cross-model counter-review (`archflow-local review`), a repository scaffold for it (`archflow-local init`), and an orchestrated-run workflow (`/archflow-run`) built on both.
+A lightweight, human-centered development workflow for Claude Code, T3 Code, Codex, and Google Antigravity: standalone cross-model review, repository scaffolding, and orchestrated implementation on Claude Code and T3 Code.
 
 ## Repository Structure
 
-- `skills/` holds the portable Agent Skills, the single source of truth. The installer copies them to each client's skill-discovery directory.
+- `skills/` holds the portable Agent Skills. `skill-resources/arch-plan/` holds the shared templates and contracts. The installer copies the skills to each client's skill-discovery directory and includes a local copy of those resources with both orchestration skills.
 - `src/` holds the `archflow-local` CLI: `review` (the counter-review) and `init` (the repository scaffold). `dist/` is the tracked offline bundle the installer ships; `assets/` holds the shipped config template, constitution rules, and rubrics.
 - `PURPOSE.md` says what ArchFlow is trying to accomplish and how to measure it, with no mechanism. It is written by the maintainer, not produced by `/archflow-explore`.
 - `docs/` holds the maintained documentation set (see Documentation); `test/` holds the vitest suites.
 
 ## Skills
 
-The canonical set contains five portable skills:
+The canonical set contains six skills:
 
 | Skill | Purpose |
 |---------|---------|
@@ -20,18 +20,19 @@ The canonical set contains five portable skills:
 | `/archflow-explore` | Explore codebase, produce or refresh the maintained `docs/` documentation set |
 | `/archflow-counter-review [model]` | Run a standalone cross-model counter-review of the working tree or a plan via `archflow-local review`, optionally targeting a specific model or shorthand (e.g. `sol-6.2`, `astra-6.2`, `opus`, `fable`, `hydrogen`, `neon`) |
 | `/archflow-run <name> [ask]` | Plan a large job once, then orchestrate it across fresh sessions with per-task sub-agents, worktrees, and cross-model review sized to each task's risk; markdown state (Claude Code orchestrator) |
+| `$arch-plan-t3 <name> [ask]` | Design, review and implement a substantial change with T3 delegation and repo-configured worker routes |
 
 In Claude Code and Antigravity, invoke skills with `/` (e.g. `/archflow-init`). In Codex, invoke the same skill names with `$` instead of `/`: `$archflow-init`, `$archflow-constitution`, `$archflow-explore`, and `$archflow-counter-review`. `/archflow-run` is installed for every client but currently needs Claude Code as its orchestrator.
 
 ## When ArchFlow applies
 
-`/archflow-run` is required only when the user asks for an orchestrated run or the current work belongs to an existing `.archflow/runs/<name>/`. Ordinary conversation, planning mode, code review, and direct implementation requests proceed normally; the presence of `.archflow/`, installed skills, or this repository does not require starting a run. Start one when the user asks for it, not merely because they ask for a plan or code changes.
+`/archflow-run` in Claude Code and `$arch-plan-t3` in T3 Code apply when the user asks for orchestration or work belongs to an existing `.archflow/runs/<name>/`. Ordinary conversation, planning mode, code review, and direct implementation requests proceed normally. Start a run when the user asks for it.
 
 A run is markdown-driven: its state lives in `.archflow/runs/<name>/` and git, and its own STOP and halt rules (plan approval before code, declared STOPs, the review depth the approved plan assigns each task) govern it. Repository engineering, documentation, and installation-safety rules apply to all work.
 
 ## How It Works
 
-Working files live in `.archflow/`. `config.yaml` (reviewer routing) and `constitution/` (policy rules) are what `archflow-local review` reads; a run keeps its own files under `runs/`. Run directories and the run's generated agents in `.claude/agents/` are working files: tracked in git during development to preserve progress across sessions, removed before a PR by the run's `scripts/cleanup.sh`, which the orchestrator runs when the human says to.
+Working files live in `.archflow/`. `config.yaml` (reviewer routing) and `constitution/` (policy rules) are what `archflow-local review` reads; a run keeps its own files under `runs/`. Run directories and the run's generated agents in `.claude/agents/` are working files: tracked in git during development to preserve progress across sessions, removed before a PR by the run's `shared/scripts/cleanup.sh`, which the orchestrator runs when the human says to.
 
 ```
 .archflow/
@@ -51,6 +52,8 @@ Working files live in `.archflow/`. `config.yaml` (reviewer routing) and `consti
       reviews/                # Per-task findings
       research/               # Persisted research
       packets/                # Per-task packets (gitignored)
+      worktrees.tsv           # Delegated checkout paths and release status
+      worktrees/              # Run-local scratch review worktrees (gitignored)
 ```
 
 ## Installation
@@ -117,11 +120,11 @@ ArchFlow is written for models that keep improving. Skills must encode *intent a
 
 **What ArchFlow is for is in `PURPOSE.md`: the best automated code for the least compute.** Read that page before reviewing or changing a skill or a workflow, and judge the change against its measures and its "Judging a change" questions. A change that adds a spawn, a reviewer or a stronger model says what it buys.
 
-Within a `/archflow-run`, these human trust boundaries are hard rules:
+Within an orchestrated plan, these human trust boundaries are hard rules:
 
 - No implementation starts until the human explicitly approves the plan, and every declared STOP is approved explicitly; silence is not approval.
-- The first plan is written by a planner sub-agent on the strongest model available, never by the orchestrating session and never on a cheaper model, unless the human names another model for it; so is a revision the human asks for that changes the requirements, the architecture or the invariants. Later milestones and other revisions, including every revision from a review, are written by a planner sub-agent on `opus` at `high`, never by the orchestrating session, and go to the strongest model when the plan marks a milestone for it or the work would change the architecture. The orchestrating session is meant to run on a cheaper model (`opus` at `high` effort today). A session on any other model, stronger or weaker, does no run work until the human explicitly says to continue on it.
-- Every task gets the review depth the approved plan assigns it, and never less than an in-model review by an agent that did not write the work. A task whose depth includes the cross-model counter-review does not merge without it: if it cannot run, report the blocker; never substitute self-review. The human may explicitly waive it for a named task; record the waiver in the run's `DECISIONS.md`.
+- A planner sub-agent writes the first plan and revisions that change requirements, architecture or invariants, using the strongest available route unless the human names another. In Claude Code, the default orchestrator and later planner routes are `opus` at `high`, with the skill's explicit model-mismatch approval and planner escalation rules. In T3 Code, the orchestrator is the session the human selects and the repository config and approved plan set the delegate routes. Handoffs preserve approvals, completed evidence and review depth.
+- Every task gets the review depth the approved plan assigns it and at least one reviewer who did not write the work. Native Claude plans require an in-model task review. New T3 plans require a cross-family review at either depth and a parallel, equally weighted second opinion on full tasks. If a required review cannot run, report the blocker. The human may explicitly waive additional coverage for a named task. Record the waiver in the run's `DECISIONS.md`.
 - Never push, deploy, install into machine-global locations, or delete user data without the human asking.
 - Correspondence with the human is conversational and human-readable: what needs attention, why it matters, and the choices in plain language. Keep digests, JSON, internal paths, and protocol codes out of it unless asked for diagnostics.
 - The plan must always reflect reality: update it when implementation deviates. Durable, task-independent conventions get proposed for the project's CLAUDE.md (`.archflow/runs/` is deleted before a PR, so anything permanent must live outside it).

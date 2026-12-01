@@ -71,14 +71,35 @@ describe("config template", () => {
     });
   });
 
-  it("writes only the keys review reads", async () => {
+  it("writes standalone and T3 routing keys", async () => {
     const config = parseConfigYaml(await template(), "config.template.yaml");
 
-    expect(Object.keys(config).sort()).toEqual(["approval_rules", "producers", "roles", "schema_version"]);
+    expect(Object.keys(config).sort()).toEqual(["approval_rules", "producers", "roles", "run", "schema_version"]);
     expect(Object.keys(config.roles).sort()).toEqual([...ROUTING_ROLES].sort());
     for (const host of ["claude", "codex", "antigravity"] as const) {
       expect(Object.keys(config.producers?.[host] ?? {}).every((role) => role === "counter-reviewers" || (ROUTING_ROLES as readonly string[]).includes(role))).toBe(true);
     }
+  });
+
+  it("accepts T3 worker routes without changing standalone producer routes", async () => {
+    const source = await template();
+    const config = parseConfigYaml(source);
+    expect(config.run).toMatchObject({
+      designer: { model: "claude-fable-5-2", effort: "high" },
+      implementer: { model: "gpt-6.2-sol", effort: "high" },
+    });
+    expect(config.run?.["task-reviewer"]).toEqual({ model: "claude-opus-5-5", effort: "high" });
+    expect(config.run?.["second-opinion-reviewer"]).toEqual({ model: "gpt-6.2-astra", effort: "high" });
+    expect(() => parseConfigYaml(source.replace(
+      "second-opinion-reviewer: { model: gpt-6.2-astra",
+      "second-opinion-reviewer: { model: claude-opus-5-5",
+    )))
+      .toThrow("task reviewers must use distinct models");
+    const { run: _run, ...legacy } = config;
+    expect(configuredRoutes(config, "phase-impl", "counter-reviewer", "claude"))
+      .toEqual(configuredRoutes(legacy, "phase-impl", "counter-reviewer", "claude"));
+    expect(() => parseConfigYaml(source.replace("\nrun:\n", "\nrun:\n  orchestrator: { model: gpt-6.2-sol, effort: high }\n")))
+      .toThrow();
   });
 
   it("reads a config written by the earlier template and resolves the same routes", async () => {

@@ -18,6 +18,7 @@ async function checkoutCopy(): Promise<string> {
     cp(join(repositoryRoot, "dist"), join(root, "dist"), { recursive: true }),
     cp(join(repositoryRoot, "assets"), join(root, "assets"), { recursive: true }),
     cp(join(repositoryRoot, "skills"), join(root, "skills"), { recursive: true }),
+    cp(join(repositoryRoot, "skill-resources"), join(root, "skill-resources"), { recursive: true }),
     cp(join(repositoryRoot, "install.sh"), join(root, "install.sh")),
     cp(join(repositoryRoot, "package.json"), join(root, "package.json")),
   ]);
@@ -241,10 +242,29 @@ describe("installer", () => {
       expect(await readFile(join(skillRoot, ".archflow-installed"), "utf8")).toContain("archflow-counter-review/SKILL.md");
     }
     const runSkill = await readFile(join(root, "skills", "archflow-run", "SKILL.md"), "utf8");
+    const common = join(root, "skill-resources", "arch-plan");
+    const sharedFiles = (await readdir(common, { recursive: true, withFileTypes: true }))
+      .filter((entry) => entry.isFile())
+      .map((entry) => join(entry.parentPath, entry.name).slice(common.length + 1));
     for (const skillRoot of [claudeSkillRoot, codexSkillRoot, antigravitySkillRoot]) {
       expect(await readFile(join(skillRoot, "archflow-run", "SKILL.md"), "utf8")).toBe(runSkill);
       expect(await readFile(join(skillRoot, "archflow-run", "scripts", "counter-review.sh"), "utf8")).toContain("archflow-local} review");
+      const manifest = await readFile(join(skillRoot, ".archflow-installed"), "utf8");
+      for (const skill of ["archflow-run", "arch-plan-t3"]) {
+        expect((await lstat(join(skillRoot, skill, "shared"))).isDirectory()).toBe(true);
+        for (const file of sharedFiles) {
+          const path = join(skill, "shared", file);
+          expect((await lstat(join(skillRoot, path))).isFile()).toBe(true);
+          expect(await readFile(join(skillRoot, path))).toEqual(await readFile(join(common, file)));
+          expect(manifest).toContain(`${path}\n`);
+        }
+      }
     }
+    expect(await readFile(join(codexSkillRoot, "arch-plan-t3", "SKILL.md"), "utf8"))
+      .toBe(await readFile(join(root, "skills", "arch-plan-t3", "SKILL.md"), "utf8"));
+    expect(await readFile(join(codexSkillRoot, ".archflow-installed"), "utf8"))
+      .toContain("arch-plan-t3/scripts/policy.py\n");
+    expect(installed.stdout).toContain("T3 Code: $arch-plan-t3\n");
     expect(installed.stdout).toContain("Claude Code: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review, /archflow-run\n");
     expect(installed.stdout).toContain("Codex: $archflow-init, $archflow-constitution, $archflow-explore, $archflow-counter-review\n");
     expect(installed.stdout).toContain("Antigravity: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review\n");
@@ -307,8 +327,8 @@ describe("installer", () => {
     for (const skillRoot of [claudeSkillRoot, codexSkillRoot, antigravitySkillRoot]) {
       for (const skill of RETIRED_SKILLS) expect(await exists(join(skillRoot, skill)), `${skillRoot}/${skill}`).toBe(false);
       expect(await exists(join(skillRoot, "archflow-phase"))).toBe(false);
-      expect((await readdir(skillRoot)).filter((name) => name.startsWith("archflow-")).sort())
-        .toEqual(["archflow-constitution", "archflow-counter-review", "archflow-explore", "archflow-init", "archflow-run"]);
+      expect((await readdir(skillRoot)).filter((name) => name.startsWith("archflow-") || name === "arch-plan-t3").sort())
+        .toEqual(["arch-plan-t3", "archflow-constitution", "archflow-counter-review", "archflow-explore", "archflow-init", "archflow-run"]);
       const manifest = await readFile(join(skillRoot, ".archflow-installed"), "utf8");
       for (const skill of RETIRED_SKILLS) expect(manifest).not.toContain(`${skill}/`);
     }
@@ -405,8 +425,15 @@ describe("installer", () => {
     await mkdir(skillRoot, { recursive: true });
     await symlink(join(outside, "archflow-prd"), join(skillRoot, "archflow-prd"));
     await symlink(join(outside, "archflow-init"), join(skillRoot, "archflow-init"));
-    // The owner manifest lists files the release dropped, reachable only through the links.
+    const sharedLink = join(skillRoot, "archflow-run", "shared", "HANDOFF.md");
+    await mkdir(dirname(sharedLink), { recursive: true });
+    await symlink(join(outside, "archflow-init", "SKILL.md"), sharedLink);
+    const sharedBlock = join(skillRoot, "arch-plan-t3", "shared");
+    await mkdir(dirname(sharedBlock), { recursive: true });
+    await writeFile(sharedBlock, "human-owned file\n");
+    // The owner manifest lists dropped files behind entries that now block their paths.
     await writeFile(join(skillRoot, ".archflow-installed"), [
+      "arch-plan-t3/shared/obsolete.md",
       "archflow-init/SKILL.md",
       "archflow-init/obsolete/old.md",
       "archflow-prd/SKILL.md",
@@ -421,6 +448,9 @@ describe("installer", () => {
     expect(await treeSnapshot(outside)).toEqual(outsideBefore);
     expect((await lstat(join(skillRoot, "archflow-prd"))).isSymbolicLink()).toBe(true);
     expect((await lstat(join(skillRoot, "archflow-init"))).isSymbolicLink()).toBe(true);
+    expect((await lstat(sharedLink)).isSymbolicLink()).toBe(true);
+    expect(await readFile(sharedBlock, "utf8")).toBe("human-owned file\n");
+    expect(installed.stderr).toContain(`Kept ${sharedBlock}: its file type blocks installing`);
     expect(installed.stderr).toContain(
       `Kept the files an earlier install put under ${join(skillRoot, "archflow-init")}: it is a symbolic link, so the installer does not remove anything through it.`,
     );
@@ -438,10 +468,40 @@ describe("installer", () => {
       .toBe(await readFile(join(root, "skills", "archflow-run", "SKILL.md"), "utf8"));
     const manifest = await readFile(join(skillRoot, ".archflow-installed"), "utf8");
     expect(manifest).not.toContain("archflow-init/");
+    expect(manifest).not.toContain("arch-plan-t3/shared/");
+    expect(manifest).toContain("arch-plan-t3/SKILL.md\n");
+    expect(manifest).not.toContain("archflow-run/shared/HANDOFF.md");
+    expect(manifest).toContain("archflow-run/shared/templates/PLAN.md\n");
     expect(manifest).toContain("archflow-run/SKILL.md\n");
     expect(installed.stdout).toContain("Claude Code: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review, /archflow-run\n");
 
     expect(await realHomeFingerprint()).toEqual(realHomeBefore);
+  }, TEST_TIMEOUT_MS);
+
+  it("installs shared plan files from the canonical source when checkout links are flattened", async () => {
+    const root = await checkoutCopy();
+    const home = join(root, "home");
+    const source = join(root, "skills");
+    const stub = join(source, "arch-plan-t3", "shared");
+    const expanded = join(source, "archflow-run", "shared");
+    await rm(stub);
+    await rm(expanded);
+    await writeFile(stub, "../../skill-resources/arch-plan");
+    await mkdir(expanded);
+    await writeFile(join(expanded, "HANDOFF.md"), "stale expanded copy\n");
+    await writeFile(join(expanded, "extra.md"), "unrelated copy-only file\n");
+
+    const installed = runInstaller(root, home, join(home, "bin"));
+    expect(installed.status, installed.stderr).toBe(0);
+    const skillRoot = join(home, ".claude", "skills");
+    const manifest = (await readFile(join(skillRoot, ".archflow-installed"), "utf8")).split("\n");
+    const handoff = await readFile(join(root, "skill-resources", "arch-plan", "HANDOFF.md"), "utf8");
+    for (const skill of ["arch-plan-t3", "archflow-run"]) {
+      const relative = join(skill, "shared", "HANDOFF.md");
+      expect(await readFile(join(skillRoot, relative), "utf8")).toBe(handoff);
+      expect(manifest.filter((path) => path === relative)).toHaveLength(1);
+    }
+    expect(await exists(join(skillRoot, "archflow-run", "shared", "extra.md"))).toBe(false);
   }, TEST_TIMEOUT_MS);
 
   describe("Antigravity registration cleanup", () => {
@@ -538,9 +598,20 @@ describe("installer", () => {
     const skillRoot = join(home, ".claude", "skills");
     await mkdir(join(skillRoot, "unrelated"), { recursive: true });
     await mkdir(join(skillRoot, "archflow-status"), { recursive: true });
+    const oldTemplates = join(skillRoot, "archflow-run", "templates");
+    await mkdir(oldTemplates, { recursive: true });
     await writeFile(join(skillRoot, "unrelated", "SKILL.md"), "human-owned\n");
     await writeFile(join(skillRoot, "archflow-status", "obsolete.md"), "obsolete\n");
-    await writeFile(join(skillRoot, ".archflow-installed"), "archflow-status/obsolete.md\n");
+    await writeFile(join(oldTemplates, "PLAN.md"), "customized installed template\n");
+    const pristine = await readFile(join(root, "skill-resources", "arch-plan", "templates", "DEFERRED.md"));
+    await writeFile(join(oldTemplates, "DEFERRED.md"), pristine);
+    await writeFile(join(oldTemplates, "notes.md"), "human-owned notes\n");
+    const existing = join(skillRoot, "arch-plan-t3", "SKILL.md");
+    await mkdir(dirname(existing), { recursive: true });
+    await writeFile(existing, "human-owned skill\n");
+    await writeFile(join(skillRoot, ".archflow-installed"), [
+      "archflow-status/obsolete.md", "archflow-run/templates/DEFERRED.md", "archflow-run/templates/PLAN.md",
+    ].join("\n") + "\n");
 
     const installed = runInstaller(root, home, bin);
     expect(installed.error).toBeUndefined();
@@ -549,6 +620,11 @@ describe("installer", () => {
     await expect(readFile(join(skillRoot, "archflow-status", "obsolete.md"))).rejects.toMatchObject({ code: "ENOENT" });
     // The directory the pruned file left empty goes with it.
     expect(await exists(join(skillRoot, "archflow-status"))).toBe(false);
+    expect(await exists(join(oldTemplates, "DEFERRED.md"))).toBe(false);
+    expect(await readFile(join(oldTemplates, "PLAN.md"), "utf8")).toBe("customized installed template\n");
+    expect(await readFile(join(oldTemplates, "notes.md"), "utf8")).toBe("human-owned notes\n");
+    expect(await readFile(existing, "utf8")).toBe("human-owned skill\n");
+    expect(await readFile(join(skillRoot, ".archflow-installed"), "utf8")).not.toContain("arch-plan-t3/SKILL.md");
     expect(await readFile(join(home, "archflow-home", "bundle", "assets", "config.template.yaml"), "utf8"))
       .toBe(await readFile(join(root, "assets", "config.template.yaml"), "utf8"));
     expect(await readFile(join(home, "archflow-home", "bundle", "assets", "archflow.gitignore"), "utf8"))

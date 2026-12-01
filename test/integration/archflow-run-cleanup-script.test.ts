@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, symlinkSync } from "node:fs";
+import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,14 +12,18 @@ import {
   type TempRepository,
 } from "../helpers/temp-repository.js";
 
-const script = fileURLToPath(new URL("../../skills/archflow-run/scripts/cleanup.sh", import.meta.url));
+const script = fileURLToPath(new URL("../../skill-resources/arch-plan/scripts/cleanup.sh", import.meta.url));
 
 afterAll(() => {
   cleanupTemporaryRepositories();
 });
 
 function cleanup(repository: TempRepository, ...args: readonly string[]): { status: number | null; stdout: string } {
-  const result = spawnSync("bash", [script, repository.path, ...args], {
+  return cleanupAt(repository.path, ...args);
+}
+
+function cleanupAt(path: string, ...args: readonly string[]): { status: number | null; stdout: string } {
+  const result = spawnSync("bash", [script, path, ...args], {
     encoding: "utf8",
     env: {
       ...process.env,
@@ -48,7 +52,7 @@ function repositoryWithRun(label: string): TempRepository {
   repository.write("src/app.ts", "export const app = 1;\n");
   repository.write(".archflow/runs/demo/PLAN.md", "plan\n");
   repository.write(".archflow/runs/demo/reviews/T1-impl.md", "review\n");
-  repository.write(".archflow/runs/demo/.gitignore", "packets/\n");
+  repository.write(".archflow/runs/demo/.gitignore", "/packets/\n/worktrees/\n");
   agent(repository, "demo-implementer", "demo");
   agent(repository, "demo-reviewer", "demo");
   agent(repository, "demo-ui-implementer", "demo");
@@ -160,25 +164,99 @@ describe("archflow-run cleanup script", () => {
     expect(existsSync(join(repository.path, ".archflow/runs/demo/packets/T1-cr1/result.json"))).toBe(true);
   });
 
-  it("removes the run's scratch review worktrees and leaves every other worktree alone", () => {
+  it("preserves external scratch worktrees even when their names match the run", () => {
     const repository = repositoryWithRun("run-cleanup-worktrees");
     const temp = temporaryRoot("run-cleanup-temp");
     const scratchParent = mkdtempSync(join(temp, "archflow-run-demo."));
     const otherRunParent = mkdtempSync(join(temp, "archflow-run-demo-api."));
     repository.git("worktree", "add", "-q", "--detach", join(scratchParent, "wt"), "HEAD");
     repository.git("worktree", "add", "-q", "--detach", join(otherRunParent, "wt"), "HEAD");
+    writeFileSync(join(scratchParent, "wt", "src/app.ts"), "another run's scratch changes\n");
     const task = repository.addWorktree("task-worktree", "task-branch");
     repository.git("-C", task, "commit", "-q", "--allow-empty", "-m", "unmerged work");
 
     const result = cleanup(repository, "demo");
 
     expect(result.status, result.stdout).toBe(0);
-    expect(result.stdout).toContain(`removed: scratch worktree ${join(scratchParent, "wt")}`);
-    expect(existsSync(scratchParent)).toBe(false);
+    expect(result.stdout).toContain(`left alone: worktree ${join(scratchParent, "wt")} [detached]`);
+    expect(readFileSync(join(scratchParent, "wt", "src/app.ts"), "utf8")).toBe("another run's scratch changes\n");
     expect(existsSync(join(otherRunParent, "wt", "src/app.ts"))).toBe(true);
     expect(existsSync(join(task, "src/app.ts"))).toBe(true);
     expect(result.stdout).toContain(`left alone: worktree ${task} [task-branch], 0 uncommitted files`);
     expect(result.stdout).toContain(`left alone: worktree ${join(otherRunParent, "wt")} [detached]`);
     expect(repository.git("branch", "--list", "task-branch")).toContain("task-branch");
+  });
+
+  it("cleans released nested and host-owned worktrees from a linked parent worktree", () => {
+    const repository = repositoryWithRun("run-cleanup-nested");
+    const parent = repository.addWorktree("parent", "run-branch");
+    const run = join(parent, ".archflow/runs/demo");
+    const task = join(run, "worktrees", "task with spaces");
+    const scratch = join(run, "worktrees", "review.Abc123", "wt");
+    const host = repository.addWorktree("host", "host-branch");
+    const head = repository.git("rev-parse", "HEAD");
+    repository.git("-C", parent, "worktree", "add", "-q", "-b", "nested-task", task, head);
+    repository.git("-C", parent, "worktree", "add", "-q", "--detach", scratch, head);
+    writeFileSync(join(scratch, "src/app.ts"), "scratch-only delta\n");
+    writeFileSync(join(run, "worktrees.tsv"), `${task}\t${head}\n${host}\t${head}\n`);
+    repository.git("-C", parent, "add", ".archflow/runs/demo/worktrees.tsv");
+    repository.git("-C", parent, "commit", "-qm", "Release reviewed worktrees");
+
+    const preview = cleanupAt(parent, "demo", "--dry-run");
+    expect(preview.status, preview.stdout).toBe(0);
+    expect(preview.stdout).toContain(`would remove: task worktree ${task}`);
+    expect(existsSync(scratch)).toBe(true);
+
+    const result = cleanupAt(parent, "demo");
+    expect(result.status, result.stdout).toBe(0);
+    expect(existsSync(run)).toBe(false);
+    expect(existsSync(host)).toBe(false);
+    expect(existsSync(task)).toBe(false);
+    expect(existsSync(scratch)).toBe(false);
+    const worktrees = repository.git("worktree", "list", "--porcelain");
+    expect(worktrees).toContain(parent);
+    expect(worktrees).not.toContain(task);
+    expect(worktrees).not.toContain(host);
+  });
+
+  it("retains the run when a nested worktree is unknown, pending, or changed after release", () => {
+    const repository = repositoryWithRun("run-cleanup-worktree-guard");
+    const run = join(repository.path, ".archflow/runs/demo");
+    const task = join(run, "worktrees", "task");
+    const head = repository.git("rev-parse", "HEAD");
+    repository.git("worktree", "add", "-q", "-b", "nested-task", task, head);
+
+    const unknown = cleanup(repository, "demo");
+    expect(unknown.status, unknown.stdout).toBe(1);
+    expect(unknown.stdout).toContain("Unregistered run worktree");
+
+    writeFileSync(join(run, "worktrees.tsv"), `${task}\tpending\n`);
+    repository.commitAll("Record task worktree");
+    const pending = cleanup(repository, "demo");
+    expect(pending.status, pending.stdout).toBe(1);
+    expect(pending.stdout).toContain("Worktree is still pending");
+
+    writeFileSync(join(run, "worktrees.tsv"), `${task}\t${head}\n`);
+    repository.commitAll("Release task worktree");
+    writeFileSync(join(task, "src/app.ts"), "new edits after release\n");
+    const dirty = cleanup(repository, "demo");
+    expect(dirty.status, dirty.stdout).toBe(1);
+    expect(dirty.stdout).toContain("Worktree contains local files or changes");
+    expect(readFileSync(join(task, "src/app.ts"), "utf8")).toBe("new edits after release\n");
+    expect(existsSync(join(run, "worktrees.tsv"))).toBe(true);
+  });
+
+  it("refuses cleanup before removing worktrees when a run contains ignored user files", () => {
+    const repository = repositoryWithRun("run-cleanup-ignored");
+    repository.write(".gitignore", "*.log\n");
+    const task = repository.addWorktree("host", "host-branch");
+    repository.write(".archflow/runs/demo/worktrees.tsv", `${task}\t${repository.git("rev-parse", "HEAD")}\n`);
+    repository.commitAll("Record release and ignore rule");
+    repository.write(".archflow/runs/demo/research/session.log", "user notes\n");
+    const result = cleanup(repository, "demo");
+    expect(result.status, result.stdout).toBe(1);
+    expect(result.stdout).toContain(".archflow/runs/demo/research/session.log");
+    expect(readFileSync(join(repository.path, ".archflow/runs/demo/research/session.log"), "utf8")).toBe("user notes\n");
+    expect(existsSync(task)).toBe(true);
   });
 });

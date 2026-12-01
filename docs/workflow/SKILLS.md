@@ -1,8 +1,8 @@
 # workflow/SKILLS
 
-**Explored:** 2026-11-11 · **Commit:** `f1fe689` · **Covers:** `skills/`, `src/init/`, `src/local/`, `assets/constitution/`, `skills/archflow-run/scripts/counter-review.sh`, `skills/archflow-run/scripts/cleanup.sh`, `skills/archflow-run/scripts/wait.sh`
+**Explored:** 2026-11-11 · **Commit:** `f1fe689` · **Covers:** `skills/`, `skill-resources/`, `install.sh`, `src/init/`, `src/local/`, `assets/constitution/`, `skills/archflow-run/scripts/counter-review.sh`, `skill-resources/arch-plan/scripts/cleanup.sh`, `skills/archflow-run/scripts/wait.sh`
 
-ArchFlow ships five skills. Each is a short, portable instruction file (the Agent Skills format) in `skills/`, and the installer copies the same set into Claude Code, Codex and Antigravity. Skills do not carry workflow state or talk to a server: the only program behind them is `archflow-local` ([COMMANDS](../cli/COMMANDS.md)), and the only durable state is ordinary files in the repository and Git.
+ArchFlow ships six skills in `skills/`. The installer copies the same set into Claude Code, Codex and Antigravity. The orchestration skills use host tools to launch agents and keep durable state in the repository and Git.
 
 | Skill | Purpose |
 | --- | --- |
@@ -11,6 +11,7 @@ ArchFlow ships five skills. Each is a short, portable instruction file (the Agen
 | `archflow-explore` | Produce or refresh the maintained `docs/` set |
 | `archflow-counter-review [model]` | Run a standalone cross-model counter-review of the working tree or a plan, optionally targeting a specific model or shorthand |
 | `archflow-run <name> [ask]` | Plan a large job once, then orchestrate it across fresh sessions with sub-agents, worktrees and cross-model review |
+| `arch-plan-t3 <name> [ask]` | Design, approve and implement a substantial change using T3 Code delegation and repository-configured worker routes |
 
 Claude Code and Antigravity invoke skills with `/` (`/archflow-init`, `/archflow-counter-review sol-6.2`); Codex uses `$` (`$archflow-init`, `$archflow-counter-review sol-6.2`). `archflow-run` is installed for every client but needs Claude Code as the orchestrator, because it generates `.claude/agents` and spawns worktree-isolated sub-agents; in another client it says so and stops.
 
@@ -20,13 +21,17 @@ flowchart LR
     K["archflow-constitution"] -->|edits rules| F
     C["archflow-counter-review"] -->|archflow-local review| L["archflow-local review"]
     R["archflow-run"] -->|counter-review.sh| L
+    T["arch-plan-t3"] -->|delegates workers and reviews| T3["T3 Code"]
+    R --> Ledger[".archflow/runs/&lt;name&gt;/ and Git"]
+    T --> Ledger
+    F --> T
     F -->|read on every review| L
     E["archflow-explore"] -->|writes| D["docs/"]
 ```
 
 ## archflow-init
 
-Runs `archflow-local init` from the repository root. It scaffolds `.archflow/config.yaml` (reviewer routing and approval rules), `.archflow/constitution/` (the repository's policy rules) and `.archflow/.gitignore`, removes the MCP registrations earlier versions of init wrote, and reports diagnostics: the Node version, whether the Claude and Codex CLIs are installed and logged in, and whether an ancestor Git ignore rule hides the generated files.
+Runs `archflow-local init` from the repository root. It scaffolds `.archflow/config.yaml` (standalone reviewer routing, T3 worker defaults, and approval rules), `.archflow/constitution/` (the repository's policy rules) and `.archflow/.gitignore`, removes the MCP registrations earlier versions of init wrote, and reports diagnostics: the Node version, whether the Claude and Codex CLIs are installed and logged in, and whether an ancestor Git ignore rule hides the generated files.
 
 The skill explains the outcome in plain language. It refuses to overstate the isolation of reviewers (the diagnostics themselves say it is best-effort), never edits the project's own `.gitignore` (it asks the human to add exceptions instead), and treats a `scaffold-diverged` refusal as a question for the human: keep the repository's files, or re-run with `--force`. Invoking the skill authorizes scaffolding the shipped defaults, removing the legacy registrations init reports, and committing the resulting repository files; the skill performs that commit itself after the checks pass. When the human asks how reviewers are routed, it explains the `roles` and `producers` sections of the config and points at the commented example in the template.
 
@@ -45,6 +50,22 @@ Produces or refreshes the maintained documentation set (this directory): caps-na
 ## archflow-counter-review
 
 Runs a standalone `archflow-local review` against the current working tree (or a proposed plan) without configuring an orchestrated run. With no arguments, it runs every applicable role under `.archflow/config.yaml` (or the shipped defaults). When the user passes a model or shorthand such as `sol-6.2`, `astra-6.2`, `opus`, `fable`, `sonnet`, `hydrogen`, or `neon`, it resolves the model ID and passes per-call `review_routes` in the payload for `counter-reviewer` and `test-reviewer`, leaving `.archflow/config.yaml` untouched. Scratch payload and result files live in a temporary directory outside the repository so they never contaminate the reviewed subject or trigger `SUBJECT_CHANGED`. The skill translates the returned reports into a plain-language summary, honors every `human_review_reasons` entry, refuses to substitute self-review when a role fails, and waits for the user before editing files or committing.
+
+## arch-plan-t3
+
+Invoke `$arch-plan-t3 <name> [ask]` in T3 Code. The active session's model and effort are the orchestrator route. GPT‑6.2 Sol High is a recommended starting point. Aim for a handoff by 250k context tokens when T3 reports context size.
+
+Set worker routes under `run` in the committed `.archflow/config.yaml`. ArchFlow uses Fable 5.2 High for design and architectural revisions. Sol High covers ordinary implementation, fixes, dogfood and runtime gates, and verification of major, critical or reading-based fixes. Astra High handles milestone planning, fidelity and architecture review, difficult implementation, and critical fixes. Terra High reviews tests and verifies minor test-backed fixes. Fable High adds targeted review for failures that are hard to detect. Hydrogen High judges the constitution on plans and at milestone gates. Targeted exploration uses Haiku 5.5 at extra-high effort.
+
+Every task in a new T3 plan gets Opus High as the independent cross-family reviewer. Full tasks also get an Astra High second opinion and a Terra High test specialist. T3 launches the independent task reviewers together against the same pinned revision. The orchestrator weighs both findings by the evidence they cite. Standalone reviews use their own producer and fallback routing, with Sol High as the generic counter-review fallback.
+
+T3 launches the designer, isolated implementers, and fresh reviewers. Reviews refer to immutable Git commits. The policy helper reads the committed YAML config and effective constitution, matches approval paths, and resolves review assignments. The orchestrator checks T3's completion and report evidence before integrating a task. The review gates, explicit approvals and local commit convention follow the shared workflow.
+
+Both skills share the plan and ledger under `.archflow/runs/<name>/`. To switch hosts, settle the current task or reach a STOP, then invoke the other skill with the same name on the same branch. Preserve approvals, review depth, and completed evidence. If the incoming host needs a different worker or reviewer route, approve that replacement for future work before it starts. See [the handoff contract](../../skill-resources/arch-plan/HANDOFF.md).
+
+The templates, contracts, and cleanup script have one source under `skill-resources/arch-plan/`. In a checkout, each skill's `shared/` path links to that source. The installer reads the canonical directory directly, copies its files into each skill's own `shared/` directory, and records the copies in its ownership manifest. It preserves unowned destination files, modified legacy templates, and symlinks that block an installation path.
+
+Implementation and fixes stay in isolated worktrees. Both skills record host-created checkouts in a run-owned ledger. ArchFlow's scratch review checkouts go under the parent worktree's ignored `.archflow/runs/<name>/worktrees/` directory. Git supports this location when the parent is itself a linked worktree. [Worktree contract](../../skill-resources/arch-plan/WORKTREES.md)
 
 ## archflow-run
 
@@ -197,13 +218,13 @@ A kind of work becomes a domain when its guidance really differs from the rest o
 
 There is no separate fixer agent. A fix needs the same guidance as the work it corrects, so a fixer is a fresh spawn of the task's implementer agent in fix mode; it has none of the implementer's context because it is a new agent. Explorers, the planner and the cross-model reviewers stay general and get what they need in a brief. The roster can change during a run: when the same finding keeps returning in one domain, the orchestrator adds the lesson to that domain's agents, and a planner adds a domain when a later milestone opens one. Prompts stay short, and the human approves the agents together with the plan. A gate teaches the agents as repeated findings do: a critical or major confirmed at a gate is something a task review let through, so the orchestrator adds what a task reviewer would have had to look for to that reviewer's lenses.
 
-**Why a script removes the run.** The run's files and generated agents are working files: tracked on the run branch so a fresh session can resume, and out of place in a pull request. Removing them by hand meant an agent deleting files one by one and guessing which agent definitions were the run's. `scripts/cleanup.sh` does it in one step, and only when the human says to, because they may still want to read the plan, the decisions or the reviews. It is built so that it cannot lose anything:
+**Why a script removes the run.** The run's files and generated agents are working files: tracked on the run branch so a fresh session can resume, and out of place in a pull request. Removing them by hand meant an agent deleting files one by one and guessing which agent definitions were the run's. `shared/scripts/cleanup.sh` does it in one step, and only when the human says to, because they may still want to read the plan, the decisions or the reviews. It is built so that it cannot lose anything:
 
 - It removes the run directory and the agent files that are provably this run's: named for the run, with a matching frontmatter name and the description sentence "Spawned only by the <name> orchestrator". That sentence separates run `foo` with a domain `bar` from a run called `foo-bar`. Anything else under the same name, a person's own agent or a symbolic link, is kept and reported.
 - It refuses while any of those files has uncommitted changes. Everything it deletes is therefore in git history, and it commits the deletion on its own, so one `git revert` brings the run back.
-- It never touches a branch or a sub-agent's worktree. It lists the worktrees that remain so the orchestrator or the human can deal with them deliberately.
+- It removes recorded worktrees at their released commits after checking for local files. It clears review scratch worktrees physically inside the run directory. Pending or unknown nested worktrees and ignored user files outside the run's scratch directories keep the ledger in place. It preserves branch refs and other runs' worktrees.
 
-**Why the run cleans up worktrees and temp directories as it goes.** Claude Code keeps a sub-agent's worktree and branch whenever the agent changed anything, so every task leaves one, and the reviews build scratch worktrees under the temp directory. Nobody can tell later which of these are safe to delete. The orchestrator therefore removes a task's worktree and branch right after the task's commit, sweeps `git worktree list` at each handoff and at completion, and deletes a scratch worktree with its directory when the review returns. Scratch directories are named for the run so the cleanup script can remove any that a dead session left. `scripts/wait.sh` looks after its own handles: each time a command starts, it deletes the handles last touched over a day ago whose command has finished or whose runner is gone. Unmerged work is never swept away: a leftover worktree with changes goes to a reviewer first, then is merged or discarded on purpose.
+The orchestrator can remove a released task worktree as soon as the task is integrated. It reconciles outstanding worktrees at handoff and completion. Remove a scratch worktree and its empty parent after the review returns. `scripts/wait.sh` also deletes stale handles for finished commands or missing runners.
 
 **Requirements and design.** Requirements, UX, and load-bearing architecture choices are settled in the clarify-and-explore loop and captured in `research/planning.md` rather than in a separate document stage. Milestones replace per-phase design: a milestone is detailed during planning or "detailed at start", in which case a fresh planner, on Opus unless the milestone escalates, writes its task rows from what the run learned and they are reviewed once without a human gate unless scope or an accepted decision changes: by the plan-stage counter-review, counter-reviewer alone. Another model family reading the rows adds more than a second pass from the same family would, and spends none of the strongest model's allowance.
 
@@ -213,4 +234,4 @@ There is no separate fixer agent. A fix needs the same guidance as the work it c
 - **A skill authorizes only what it says.** An explanation request edits nothing; an edit request authorizes the scoped change and its commit; machine-global installs are never authorized by a skill.
 - **Skills state intent and trust boundaries, not workarounds.** A rule gets "never" or "must" language only when a human needs it; numbers in the skills are defaults.
 - **Payloads.** Small generated JSON can be piped to a payload command on stdin; anything with authored prose or quotes goes in a file passed with `--input`, because shell quoting silently corrupts prose. A command's `{"ok": false}` result also exits nonzero, and the JSON body is the authority for the details.
-- **Needs the CLI.** If `archflow-local` is missing or lacks `review`, the installed ArchFlow predates the skill; the skill tells the human to reinstall rather than installing anything itself.
+- **Host requirements.** Skills that call `archflow-local` check for the command they need. `arch-plan-t3` checks for T3 delegation and its policy helper.

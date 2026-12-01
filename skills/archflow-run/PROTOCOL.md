@@ -19,6 +19,8 @@ Planning has its own file, `PLANNING.md`: the planning agents, the run's generat
   BRIEF.md         the reference-and-validation brief every counter-review receives
   research/        planning.md (the planner's brief) and the explorers' notes, one file per area
   packets/         per-task context packets (gitignored, regenerated on demand)
+  worktrees.tsv    run-owned delegated checkout paths and release status
+  worktrees/       run-local scratch review worktrees (gitignored)
   reviews/         <id>-impl.md, <id>-r<k>.md, gate-<milestone>-<lens>.md, STOP-<n>-report.md
 .claude/agents/<name>[-<domain>]-<role>.md   generated run agents (Claude Code); see "Run agents"
 ```
@@ -33,7 +35,7 @@ Follow it with one sentence on where to resume.
 
 **`PROGRESS.md` holds only what a session needs in order to act next.** Every session reads it whole and then carries it on every turn, and the planner reads it again for each milestone it details, so each line in it is paid for many times. A record of what already happened goes to `HISTORY.md`: a session's report, a deferred finding that closed, and the `Task log` entries of every finished milestone (moved to `HISTORY.md` with a shell command when a milestone completes, so `PROGRESS.md`'s `Task log` holds only the active milestone's tasks). The story of a review stays in its review file. `HISTORY.md` is added to at the end and never read whole; search it with `grep -n` when a question needs the past. The open deferred findings are state, but each is needed only when the task that owns it starts, so they live in `DEFERRED.md` and are read by owner. Left to collect both, one run's `PROGRESS.md` reached 141 KB in seven sessions, about two thirds of it text no later session acted on.
 
-**Removing the run.** These are working files: tracked on the run branch while the run is going, and removed before a pull request. `bash <skill dir>/scripts/cleanup.sh <repository root> <name>` removes them: the run directory, the run's generated agents, and any scratch review worktree the run left in the temp directory, in one local commit that `git revert` undoes. It refuses while a run or agent file has uncommitted changes, so nothing it deletes is lost. It keeps and reports anything it cannot prove is this run's, such as an agent file whose description names another run, and it lists the worktrees that remain without touching them or any branch. `--dry-run` shows what it would do. Run it when the human says to remove the run, at completion or to drop an abandoned run; see the skill's "STOPs and completion".
+**Removing the run.** Use the [shared worktree contract](shared/WORKTREES.md) and its cleanup command after the human authorizes removal. Run files and generated agents are deleted in one local commit, after the accounted-for worktrees are removed.
 
 ## Resume (start of every execution session)
 
@@ -195,12 +197,7 @@ Cost is reviewed like correctness. An implementer reports how long its check too
 
 ## Review depth
 
-Each task row carries a `review` depth, approved with the plan at STOP 0:
-
-- **`full`**, the default: the task changes behavior. That covers source code, test logic, schemas, build or CI configuration, and anything that touches a path under an approval rule or a kind of change a constitution trigger names. It gets the in-model review and the cross-model counter-review.
-- **`light`**: a mistake in the task is cheap and easy to see. Documentation, comments, wording, formatting, regenerated files, a rename the typecheck proves. It gets the in-model review only. Its cross-model coverage is the milestone counter-review.
-
-Depth follows what the diff does, not what the row expected. Raise a task to `full` whenever you judge it needs it, and always when a `light` task's diff turns out to change behavior; its reviewer says so. Lowering a task that changes behavior is the human's to waive. A task you add mid-run takes its depth from the same criteria.
+See [review depth in the shared review contract](shared/REVIEW.md#review-depth).
 
 ## Per-task loop
 
@@ -212,8 +209,8 @@ A change gets one open-ended review. A fresh reviewer asked to review again find
    - Run tasks in parallel only when their file sets do not overlap: typically a handful at once. `wait.sh` keeps their installs and checks from all running at the same moment, so a batch wider than the machine can check mostly waits in its queue.
 2. **Review, once.** When the implementer returns, start the task's reviews together. Other tasks keep moving while they run.
    - Spawn a fresh reviewer: the reviewer agent of the task's domain, which also takes this task's later merge, fix-verify and verify spawns. It runs on `fable` when the row names a `fable` review. Give it the worktree path, the base commit, the packet, the task's review depth, the implementer's `EXTRA` and reported check result, the implementer's notes file `reviews/<id>-impl.md` in the worktree when it wrote one, and the output file `<run dir>/reviews/<id>-r1.md` as an absolute path in this session's checkout. It reviews the diff and its tests against the acceptance criteria by reading them, without repeating the task check, writes its findings table, and returns its verdict without waiting for the counter-review.
-   - For a `full` task, run the cross-model counter-review on its worktree yourself, in the background (see below). A `light` task has none.
-3. **Merge the counter-review** (`full` tasks). When both have finished and the counter-review produced any reports:
+   - For a `full` task, run the cross-model counter-review on its worktree yourself, in the background (see below). If an approved T3 plan requires cross-family review for a `light` task, also launch its cross-family assignment alongside the in-model reviewer. Select `counter-reviewer` alone for that light task unless the plan assigns another specialist. Match the approved route and consider both reports by their evidence.
+3. **Merge the counter-review** (tasks with a required counter-review). When both have finished and the counter-review produced any reports:
    - when the counter-review returned at most two short points (or matched existing rows with no `human_review_reasons` to check against the diff), fold them into the review file yourself — marking `merged by the orchestrator` — instead of spawning a merge-mode reviewer;
    - otherwise, spawn a fresh reviewer in merge mode (`sonnet` / `medium`), with the review file, the worktree path, the packet, and the counter-review's `summary.json`. It folds each counter-review point that matches an existing row into that row, adds a row for every other material point, adds each `human_review_reasons` entry as a row with source `human-review`, and updates the verdict.
    Then:
@@ -271,16 +268,16 @@ A change gets one open-ended review. A fresh reviewer asked to review again find
 8. **Commit.**
    - One commit per task, subject `<name> <id>: <imperative summary>`. The squash merge has staged the task's changes; add the task's own review files by path (`git add <run dir>/reviews/<id>-*`) and the `PROGRESS.md` tick with any `DEFERRED.md` and `HISTORY.md` lines that go with it, and commit the index. `git add -A` in this checkout would sweep in other in-flight tasks' review files.
    - Tick the task log in `PROGRESS.md`: one line with the short SHA, the review file and its counts. What the review found is told in the review file, not repeated here. Close each deferred finding this task carried, using the reviewer's `carried` rows: one that is fixed leaves `DEFERRED.md` and becomes a `- closed` line in `HISTORY.md` with the SHA; one still open stays, routed to a new owner. The tick can ride along with the next commit.
-   - Remove the worktree and its branch once the commit exists: `git worktree remove --force <worktree>`, then `git branch -D <branch>`. The branch needs `-D` because a squash merge leaves it looking unmerged. See "Worktrees and temporary directories".
+   - Release the worktree in the ledger once the integration commit exists. Remove it with `git worktree remove <worktree>` when clean, or leave it recorded for shared cleanup.
 9. **Merge check.** When the tasks that were in flight together are merged, run the task check once over their test files in this checkout. The full build and suite wait for the handoff or the milestone gate. See "Where tests run".
 
 ## Worktrees and temporary directories
 
 The human comes back to this repository long after the run. A worktree, branch or temp directory the run left behind is something they find later and cannot tell is safe to delete, and on a long run these pile up by the dozen. So clean up as each piece of work ends, not at the end of the run:
 
-- **Task worktrees.** Claude Code keeps a sub-agent's worktree and its branch whenever the agent changed anything, so every implemented task leaves one. Remove both as soon as the work is in the run branch or discarded: after the task's commit (step 8 of the per-task loop), and when you discard an attempt or rescope a task.
-- **A sweep at handoff and at completion.** Run `git worktree list`, then `git worktree prune`. After the sweep the list holds only work that is still in flight, and the handoff names it. Remove a leftover only when its task's commit is in the run branch or you have decided to discard it; work that is not merged goes through "Resume" first, never out with the sweep. A worktree you cannot tie to this run's tasks may belong to another session: leave it, and tell the human it is there.
-- **Scratch review worktrees.** The delta and milestone reviews build theirs under a temp directory named for the run (`archflow-run-<name>.XXXXXX`). Remove the worktree and that directory when the review returns. The name is what lets `scripts/cleanup.sh` find one a dead session left.
+- **Task worktrees.** Use host-managed isolation and record the actual checkout as soon as the host provides it. Apply the [shared worktree contract](shared/WORKTREES.md) when releasing an integrated or discarded checkout. A fixer may work in a dedicated task worktree already assigned to that task.
+- **Handoff and completion.** Reconcile the ledger with `git worktree list` and carry forward unresolved ownership or changes.
+- **Scratch review worktrees.** The delta and milestone reviews use the run's ignored `worktrees/review.XXXXXX/wt` directory. Remove the worktree with Git and its empty scratch parent when the review returns.
 - **Everything else outside the repository.** A directory you or a sub-agent makes for an experiment, a log or a downloaded reference is deleted by whoever made it, before that agent returns. `scripts/wait.sh` clears its own handles: each `run` deletes the ones last touched over a day ago.
 
 ## Cross-model counter-review
@@ -329,7 +326,8 @@ A delta review puts only the fix in front of the cross-model reviewer. The revie
 ```bash
 pre=$(cat <run dir>/packets/<id>-pre-r<k>.tree); post=$(cat <run dir>/packets/<id>-post-r<k>.tree)
 c=$(git commit-tree "$pre" -p <base sha> -m "<id> before fix r<k>")
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/archflow-run-<name>.XXXXXX"); wt=$tmp/wt; git worktree add -q --detach "$wt" "$c"
+mkdir -p <run dir>/worktrees
+tmp=$(mktemp -d "<run dir>/worktrees/review.XXXXXX"); wt=$tmp/wt; git worktree add -q --detach "$wt" "$c"
 git diff --binary "$pre" "$post" | git -C "$wt" apply --index
 out=<run dir>/packets/<id>-cr<k>; mkdir -p "$out"
 { grep -hE '^\| <id> \|' <run dir>/milestones/*.md
@@ -342,7 +340,7 @@ printf '%s\n' "<check command>: <result the fixer reported>, in <how long it too
 bash <skill dir>/scripts/counter-review.sh "$wt" "$out" claude implementation counter-reviewer
 ```
 
-Remove the scratch worktree and its directory afterwards with `git worktree remove --force "$wt"; rm -rf "$tmp"`. The scratch commit is on no branch and needs no cleanup. Because the review reads its own worktree, it can run while the verifier works in the task's worktree.
+Remove the scratch worktree and its directory afterwards with `git worktree remove --force "$wt" && rmdir "$tmp"`. The scratch commit is on no branch and needs no cleanup. Because the review reads its own worktree, it can run while the verifier works in the task's worktree.
 
 ### Human-review reasons
 
@@ -366,12 +364,13 @@ Task worktrees read `.archflow/config.yaml` and the constitution from the commit
 For a whole-milestone counter-review, keep the run's own ledger and review files out of the subject:
 
 ```bash
-start=<milestone start sha>; tmp=$(mktemp -d "${TMPDIR:-/tmp}/archflow-run-<name>.XXXXXX"); wt=$tmp/wt
+start=<milestone start sha>; mkdir -p <run dir>/worktrees
+tmp=$(mktemp -d "<run dir>/worktrees/review.XXXXXX"); wt=$tmp/wt
 git worktree add -q --detach "$wt" "$start"
 git diff --binary "$start" HEAD -- . ':!.archflow/runs' | git -C "$wt" apply --index
 ```
 
-Then run the script on `$wt` with `implementation` as the stage. `ask.txt` holds the milestone's goal and its task rows, `plan.txt` the plan's architecture and invariants, the milestone file's "Design" section and `BRIEF.md`, and `verification.txt` the full build and suite result, how long the suite took, and its slowest test files when the runner reports them. Remove the worktree and its directory afterwards with `git worktree remove --force "$wt"; rm -rf "$tmp"`. A milestone over the review's 25 MiB snapshot limit is reviewed per lane instead.
+Then run the script on `$wt` with `implementation` as the stage. `ask.txt` holds the milestone's goal and its task rows, `plan.txt` the plan's architecture and invariants, the milestone file's "Design" section and `BRIEF.md`, and `verification.txt` the full build and suite result, how long the suite took, and its slowest test files when the runner reports them. Remove the worktree and its directory afterwards with `git worktree remove --force "$wt" && rmdir "$tmp"`. A milestone over the review's 25 MiB snapshot limit is reviewed per lane instead.
 
 ## Milestones and gates
 
@@ -412,33 +411,7 @@ When the next milestone is "detailed at start":
 
 ## Findings format
 
-Reviewers write one table per round:
-
-```
-| id | severity | source | file:line | claim | failure scenario | suggested fix |
-```
-
-- `source` says where the row came from:
-  - `self`, `counter`, `tests`, `constitution`: a finding from that reviewer. A structure point from the counter-reviewer alone keeps source `counter` and starts its claim with `Structure:`; it is `structure+counter` only when the in-model structure pass made the same point. A point two reviewers raised independently is one row naming both, such as `self+counter`: agreement between model families is strong evidence, and a `counter` row the in-model reviewer missed marks where that family may be blind;
-  - `structure`: the in-model reviewer's judgment of how the task leaves the code organized: a unit that now does two jobs, state or a rule kept in two places, a parallel pattern. The claim names what it costs the next change, and the suggested fix is the smallest reorganization that removes it;
-  - `carried`: the deferred findings this task was meant to pick up. Those that are fixed share one row, which names each with its evidence; one still open, or only partly fixed, gets its own row at its original severity;
-  - `unplanned`: work in the diff that the task row did not ask for. Sound work the reviewer would keep shares one row, an item to a clause. An item gets its own row only when the reviewer recommends `trim` or `revert`, when keeping it changes what a task row, a criterion or the architecture says, or when it has a concrete consequence;
-  - `human-review`: a counter-review `human_review_reasons` entry, quoted in the claim, with the reviewer's check of whether the change it names is really in the diff.
-- The column holds one of those values and nothing else, or two reviewer sources joined with `+`. A plan that adds a row kind of its own names its value. Anything more about where a row came from goes in the claim, so the run can later count what each reviewer found.
-- Every row is one you decide and one you read on every later turn, so a reviewer writes a row only for something that needs a decision. What is merely true of the diff goes in the review's prose.
-- The suggested fix must be concrete enough for a fixer with no other context.
-- When a finding has knock-on effects, such as later tasks building on it or a pattern others will copy, the failure scenario says so. That is what decides fix now or defer.
-- Every material counter-review point is in the table, as its own row or folded into the row it matches. A reviewer that disagrees with one keeps the row and gives its evidence; you decide.
-- A fix-verify round starts with its own table, `| id | resolved | basis | evidence |`, one row per finding sent to the fixer, followed by a findings table only when the fix caused a regression.
-
-Severity:
-
-- **critical:** wrong behavior or a crash in scope, a broken build or broken tests, an invariant violation, or a departure from the architecture that breaks something or that later tasks would build on wrongly;
-- **major:** a missing acceptance criterion, a fidelity error against the reference, missing tests for core behavior, or a `structure` problem later tasks will build on;
-- **minor:** every other defect;
-- **note:** not a defect, but a row you need to decide: sound unplanned work, a human-review reason, or a criterion or plan detail that the code shows to be wrong. Notes are not counted in the verdict.
-
-Work is judged by what it does, not by whether the plan mentioned it. Doing more than the row asked, or departing from a plan detail in a way that works, is a `note` for you to decide. It becomes a finding only through a concrete consequence.
+See [findings format in the shared review contract](shared/REVIEW.md#findings-format).
 
 ## Task sizing and the plan table
 

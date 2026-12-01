@@ -2,7 +2,7 @@
 
 **STATUS: PLANNING**
 
-Resume: run `/archflow-run <name>` in a fresh session on the orchestrator's model (`opus` at `high` effort unless the plan's routing says otherwise).
+Resume: <invoke the active host's plan skill with this plan's name and branch>.
 
 <!-- Every session reads this file whole and carries it on every turn, so it holds only what a session needs in order
      to act next. A record of what already happened (a session's report, a closed finding, the story of a review, a

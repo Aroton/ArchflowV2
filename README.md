@@ -1,6 +1,6 @@
 # ArchFlow
 
-A lightweight, human-centered development workflow for Claude Code, Codex, and Google Antigravity. ArchFlow gives an AI coding agent an independent second opinion from a different model family, checked against rules your repository owns, and uses it to run large jobs without a human approving every step.
+A lightweight, human-centered development workflow for Claude Code, T3 Code, Codex, and Google Antigravity. ArchFlow gives an AI coding agent an independent second opinion from a different model family, checked against rules your repository owns, and uses it to run large jobs without a human approving every step.
 
 ## What It Does
 
@@ -10,7 +10,7 @@ ArchFlow has three parts:
 - **`archflow-local init`**: scaffolds what the review reads: `.archflow/config.yaml` (reviewer routing) and `.archflow/constitution/` (repository policy rules).
 - **`/archflow-run`**: the workflow. You plan a large job once and approve it; the orchestrating session then hands each task to a sub-agent in its own worktree, reviews every task (in-model review plus the cross-model counter-review), and keeps its state in markdown and git.
 
-Five skills put these in front of you:
+Six skills put these in front of you:
 
 | Skill | What it does |
 |-------|--------------|
@@ -19,6 +19,7 @@ Five skills put these in front of you:
 | `/archflow-explore` | Maps a codebase into a maintained `docs/` set |
 | `/archflow-counter-review [model]` | Runs a standalone counter-review of the current working tree or a plan, optionally targeting a specific model (e.g. `sol-6.2`, `astra-6.2`, `opus`, `fable`, `hydrogen`, `neon`) |
 | `/archflow-run <name> [ask]` | Plans a large job, then orchestrates it across fresh sessions |
+| `$arch-plan-t3 <name> [ask]` | Designs, reviews and implements a large change using the active T3 session and repo-configured workers |
 
 ## Install
 
@@ -30,7 +31,7 @@ cd ArchflowV2
 
 This verifies the tracked offline payload, installs the bundle under
 `${ARCHFLOW_HOME:-$HOME/.archflow}/bundle/`, creates the `archflow-local` launcher under
-`${ARCHFLOW_BIN:-$HOME/.local/bin}/`, and installs the five skills:
+`${ARCHFLOW_BIN:-$HOME/.local/bin}/`, and installs the six skills:
 
 - Claude Code skills in `~/.claude/skills/`
 - Codex skills in `~/.agents/skills/`
@@ -42,6 +43,8 @@ The launcher directory must already be on `PATH`; otherwise the installer prints
 are not listed yet. Reviewer CLIs (Claude, Codex, Antigravity) must be installed and authenticated for the clients your routes use.
 
 In Codex, invoke skills with `$` instead of `/`: `$archflow-init`, `$archflow-constitution`, `$archflow-explore`, `$archflow-counter-review`. `/archflow-run` is installed for every client but currently needs Claude Code as its orchestrator.
+
+In T3 Code, use `$arch-plan-t3 <name> [ask]`. Pick the orchestrator model in T3. The repo supplies the designer, implementer and review routes. To switch between Claude Code and T3 Code, use the same name and plan branch at a settled checkpoint. [T3 workflow and handoffs](docs/workflow/SKILLS.md#arch-plan-t3)
 
 ## Usage
 

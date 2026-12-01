@@ -22105,6 +22105,25 @@ var configRolesSchema = external_exports.object({
   "effort-reviewer": configRouteSchema.optional(),
   adjudicator: configRouteSchema.optional()
 }).strict();
+var runRouteSchema = configRouteSchema.omit({ provider: true });
+var runRoutesSchema = external_exports.object({
+  designer: runRouteSchema,
+  implementer: runRouteSchema,
+  explorer: runRouteSchema.optional(),
+  "milestone-planner": runRouteSchema.optional(),
+  "fidelity-reviewer": runRouteSchema.optional(),
+  "runtime-reviewer": runRouteSchema.optional(),
+  "hard-task-implementer": runRouteSchema.optional(),
+  "hard-task-reviewer": runRouteSchema.optional(),
+  "task-reviewer": runRouteSchema.optional(),
+  "second-opinion-reviewer": runRouteSchema.optional(),
+  "test-reviewer": runRouteSchema.optional(),
+  "minor-fix-verifier": runRouteSchema.optional(),
+  "major-fix-verifier": runRouteSchema.optional()
+}).strict().refine(
+  (routes) => !routes["task-reviewer"] || !routes["second-opinion-reviewer"] || routes["task-reviewer"].model !== routes["second-opinion-reviewer"].model,
+  { message: "task reviewers must use distinct models", path: ["second-opinion-reviewer"] }
+);
 var producersSchema = external_exports.object({
   claude: configRolesSchema.optional(),
   codex: configRolesSchema.optional(),
@@ -22130,6 +22149,7 @@ var repositoryNameV1Schema = external_exports.string().regex(REPOSITORY_NAME_PAT
 var configV1Schema = external_exports.object({
   schema_version: external_exports.literal("1"),
   roles: configRolesSchema,
+  run: runRoutesSchema.optional(),
   producers: producersSchema.optional(),
   overrides: configOverridesSchema.optional(),
   approval_rules: approvalRulesSchema.optional(),

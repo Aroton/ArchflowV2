@@ -34,7 +34,7 @@ and the architecture lens judge against them.>
 against it: golden tests, probes, docs to diff. When the run has several domains, give each its own reference and
 validation. Generated agents carry this, and a short version in `BRIEF.md` goes to every cross-model counter-review.>
 
-**Test policy.** <What a test in this run should cost as well as cover, from "What tests to write" in the skill's `PLANNING.md`:
+**Test policy.** <What a test in this run should cost as well as cover, using the active skill's guidance:
 the layer each kind of behavior is tested at, which boundaries get a real integration test and how few, what makes a
 test slow here and which group slow tests join, and how long the full suite takes today. Agents and `BRIEF.md` carry
 it too.>
@@ -49,7 +49,7 @@ it too.>
 
 <Add a task check row per domain when a domain validates its work differently.> Each run of the tests has one owner
 (the protocol's "Where tests run"): implementers and fixers run the task check, reviewers read the result instead of
-repeating it, and the orchestrator runs the merge check and full validation. Every install, build, typecheck, lint,
+repeating it, and the orchestrator runs the merge check and full validation. In Claude Code, every install, build, typecheck, lint,
 and test command goes through the skill's `scripts/wait.sh`, which keeps a waiting agent's prompt cache warm and
 manages CPU, RAM, and slot concurrency across all worktrees so parallel tasks use the machine without thrashing. Full
 validation uses `wait.sh run --full` between batches to run exclusively across all usable CPUs.
@@ -65,7 +65,7 @@ The agent follows the kind of work. The model follows the run's routing: impleme
 | `<name>-implementer` | tasks outside every domain | general; the packet carries what a task needs | `sonnet` / `high` |
 | `<name>-reviewer` | reviews of those tasks; deferral, gate lenses | general | `opus` / `high` |
 
-<One implementer and reviewer pair per domain, sized by "Run agents" in the skill's `PLANNING.md`. When the whole run is one kind of
+<One implementer and reviewer pair per domain, sized by the active skill. When the whole run is one kind of
 work, keep only the general pair and give it that guidance.>
 
 ### Model and effort
@@ -82,7 +82,7 @@ work, keep only the general pair and give it that guidance.>
 | Fidelity and architecture lenses | `<name>-reviewer` + override | `fable` / `high` |
 | Dogfood and runtime lenses | `<name>-reviewer` | `opus` / `high` |
 
-Defaults from the protocol's "Model routing"; adjust to this run, and name both model and effort in every row.
+The examples above are for native Claude plans. For T3, fill the worker rows from the repository config and approved plan, including the task reviewer, full-task second opinion, fix verification routes, and specialists. The active T3 session supplies the orchestrator. Keep the Claude orchestrator row for a future Claude handoff.
 
 ### Escape hatches
 Tasks that leave those defaults (see "Escape hatches" in the protocol). Each hatch's reason is on its task row: an
@@ -99,23 +99,23 @@ checks.>
 | M2 | <goal> | detailed at start, `opus` <or `fable`: the architecture decision it leaves open> | <…> | STOP 1: <what the human does> |
 
 <A milestone is one complete set of work that is designed together: what must be built and seen working before the
-rest can be designed well. See "What a milestone is" in the skill's `PLANNING.md`. The plan chooses each gate's lenses,
+rest can be designed well. The plan chooses each gate's lenses,
 except that the last milestone always runs fidelity, over every requirement in §1, and runtime.>
 
 ## 8. Tasks (shared)
 Sizes: S ≤ ~200 changed lines, M ≤ ~450, L ≤ ~600 (split before spawning). `Tn` hard dependency, `Tn (soft)` preference.
 
-Review depth: `full` is the default, for any task that changes behavior (source, test logic, schemas, build or CI
-configuration, anything under an approval rule or a constitution trigger): in-model review plus the cross-model
-counter-review. `light` is for work whose mistakes are cheap and easy to see (documentation, comments, wording,
-formatting, regenerated files, a rename the typecheck proves): in-model review only, covered across models by the
-milestone counter-review. <Name any kind of task in this run that is `light` for a reason not listed here.>
+Review depth: `full` is the default for tasks that change behavior or fall under an approval rule or constitution trigger.
+`light` is for work whose mistakes are cheap and easy to see, such as wording, formatting, or generated files.
+Record the approved coverage from the active skill and shared review contract. For a new T3 plan, require a
+cross-family review at either depth and a parallel second opinion on full tasks.
+<Name any kind of task in this run that is `light` for a reason not listed here.>
 
 The constitution is judged on the plan and at each milestone gate, not on every task. <Name any rule whose trigger
 the human asked to have checked as each task lands.>
 
 The task rows are not in this file. Each milestone's rows, and the design only that milestone needs, are in
-`milestones/M<n>.md`, written from `templates/MILESTONE.md` when the milestone is detailed.
+`milestones/M<n>.md`, written from `shared/templates/MILESTONE.md` when the milestone is detailed.
 
 ## 9. Risks (shared)
 <What could invalidate the plan, and how the run will notice early.>

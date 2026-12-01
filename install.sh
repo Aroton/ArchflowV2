@@ -6,6 +6,7 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SKILLS_SOURCE_DIR="$SCRIPT_DIR/skills"
+PLAN_RESOURCE_DIR="$SCRIPT_DIR/skill-resources/arch-plan"
 CLAUDE_TARGET_DIR="$HOME/.claude/skills"
 CODEX_TARGET_DIR="$HOME/.agents/skills"
 ANTIGRAVITY_TARGET_DIR="$HOME/.gemini/config/skills"
@@ -193,20 +194,22 @@ remove_retired_skills() {
   fi
 }
 
-# Prints the first directory between the skills root $1 and the relative path $2 that is a
-# symbolic link, or nothing.
-symlinked_component() {
+# Prints the first entry that blocks writing a regular file at $2 under the skills root $1.
+blocked_skill_component() {
   local target_dir="$1"
   local rest="$2"
   local prefix=""
   while [ "${rest#*/}" != "$rest" ]; do
     prefix="${prefix:+$prefix/}${rest%%/*}"
     rest="${rest#*/}"
-    if [ -L "$target_dir/$prefix" ]; then
+    if [ -L "$target_dir/$prefix" ] || { [ -e "$target_dir/$prefix" ] && [ ! -d "$target_dir/$prefix" ]; }; then
       printf '%s\n' "$target_dir/$prefix"
       return
     fi
   done
+  if [ -L "$target_dir/$2" ] || { [ -e "$target_dir/$2" ] && [ ! -f "$target_dir/$2" ]; }; then
+    printf '%s\n' "$target_dir/$2"
+  fi
 }
 
 # Removes the now-empty directories above a pruned skill file, stopping at the skills root.
@@ -218,6 +221,23 @@ remove_empty_parents() {
     rmdir "$target_dir/$parent" 2>/dev/null || break
     parent="$(dirname "$parent")"
   done
+}
+
+# Exact shipped bytes from before the run templates and cleanup script moved under shared/.
+pristine_legacy_plan_file() {
+  local expected
+  case "$1" in
+    archflow-run/scripts/cleanup.sh) expected=5b0c5d504cf429492a3e2ce26a3699d672c01a87372288f09d5819ad95021973 ;;
+    archflow-run/templates/DEFERRED.md) expected=2664f196f304025f46f0e8f4e99e978ac9ee1a50ee837b9922802e4ee0dcafb9 ;;
+    archflow-run/templates/HISTORY.md) expected=f80d38f2346e4bac7d4429e58ceb3aa22fd104b8df02e277f17e12c367743279 ;;
+    archflow-run/templates/MILESTONE.md) expected=1acdb450a3dd19f74596283cd1738db1f78a431c6244756fe199a1e43763d64d ;;
+    archflow-run/templates/PLAN.md) expected=b036f05bbe72b6c9a04e990d53cf8a884903133065a8de0fc85fdf72f96f71b3 ;;
+    archflow-run/templates/PROGRESS.md) expected=4f02509d7df405126d0914d27f3e6a5a1daa97652c969667efc7a18c523a893d ;;
+    archflow-run/templates/agents/implementer.md) expected=e3332c601c257215eced4cd147241772a41a2d4204a354fc5849c6656fcd571f ;;
+    archflow-run/templates/agents/reviewer.md) expected=cb46e976bade9228c2061efc163dceb7d03625a663385f7a94e74c912cc8705f ;;
+    *) return 1 ;;
+  esac
+  [ "$(node -p 'require("node:crypto").createHash("sha256").update(require("node:fs").readFileSync(process.argv[1])).digest("hex")' "$2")" = "$expected" ]
 }
 
 # Earlier versions of `archflow-local init` registered the MCP server for Antigravity in this
@@ -284,52 +304,103 @@ console.log(`Removed the retired "archflow" MCP server entry (command ${command}
 install_skills() {
   local target_dir="$1"
   local owner_manifest="$target_dir/.archflow-installed"
-  local next_manifest link skill skill_source
-  local kept_links=""
+  local next_manifest installed_manifest block skill relative source destination
+  local kept_blocks=""
+  local skipped_blocks=""
+  if [ -L "$owner_manifest" ]; then
+    echo "Kept $owner_manifest: it is a symbolic link. Skipped updating these skills." >&2
+    return 0
+  fi
   next_manifest="$(mktemp)"
+  installed_manifest="$(mktemp)"
   (
     cd "$SKILLS_SOURCE_DIR"
-    find . -type f -print | sed 's#^./##' | LC_ALL=C sort > "$next_manifest"
-  )
+    find . \( -path './archflow-run/shared' -o -path './arch-plan-t3/shared' \) -prune -o -type f -print | sed 's#^./##'
+    cd "$PLAN_RESOURCE_DIR"
+    for skill in archflow-run arch-plan-t3; do
+      find . -type f -print | sed "s#^./#$skill/shared/#"
+    done
+  ) > "$next_manifest"
+  LC_ALL=C sort -u -o "$next_manifest" "$next_manifest"
   mkdir -p "$target_dir"
   if [ -f "$owner_manifest" ]; then
     while IFS= read -r owned_path; do
       [ -n "$owned_path" ] || continue
       case "$owned_path" in
-        /*|../*|*/../*|*/..) echo "Invalid owned skill path: $owned_path" >&2; rm -f "$next_manifest"; exit 1 ;;
+        /*|../*|*/../*|*/..) echo "Invalid owned skill path: $owned_path" >&2; rm -f "$next_manifest" "$installed_manifest"; exit 1 ;;
       esac
       if ! grep -Fqx "$owned_path" "$next_manifest"; then
-        link="$(symlinked_component "$target_dir" "$owned_path")"
-        if [ -n "$link" ]; then
-          case "$kept_links" in
-            *"|$link|"*) ;;
+        block="$(blocked_skill_component "$target_dir" "$owned_path")"
+        if [ -n "$block" ]; then
+          case "$kept_blocks" in
+            *"|$block|"*) ;;
             *)
-              kept_links="$kept_links|$link|"
-              echo "Kept the files an earlier install put under $link: it is a symbolic link, so the installer does not remove anything through it." >&2
+              kept_blocks="$kept_blocks|$block|"
+              if [ -L "$block" ]; then
+                echo "Kept the files an earlier install put under $block: it is a symbolic link, so the installer does not remove anything through it." >&2
+              else
+                echo "Kept $block: its file type blocks pruning the old skill path $owned_path." >&2
+              fi
               ;;
           esac
           continue
         fi
-        rm -f "$target_dir/$owned_path"
+        destination="$target_dir/$owned_path"
+        case "$owned_path" in
+          archflow-run/templates/*|archflow-run/scripts/cleanup.sh)
+            if [ -f "$destination" ] && ! pristine_legacy_plan_file "$owned_path" "$destination"; then
+              echo "Kept $destination: it differs from the old shipped file." >&2
+              continue
+            fi
+            ;;
+        esac
+        rm -f "$destination"
         remove_empty_parents "$target_dir" "$owned_path"
       fi
     done < "$owner_manifest"
   fi
   remove_retired_skills "$target_dir"
-  for skill_source in "$SKILLS_SOURCE_DIR"/* "$SKILLS_SOURCE_DIR"/.[!.]*; do
-    [ -e "$skill_source" ] || continue
-    skill="$(basename "$skill_source")"
-    if [ -L "$target_dir/$skill" ]; then
-      echo "Skipped installing $skill into $target_dir/$skill: it is a symbolic link, so the installer does not write through it. Replace it with a directory to install this skill." >&2
-      awk -v prefix="$skill/" 'index($0, prefix) != 1' "$next_manifest" > "$next_manifest.kept"
-      mv "$next_manifest.kept" "$next_manifest"
+  while IFS= read -r relative; do
+    destination="$target_dir/$relative"
+    block="$(blocked_skill_component "$target_dir" "$relative")"
+    if [ -n "$block" ]; then
+      case "$skipped_blocks" in
+        *"|$block|"*) ;;
+        *)
+          skipped_blocks="$skipped_blocks|$block|"
+          skill="${relative%%/*}"
+          if [ ! -L "$block" ]; then
+            echo "Kept $block: its file type blocks installing $relative." >&2
+          elif [ "$block" = "$target_dir/$skill" ]; then
+            echo "Skipped installing $skill into $block: it is a symbolic link, so the installer does not write through it. Replace it with a directory to install this skill." >&2
+          else
+            echo "Kept $block: it is a symbolic link, so the installer does not write through it." >&2
+          fi
+          ;;
+      esac
       continue
     fi
-    cp -R "$skill_source" "$target_dir/"
-  done
-  mv "$next_manifest" "$owner_manifest"
+    case "$relative" in
+      archflow-run/shared/*|arch-plan-t3/shared/*) source="$PLAN_RESOURCE_DIR/${relative#*/shared/}" ;;
+      *) source="$SKILLS_SOURCE_DIR/$relative" ;;
+    esac
+    if [ -f "$destination" ] && ! cmp -s "$source" "$destination" &&
+      { [ ! -f "$owner_manifest" ] || ! grep -Fqx -- "$relative" "$owner_manifest"; }; then
+      echo "Kept $destination: the existing skill file is not owned by this installer." >&2
+      continue
+    fi
+    mkdir -p "$(dirname "$destination")"
+    cp -p "$source" "$destination"
+    printf '%s\n' "$relative" >> "$installed_manifest"
+  done < "$next_manifest"
+  mv "$installed_manifest" "$owner_manifest"
+  rm -f "$next_manifest"
 }
 
+if [ ! -d "$PLAN_RESOURCE_DIR" ]; then
+  echo "Missing shared plan resources: $PLAN_RESOURCE_DIR" >&2
+  exit 1
+fi
 verify_payload
 
 mkdir -p "$ARCHFLOW_ROOT"
@@ -383,6 +454,7 @@ if [ "$install_claude" = true ]; then
 fi
 if [ "$install_codex" = true ]; then
   echo 'Codex: $archflow-init, $archflow-constitution, $archflow-explore, $archflow-counter-review'
+  echo 'T3 Code: $arch-plan-t3'
   echo "Restart Codex if the skills do not appear immediately."
 fi
 if [ "$install_antigravity" = true ]; then

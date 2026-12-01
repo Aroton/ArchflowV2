@@ -7,7 +7,7 @@ description: Plan a large piece of work once, get human approval, then orchestra
 
 Treat the first argument as the run name (a short kebab-case slug) and anything after it as the ask. The run lives in `.archflow/runs/<name>/`. This session is the orchestrator: it clarifies the ask with the human, runs the planning, writes task packets, spawns sub-agents, decides on findings, merges, commits, keeps the ledger, and talks to the human. Sub-agents explore the repository, write the plan, the code and the reviews.
 
-This is a markdown-driven workflow. State lives in the run's files and in git. Two files in this skill directory hold the procedure. Read `PLANNING.md` before planning: it holds the planning agents, the run's generated agents, and the test policy. Read `PROTOCOL.md` before executing, and its "Model routing" and "Cross-model counter-review" sections before planning: it holds the per-task loop, the sub-agent contract, the findings format, and the handoff rules. Scaffolds live under `templates/`.
+This is a markdown-driven workflow. State lives in the run's files and in git. Read `PLANNING.md` before planning: it holds the planning agents, the run's generated agents, and the test policy. Read `PROTOCOL.md` before executing, and its "Model routing" and "Cross-model counter-review" sections before planning. Use `shared/templates/` for scaffolds and the [review contract](shared/REVIEW.md) for review depth and the findings format.
 
 The orchestration relies on Claude Code: generated agents in `.claude/agents/`, sub-agents in isolated worktrees, and per-spawn model routing. The counter-review itself is host-neutral. In another client, tell the human that `/archflow-run` currently needs Claude Code as the orchestrator, and stop.
 
@@ -22,6 +22,8 @@ Then start every session by reading `.archflow/runs/<name>/PROGRESS.md` when it 
 - `AWAITING USER (STOP n)` or `AWAITING USER (halt)`: present the whole stop or the whole pending question again, from `PROGRESS.md` and the STOP report, as if for the first time, and wait;
 - `RUNNING`: execute the next batch;
 - `COMPLETE`: report the outcome and offer the cleanup that remains (see "STOPs and completion").
+
+When resuming a plan last advanced by `arch-plan-t3`, follow [the handoff contract](shared/HANDOFF.md) before advancing its status or spawning work. At a settled checkpoint, use the same contract to hand the plan to T3 Code if the human asks.
 
 ## Human trust boundaries
 
@@ -111,7 +113,7 @@ Skip minor implementation details that the planner or implementers should own, a
 
 **Have the planner write the plan.** The plan is always written by a planner sub-agent on the plan-writing route, the strongest model available (`fable` / `high` today), never by you and never on a cheaper model: an error in the plan is repeated in every task built on it. Spawn one fresh planner with the brief's path, the run directory, and this skill directory's absolute path. It reads the research, looks up whatever else it needs in the code, and writes `PLAN.md`, a file under `milestones/` for each milestone it details now, `DECISIONS.md`, the run's generated agents in `.claude/agents/`, and `BRIEF.md`. The agents are specialized to the run: each kind of work whose guidance differs gets its own implementer and reviewer, beside a general pair for everything else ("Run agents" in `PLANNING.md`). This clarify-and-explore loop is where UX, scope and architecture get settled; the planner's `QUESTIONS:` mechanism is a fallback for residual questions it uncovers only deep in the code. Such a residual question does not cost a second planning pass: the planner writes the plan on the answer it would assume and returns the question with it. Put each one to the human at STOP 0, with the assumption as your recommendation; an answer that differs is a revision, as below. Only when the planner returns `needs-decision` without a plan, because the whole plan turns on the answer, ask the human first, add the answer to the brief, and spawn a fresh planner.
 
-Then create `PROGRESS.md`, `DEFERRED.md` and `HISTORY.md` from their files in `templates/`, `reviews/`, and a `.gitignore` containing `packets/`. Read the plan by section: enough to check that it answers the brief and to present it.
+Then create `PROGRESS.md`, `DEFERRED.md`, `HISTORY.md` and `.gitignore` from `shared/templates/`, and create `reviews/`. Read the plan by section: enough to check that it answers the brief and to present it.
 
 **Counter-review the plan before the human sees it.** Write the human's ask to the run's `packets/plan-cr<k>/ask.txt`, and `cat` the plan, the milestone files and each generated agent's `Domain guidance` section into `plan.txt` beside it. Then run `bash <this skill directory>/scripts/counter-review.sh <repository root> <that directory> claude plan`, in the background. The review's subject is every uncommitted run and agent file. Read every report in `summary.json` and decide each point; dismiss the unsupported ones with reasons. Supported defects that change scope, architecture, tasks, routing or agents go to a fresh planner on `opus` / `high`, with the points and your decisions in its prompt. A wording or formatting fix you make yourself.
 
@@ -153,7 +155,7 @@ At a declared STOP:
 When the last milestone passes, run the final deferral pass: every open deferred finding is fixed or closed with a reason. Write a final STOP report that accounts for every requirement in the plan (met, with the tasks and the evidence behind it, or not met, with why), says what was never run end to end, and lists each won't-fix with its reason. Set the status to `COMPLETE` after the human accepts it. Then:
 
 - Propose durable, task-independent conventions the run discovered for the repository's `CLAUDE.md` or `AGENTS.md`.
-- Remove what the run's sub-agents left behind: every remaining task worktree and its branch, and any scratch directory ("Worktrees and temporary directories" in `PROTOCOL.md`).
-- Offer to remove the run itself. `.archflow/runs/<name>/` and the run's generated agents are working files that do not belong in a PR, but the human may still want to read them, so removing them is their call: say what would go, and wait for an explicit yes. Then run `bash <this skill directory>/scripts/cleanup.sh <repository root> <name>`. It deletes the run directory and the run's agents and commits the deletion locally, and it refuses while any of those files has uncommitted changes, so everything it removes can be restored from git. Tell the human in plain language what it removed, how to undo it, and anything it kept or left alone, such as an agent file it could not tie to the run or a worktree that is still there.
+- Reconcile the run's remaining [worktree entries](shared/WORKTREES.md) before offering cleanup.
+- Offer to remove the run files, generated agents and released worktrees. Wait for explicit authorization, then run `bash <this skill directory>/shared/scripts/cleanup.sh <repository root> <name>`. It clears the accounted-for worktrees before committing the removal of the run and agent files locally. Report what it removed, how to restore the tracked files, and any blockers it found.
 
 The same script drops a run the human decides to abandon: when they ask, commit or discard the run's uncommitted files first, then run it.

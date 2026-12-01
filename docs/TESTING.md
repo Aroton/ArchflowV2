@@ -19,6 +19,8 @@ How the tests are organized, what each layer is for, and which command to run. T
 
 A `bundled-review-yaml` plugin in `vitest.config.ts` loads `assets/review-inputs.yaml` as a string, exactly as the esbuild bundle does, so tests see the same compiled-in configuration as the shipped program.
 
+The T3 skill's policy helper has a separate Git-backed test. Run it with Python 3 and PyYAML using `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s test/integration -p test_arch_plan_t3_policy.py`. It covers the pinned reviewer roster, approval path matches, constitution replacements, and invalid policy.
+
 ## npm scripts
 
 | Script | Runs |

@@ -2,7 +2,7 @@
 
 **Explored:** 2026-11-11 · **Commit:** `f1fe689` · **Covers:** `src/local/`, `src/init/`, `src/contracts/simple-review.ts`, `src/contracts/dispatch-failure.ts`, `src/review/simple-review.ts`, `src/review/simple-context.ts`, `assets/config.template.yaml`, `skills/archflow-run/scripts/counter-review.sh`
 
-`archflow-local` is the only program ArchFlow ships. It has two commands: `review`, which asks other AI models to review a plan or a change, and `init`, which prepares a repository for `review`. Everything else ArchFlow does is a skill (see [SKILLS](../workflow/SKILLS.md)) that calls one of these two commands.
+`archflow-local` is ArchFlow's standalone CLI. It has two commands: `review`, which asks other AI models to review a plan or a change, and `init`, which prepares a repository for `review`. The T3 orchestration skill uses the same repository config and calls T3 tools for delegation. See [SKILLS](../workflow/SKILLS.md).
 
 This page is also the contract for callers of `review`: the payload to send, the result to expect, and how to treat it. How the review itself works is in [COUNTER-REVIEW](../review/COUNTER-REVIEW.md); how reviewer processes are launched is in [DISPATCH](../mcp/DISPATCH.md).
 
@@ -111,6 +111,8 @@ A successful result means the review coverage was completed. It does not mean th
 `skills/archflow-run/scripts/counter-review.sh` is the shipped caller. Given a directory, an output directory holding `ask.txt` and `plan.txt` (and `verification.txt` for an implementation), a producer, a stage and optionally a comma-separated list of roles, it records `HEAD`, lists the changed and untracked files as `paths`, builds the payload, runs `archflow-local review`, and writes `result.json` (everything) and `summary.json` (what a person reads: outcomes, feedback, failures, human-review reasons) next to it. It prints one line and exits with the review's exit code.
 
 ### Reviewer routing and configuration
+
+The `run` block holds the T3 skill's worker and reviewer routes. New repositories receive the default T3 profile from `init`, and existing configs may omit the block. Standalone reviews use their own role routing below.
 
 `review` reads `.archflow/config.yaml` from the working tree on every call, so an edit applies to the next review. If the file does not exist it falls back to the shipped template instead of failing. The constitution works the same way. A file that exists but is invalid is an error, never a silent fallback.
 

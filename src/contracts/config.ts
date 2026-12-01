@@ -16,8 +16,7 @@ import { parseSingleYamlDocument } from "./yaml.js";
  *   review is evaluated as `phase-design` and an implementation review as `phase-impl`.
  */
 
-// The producer is the connected host, never a config role; routing config describes only the
-// roles review dispatches.
+// The producer is the connected host, never a config role.
 export const ROUTING_ROLES = ["counter-reviewer", "test-reviewer", "adjudicator"] as const;
 const REASONING_EFFORTS = ["low", "medium", "high", "xhigh", "max", "ultra"] as const;
 export const WORKFLOW_SUBJECTS = ["prd", "design", "phase-design", "phase-impl"] as const;
@@ -46,6 +45,27 @@ export const configRolesSchema = z.object({
   "effort-reviewer": configRouteSchema.optional(),
   adjudicator: configRouteSchema.optional(),
 }).strict();
+
+const runRouteSchema = configRouteSchema.omit({ provider: true });
+const runRoutesSchema = z.object({
+  designer: runRouteSchema,
+  implementer: runRouteSchema,
+  explorer: runRouteSchema.optional(),
+  "milestone-planner": runRouteSchema.optional(),
+  "fidelity-reviewer": runRouteSchema.optional(),
+  "runtime-reviewer": runRouteSchema.optional(),
+  "hard-task-implementer": runRouteSchema.optional(),
+  "hard-task-reviewer": runRouteSchema.optional(),
+  "task-reviewer": runRouteSchema.optional(),
+  "second-opinion-reviewer": runRouteSchema.optional(),
+  "test-reviewer": runRouteSchema.optional(),
+  "minor-fix-verifier": runRouteSchema.optional(),
+  "major-fix-verifier": runRouteSchema.optional(),
+}).strict().refine(
+  (routes) => !routes["task-reviewer"] || !routes["second-opinion-reviewer"] ||
+    routes["task-reviewer"].model !== routes["second-opinion-reviewer"].model,
+  { message: "task reviewers must use distinct models", path: ["second-opinion-reviewer"] },
+);
 
 const producersSchema = z.object({
   claude: configRolesSchema.optional(),
@@ -90,6 +110,7 @@ export const repositoryNameV1Schema = z.string().regex(REPOSITORY_NAME_PATTERN, 
 export const configV1Schema = z.object({
   schema_version: z.literal("1"),
   roles: configRolesSchema,
+  run: runRoutesSchema.optional(),
   producers: producersSchema.optional(),
   overrides: configOverridesSchema.optional(),
   approval_rules: approvalRulesSchema.optional(),

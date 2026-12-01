@@ -9,6 +9,7 @@ import { LOCAL_COMMANDS } from "../../src/local/commands.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const skillNames = [
+  "arch-plan-t3",
   "archflow-init",
   "archflow-explore",
   "archflow-constitution",

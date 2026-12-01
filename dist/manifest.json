@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "digest": "482ae4b9251b5874c889731406646f973cfffd069735f6148918f1cb810d2239",
+      "digest": "6e25a5d60e8d9dfff64a05f7d2649d226599102842522eb734853c6ffe5f3b06",
       "path": "archflow-local.mjs",
       "role": "executable",
-      "size": 991079
+      "size": 992098
     },
     {
       "digest": "65c27bdf45bb01f1715f50e8397577ebe67d5add9f9762c8dfc00e3495773d34",
@@ -29,7 +29,7 @@
       "role": "manifest"
     },
     {
-      "digest": "71b4f8b175020c65d4cc382ce76e56d24512d90abe88337b92db2ae6f12c7a1a",
+      "digest": "da2725ad49a691ab1a15864c13195d162b326e36e8728a8a7cdbc72c84c85630",
       "path": "metafile.json",
       "role": "metafile",
       "size": 138608
@@ -44,7 +44,7 @@
       "role": "local-cli"
     }
   ],
-  "bundle_digest": "482ae4b9251b5874c889731406646f973cfffd069735f6148918f1cb810d2239",
+  "bundle_digest": "6e25a5d60e8d9dfff64a05f7d2649d226599102842522eb734853c6ffe5f3b06",
   "bundle_inputs": [
     {
       "bytes_in_output": 8885,
@@ -1889,14 +1889,14 @@
       "size": 3049
     },
     {
-      "bytes_in_output": 3346,
-      "digest": "61d9c926bc1f4b4610f92aea5b93c939debe970be07bdff26e69794bf51cad71",
+      "bytes_in_output": 4365,
+      "digest": "2e99502698e07010f5c4044d454d7a9074b33bb544f9d8d500edd8a3cf2e3875",
       "key": "src/contracts/config.ts",
       "origin": {
         "kind": "repository",
         "path": "src/contracts/config.ts"
       },
-      "size": 5393
+      "size": 6346
     },
     {
       "bytes_in_output": 3028,
@@ -2759,7 +2759,7 @@
       ],
       "entry_point": "src/local/main.ts",
       "id": "local-cli",
-      "output_digest": "482ae4b9251b5874c889731406646f973cfffd069735f6148918f1cb810d2239",
+      "output_digest": "6e25a5d60e8d9dfff64a05f7d2649d226599102842522eb734853c6ffe5f3b06",
       "output_path": "archflow-local.mjs"
     }
   ],
@@ -2787,9 +2787,9 @@
       "size": 10
     },
     {
-      "digest": "007a271d5da7521686353bab4bc93869dc75d2e9abf30a8efadd7058b758ab7d",
+      "digest": "d4f1e619dc8061456cc8f1ede2faf645438359bedec044a0a64105f97ae1541c",
       "path": "assets/config.template.yaml",
-      "size": 2827
+      "size": 3650
     },
     {
       "digest": "eb387255ff8c8c6798a9111a84f21bff957cb7783338a27afecd1c45c0df53bf",
@@ -2922,9 +2922,9 @@
       "size": 604
     },
     {
-      "digest": "862e7df0d50ba897400e47eaedbc04e025c477012919c785480e1a857c4a3362",
+      "digest": "1594910bfd325903834f15dc91ccde2f35b9bbdf4a9178043f3a494635d88499",
       "path": "src/contracts/schemas/v1/config.schema.json",
-      "size": 3700
+      "size": 11843
     },
     {
       "digest": "5009f3ee3d15e846fb6186a2b59feccde6fe490795e4fed9b60dbf3b4662b897",
@@ -2989,9 +2989,9 @@
       "size": 10
     },
     {
-      "digest": "007a271d5da7521686353bab4bc93869dc75d2e9abf30a8efadd7058b758ab7d",
+      "digest": "d4f1e619dc8061456cc8f1ede2faf645438359bedec044a0a64105f97ae1541c",
       "path": "assets/config.template.yaml",
-      "size": 2827
+      "size": 3650
     },
     {
       "digest": "eb387255ff8c8c6798a9111a84f21bff957cb7783338a27afecd1c45c0df53bf",

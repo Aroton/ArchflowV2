@@ -5,7 +5,23 @@
 # The producer is whatever client session asks for the review — it needs no routing
 # config. Roles describe the reviewers review dispatches.
 schema_version: "1"
-# Fallback roles used only when the asking client is not listed under `producers` below:
+# T3 worker defaults. The active T3 session is the orchestrator.
+run:
+  designer: { model: claude-fable-5-2, effort: high }
+  implementer: { model: gpt-6.2-sol, effort: high }
+  explorer: { model: claude-haiku-5-5, effort: xhigh }
+  milestone-planner: { model: gpt-6.2-astra, effort: high }
+  fidelity-reviewer: { model: gpt-6.2-astra, effort: high }
+  runtime-reviewer: { model: gpt-6.2-sol, effort: high }
+  hard-task-implementer: { model: gpt-6.2-astra, effort: high }
+  hard-task-reviewer: { model: claude-fable-5-2, effort: high }
+  task-reviewer: { model: claude-opus-5-5, effort: high }
+  second-opinion-reviewer: { model: gpt-6.2-astra, effort: high }
+  test-reviewer: { model: gpt-6.1-terra, effort: high }
+  minor-fix-verifier: { model: gpt-6.1-terra, effort: high }
+  major-fix-verifier: { model: gpt-6.2-sol, effort: high }
+
+# Standalone review roles and fallbacks for T3 when a run route is absent.
 roles:
   counter-reviewer:
     model: gpt-6.2-sol
