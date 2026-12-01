@@ -85,7 +85,7 @@ In a repository, ArchFlow owns only `.archflow/config.yaml`, `.archflow/constitu
 
 ## The orchestrated workflow
 
-`archflow-run` orchestrates from Claude Code and calls `archflow-local review` for counter-reviews. `arch-plan-t3` orchestrates from the T3 model the human selects and delegates design, implementation, and review through T3. A human approves the plan before implementation. New T3 plans require a cross-family reviewer on every task and a parallel second opinion on full tasks. Native Claude plans apply their own review coverage. Both skills use markdown under `.archflow/runs/<name>/` and one commit per task, so they can hand off at a settled checkpoint. See [workflow/SKILLS.md](workflow/SKILLS.md).
+`archflow-run` orchestrates from Claude Code and calls `archflow-local review` for counter-reviews. `archflow-plan-t3` orchestrates from the T3 model the human selects and delegates design, implementation, and review through T3. A human approves the plan before implementation. New T3 plans require a cross-family reviewer on every task and a parallel second opinion on full tasks. Native Claude plans apply their own review coverage. Both skills use markdown under `.archflow/runs/<name>/` and one commit per task, so they can hand off at a settled checkpoint. See [workflow/SKILLS.md](workflow/SKILLS.md).
 
 ## Page map
 

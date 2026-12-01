@@ -223,7 +223,7 @@ remove_empty_parents() {
   done
 }
 
-# Exact shipped bytes from before the run templates and cleanup script moved under shared/.
+# Exact shipped bytes for paths relocated out of an earlier install.
 pristine_legacy_plan_file() {
   local expected
   case "$1" in
@@ -235,6 +235,21 @@ pristine_legacy_plan_file() {
     archflow-run/templates/PROGRESS.md) expected=4f02509d7df405126d0914d27f3e6a5a1daa97652c969667efc7a18c523a893d ;;
     archflow-run/templates/agents/implementer.md) expected=e3332c601c257215eced4cd147241772a41a2d4204a354fc5849c6656fcd571f ;;
     archflow-run/templates/agents/reviewer.md) expected=cb46e976bade9228c2061efc163dceb7d03625a663385f7a94e74c912cc8705f ;;
+    arch-plan-t3/SKILL.md) expected=9efb6bc6331a7db06c21690250e10cee29e2a0cc6104e5dc3aecb2febc16985c ;;
+    arch-plan-t3/T3.md) expected=729960000a1c826835e7670f5e7ae0c62066e044d6b847342674e0afa336fe79 ;;
+    arch-plan-t3/scripts/policy.py) expected=49b7643a80992b264ebf40a0676135e186d9979c0d725ab75cdf646dbc248f6e ;;
+    arch-plan-t3/shared/HANDOFF.md) expected=a08694497850fb52bee8f60799362b85dc5e5b0da6bb56ae0c10e9389aa8da9a ;;
+    arch-plan-t3/shared/REVIEW.md) expected=5755b632894d3416b23a64eac74324908bbf9907e528c8b6b94c50b47b612466 ;;
+    arch-plan-t3/shared/WORKTREES.md) expected=cadc737b31fe0935762ca45ce7ada3e7460691f715056cef0b72d59ab4d5262c ;;
+    arch-plan-t3/shared/scripts/cleanup.sh) expected=5d6c64ebb63f273af83e50b9464fcf57347fcc3706aaa329e671311932f232ea ;;
+    arch-plan-t3/shared/templates/.gitignore) expected=360f5ca222afe3d844341b11b4e99099bfa15f2e62f5b289d42cbcfbd846001a ;;
+    arch-plan-t3/shared/templates/DEFERRED.md) expected=2664f196f304025f46f0e8f4e99e978ac9ee1a50ee837b9922802e4ee0dcafb9 ;;
+    arch-plan-t3/shared/templates/HISTORY.md) expected=f80d38f2346e4bac7d4429e58ceb3aa22fd104b8df02e277f17e12c367743279 ;;
+    arch-plan-t3/shared/templates/MILESTONE.md) expected=1acdb450a3dd19f74596283cd1738db1f78a431c6244756fe199a1e43763d64d ;;
+    arch-plan-t3/shared/templates/PLAN.md) expected=15f33ddba8bcff6d95ac3c7fc295ddd8ccd5cb866e383091391c5d9a7fc6926a ;;
+    arch-plan-t3/shared/templates/PROGRESS.md) expected=470ac90296a24e2e86bf98877687c12b23ac2764b080fae4b7a9c904ac733047 ;;
+    arch-plan-t3/shared/templates/agents/implementer.md) expected=e3332c601c257215eced4cd147241772a41a2d4204a354fc5849c6656fcd571f ;;
+    arch-plan-t3/shared/templates/agents/reviewer.md) expected=cb46e976bade9228c2061efc163dceb7d03625a663385f7a94e74c912cc8705f ;;
     *) return 1 ;;
   esac
   [ "$(node -p 'require("node:crypto").createHash("sha256").update(require("node:fs").readFileSync(process.argv[1])).digest("hex")' "$2")" = "$expected" ]
@@ -307,6 +322,8 @@ install_skills() {
   local next_manifest installed_manifest block skill relative source destination
   local kept_blocks=""
   local skipped_blocks=""
+  local old_t3_entry="arch-plan-t3/SKILL.md"
+  local keep_old_t3=false
   if [ -L "$owner_manifest" ]; then
     echo "Kept $owner_manifest: it is a symbolic link. Skipped updating these skills." >&2
     return 0
@@ -315,20 +332,32 @@ install_skills() {
   installed_manifest="$(mktemp)"
   (
     cd "$SKILLS_SOURCE_DIR"
-    find . \( -path './archflow-run/shared' -o -path './arch-plan-t3/shared' \) -prune -o -type f -print | sed 's#^./##'
+    find . \( -path './archflow-run/shared' -o -path './archflow-plan-t3/shared' \) -prune -o -type f -print | sed 's#^./##'
     cd "$PLAN_RESOURCE_DIR"
-    for skill in archflow-run arch-plan-t3; do
+    for skill in archflow-run archflow-plan-t3; do
       find . -type f -print | sed "s#^./#$skill/shared/#"
     done
   ) > "$next_manifest"
   LC_ALL=C sort -u -o "$next_manifest" "$next_manifest"
   mkdir -p "$target_dir"
   if [ -f "$owner_manifest" ]; then
+    # An entrypoint that stays discoverable still needs its original procedure and helpers.
+    if [ ! -L "$target_dir/arch-plan-t3" ] &&
+       { [ -L "$target_dir/$old_t3_entry" ] ||
+         { [ -f "$target_dir/$old_t3_entry" ] &&
+           { ! grep -Fqx -- "$old_t3_entry" "$owner_manifest" ||
+             ! pristine_legacy_plan_file "$old_t3_entry" "$target_dir/$old_t3_entry"; }; }; }; then
+      keep_old_t3=true
+      echo "Kept the former T3 skill at $target_dir/arch-plan-t3 and its supporting files because its entrypoint is customized, unowned, or a symbolic link." >&2
+    fi
     while IFS= read -r owned_path; do
       [ -n "$owned_path" ] || continue
       case "$owned_path" in
         /*|../*|*/../*|*/..) echo "Invalid owned skill path: $owned_path" >&2; rm -f "$next_manifest" "$installed_manifest"; exit 1 ;;
       esac
+      if [ "$keep_old_t3" = true ] && [[ "$owned_path" == arch-plan-t3/* ]]; then
+        continue
+      fi
       if ! grep -Fqx "$owned_path" "$next_manifest"; then
         block="$(blocked_skill_component "$target_dir" "$owned_path")"
         if [ -n "$block" ]; then
@@ -347,7 +376,7 @@ install_skills() {
         fi
         destination="$target_dir/$owned_path"
         case "$owned_path" in
-          archflow-run/templates/*|archflow-run/scripts/cleanup.sh)
+          archflow-run/templates/*|archflow-run/scripts/cleanup.sh|arch-plan-t3/*)
             if [ -f "$destination" ] && ! pristine_legacy_plan_file "$owned_path" "$destination"; then
               echo "Kept $destination: it differs from the old shipped file." >&2
               continue
@@ -381,7 +410,7 @@ install_skills() {
       continue
     fi
     case "$relative" in
-      archflow-run/shared/*|arch-plan-t3/shared/*) source="$PLAN_RESOURCE_DIR/${relative#*/shared/}" ;;
+      archflow-run/shared/*|archflow-plan-t3/shared/*) source="$PLAN_RESOURCE_DIR/${relative#*/shared/}" ;;
       *) source="$SKILLS_SOURCE_DIR/$relative" ;;
     esac
     if [ -f "$destination" ] && ! cmp -s "$source" "$destination" &&
@@ -454,7 +483,7 @@ if [ "$install_claude" = true ]; then
 fi
 if [ "$install_codex" = true ]; then
   echo 'Codex: $archflow-init, $archflow-constitution, $archflow-explore, $archflow-counter-review'
-  echo 'T3 Code: $arch-plan-t3'
+  echo 'T3 Code: $archflow-plan-t3'
   echo "Restart Codex if the skills do not appear immediately."
 fi
 if [ "$install_antigravity" = true ]; then

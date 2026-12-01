@@ -11,7 +11,7 @@ ArchFlow ships six skills in `skills/`. The installer copies the same set into C
 | `archflow-explore` | Produce or refresh the maintained `docs/` set |
 | `archflow-counter-review [model]` | Run a standalone cross-model counter-review of the working tree or a plan, optionally targeting a specific model or shorthand |
 | `archflow-run <name> [ask]` | Plan a large job once, then orchestrate it across fresh sessions with sub-agents, worktrees and cross-model review |
-| `arch-plan-t3 <name> [ask]` | Design, approve and implement a substantial change using T3 Code delegation and repository-configured worker routes |
+| `archflow-plan-t3 <name> [ask]` | Design, approve and implement a substantial change using T3 Code delegation and repository-configured worker routes |
 
 Claude Code and Antigravity invoke skills with `/` (`/archflow-init`, `/archflow-counter-review sol-6.2`); Codex uses `$` (`$archflow-init`, `$archflow-counter-review sol-6.2`). `archflow-run` is installed for every client but needs Claude Code as the orchestrator, because it generates `.claude/agents` and spawns worktree-isolated sub-agents; in another client it says so and stops.
 
@@ -21,7 +21,7 @@ flowchart LR
     K["archflow-constitution"] -->|edits rules| F
     C["archflow-counter-review"] -->|archflow-local review| L["archflow-local review"]
     R["archflow-run"] -->|counter-review.sh| L
-    T["arch-plan-t3"] -->|delegates workers and reviews| T3["T3 Code"]
+    T["archflow-plan-t3"] -->|delegates workers and reviews| T3["T3 Code"]
     R --> Ledger[".archflow/runs/&lt;name&gt;/ and Git"]
     T --> Ledger
     F --> T
@@ -51,9 +51,9 @@ Produces or refreshes the maintained documentation set (this directory): caps-na
 
 Runs a standalone `archflow-local review` against the current working tree (or a proposed plan) without configuring an orchestrated run. With no arguments, it runs every applicable role under `.archflow/config.yaml` (or the shipped defaults). When the user passes a model or shorthand such as `sol-6.2`, `astra-6.2`, `opus`, `fable`, `sonnet`, `hydrogen`, or `neon`, it resolves the model ID and passes per-call `review_routes` in the payload for `counter-reviewer` and `test-reviewer`, leaving `.archflow/config.yaml` untouched. Scratch payload and result files live in a temporary directory outside the repository so they never contaminate the reviewed subject or trigger `SUBJECT_CHANGED`. The skill translates the returned reports into a plain-language summary, honors every `human_review_reasons` entry, refuses to substitute self-review when a role fails, and waits for the user before editing files or committing.
 
-## arch-plan-t3
+## archflow-plan-t3
 
-Invoke `$arch-plan-t3 <name> [ask]` in T3 Code. The active session's model and effort are the orchestrator route. GPT‑6.2 Sol High is a recommended starting point. Aim for a handoff by 250k context tokens when T3 reports context size.
+Invoke `$archflow-plan-t3 <name> [ask]` in T3 Code. The active session's model and effort are the orchestrator route. GPT‑6.2 Sol High is a recommended starting point. Aim for a handoff by 250k context tokens when T3 reports context size.
 
 Set worker routes under `run` in the committed `.archflow/config.yaml`. ArchFlow uses Fable 5.2 High for design and architectural revisions. Sol High covers ordinary implementation, fixes, dogfood and runtime gates, and verification of major, critical or reading-based fixes. Astra High handles milestone planning, fidelity and architecture review, difficult implementation, and critical fixes. Terra High reviews tests and verifies minor test-backed fixes. Fable High adds targeted review for failures that are hard to detect. Hydrogen High judges the constitution on plans and at milestone gates. Targeted exploration uses Haiku 5.5 at extra-high effort.
 
@@ -64,6 +64,8 @@ T3 launches the designer, isolated implementers, and fresh reviewers. Reviews re
 Both skills share the plan and ledger under `.archflow/runs/<name>/`. To switch hosts, settle the current task or reach a STOP, then invoke the other skill with the same name on the same branch. Preserve approvals, review depth, and completed evidence. If the incoming host needs a different worker or reviewer route, approve that replacement for future work before it starts. See [the handoff contract](../../skill-resources/arch-plan/HANDOFF.md).
 
 The templates, contracts, and cleanup script have one source under `skill-resources/arch-plan/`. In a checkout, each skill's `shared/` path links to that source. The installer reads the canonical directory directly, copies its files into each skill's own `shared/` directory, and records the copies in its ownership manifest. It preserves unowned destination files, modified legacy templates, and symlinks that block an installation path.
+
+When upgrading from the former `arch-plan-t3` name, the installer prunes files at the old path when its manifest claims them and their bytes match the earlier release. If a customized, unowned, or symlinked old entrypoint stays discoverable, the installer keeps its supporting files too. Existing runs can resume using the new command and their current ledger.
 
 Implementation and fixes stay in isolated worktrees. Both skills record host-created checkouts in a run-owned ledger. ArchFlow's scratch review checkouts go under the parent worktree's ignored `.archflow/runs/<name>/worktrees/` directory. Git supports this location when the parent is itself a linked worktree. [Worktree contract](../../skill-resources/arch-plan/WORKTREES.md)
 
@@ -234,4 +236,4 @@ The orchestrator can remove a released task worktree as soon as the task is inte
 - **A skill authorizes only what it says.** An explanation request edits nothing; an edit request authorizes the scoped change and its commit; machine-global installs are never authorized by a skill.
 - **Skills state intent and trust boundaries, not workarounds.** A rule gets "never" or "must" language only when a human needs it; numbers in the skills are defaults.
 - **Payloads.** Small generated JSON can be piped to a payload command on stdin; anything with authored prose or quotes goes in a file passed with `--input`, because shell quoting silently corrupts prose. A command's `{"ok": false}` result also exits nonzero, and the JSON body is the authority for the details.
-- **Host requirements.** Skills that call `archflow-local` check for the command they need. `arch-plan-t3` checks for T3 delegation and its policy helper.
+- **Host requirements.** Skills that call `archflow-local` check for the command they need. `archflow-plan-t3` checks for T3 delegation and its policy helper.

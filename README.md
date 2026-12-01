@@ -19,7 +19,7 @@ Six skills put these in front of you:
 | `/archflow-explore` | Maps a codebase into a maintained `docs/` set |
 | `/archflow-counter-review [model]` | Runs a standalone counter-review of the current working tree or a plan, optionally targeting a specific model (e.g. `sol-6.2`, `astra-6.2`, `opus`, `fable`, `hydrogen`, `neon`) |
 | `/archflow-run <name> [ask]` | Plans a large job, then orchestrates it across fresh sessions |
-| `$arch-plan-t3 <name> [ask]` | Designs, reviews and implements a large change using the active T3 session and repo-configured workers |
+| `$archflow-plan-t3 <name> [ask]` | Designs, reviews and implements a large change using the active T3 session and repo-configured workers |
 
 ## Install
 
@@ -44,7 +44,7 @@ are not listed yet. Reviewer CLIs (Claude, Codex, Antigravity) must be installed
 
 In Codex, invoke skills with `$` instead of `/`: `$archflow-init`, `$archflow-constitution`, `$archflow-explore`, `$archflow-counter-review`. `/archflow-run` is installed for every client but currently needs Claude Code as its orchestrator.
 
-In T3 Code, use `$arch-plan-t3 <name> [ask]`. Pick the orchestrator model in T3. The repo supplies the designer, implementer and review routes. To switch between Claude Code and T3 Code, use the same name and plan branch at a settled checkpoint. [T3 workflow and handoffs](docs/workflow/SKILLS.md#arch-plan-t3)
+In T3 Code, use `$archflow-plan-t3 <name> [ask]`. Pick the orchestrator model in T3. The repo supplies the designer, implementer and review routes. To switch between Claude Code and T3 Code, use the same name and plan branch at a settled checkpoint. [T3 workflow and handoffs](docs/workflow/SKILLS.md#archflow-plan-t3)
 
 ## Usage
 

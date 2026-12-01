@@ -1,6 +1,6 @@
 # DEPENDENCIES
 
-**Explored:** 2026-11-11 · **Commit:** `f1fe689` · **Covers:** `package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`, `src/dispatch/`, `src/init/`, `src/review/simple-context.ts`, `scripts/`, `release/legal/`, `notices/`, `THIRD_PARTY_NOTICES.md`, `install.sh`, `skills/archflow-run/scripts/`, `skills/arch-plan-t3/scripts/`
+**Explored:** 2026-11-11 · **Commit:** `f1fe689` · **Covers:** `package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`, `src/dispatch/`, `src/init/`, `src/review/simple-context.ts`, `scripts/`, `release/legal/`, `notices/`, `THIRD_PARTY_NOTICES.md`, `install.sh`, `skills/archflow-run/scripts/`, `skills/archflow-plan-t3/scripts/`
 
 What ArchFlow needs in order to run and to be built, what it launches, what it reads, and what it never touches. The shipped program has two direct dependencies; almost everything else here is the machine it runs on.
 
@@ -32,7 +32,7 @@ Each reviewer CLI is probed before its first use in a review: version, then logi
 
 The `archflow-run` helper scripts (`skills/archflow-run/scripts/counter-review.sh` and `wait.sh`) and the shared cleanup script need `bash`, and `counter-review.sh` needs `jq`. `wait.sh` uses a portable atomic `mkdir` mutex and PID holder files for its FIFO slot queue (so Linux and macOS share one locking protocol without requiring `flock`), `setsid` to detach (falling back to `nohup` and `pgrep -P`), and on Linux optionally uses `systemd-run`/`systemctl` (user cgroup v2 scopes under a runtime-only `archflow-jobs.slice`), `taskset`, `nice`, and `ionice` to balance CPU, RAM, and I/O across worktrees; it degrades cleanly when any of these is absent.
 
-`arch-plan-t3` uses T3 Code's delegation tools and Git. Its policy helper needs Python 3 with PyYAML available in the environment. The helper reads committed files and makes no provider calls.
+`archflow-plan-t3` uses T3 Code's delegation tools and Git. Its policy helper needs Python 3 with PyYAML available in the environment. The helper reads committed files and makes no provider calls.
 
 ## Filesystem and git
 

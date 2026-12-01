@@ -23,7 +23,7 @@ Then start every session by reading `.archflow/runs/<name>/PROGRESS.md` when it 
 - `RUNNING`: execute the next batch;
 - `COMPLETE`: report the outcome and offer the cleanup that remains (see "STOPs and completion").
 
-When resuming a plan last advanced by `arch-plan-t3`, follow [the handoff contract](shared/HANDOFF.md) before advancing its status or spawning work. At a settled checkpoint, use the same contract to hand the plan to T3 Code if the human asks.
+When resuming a plan last advanced by `archflow-plan-t3` (recorded as `arch-plan-t3` in older runs), follow [the handoff contract](shared/HANDOFF.md) before advancing its status or spawning work. At a settled checkpoint, use the same contract to hand the plan to T3 Code if the human asks.
 
 ## Human trust boundaries
 

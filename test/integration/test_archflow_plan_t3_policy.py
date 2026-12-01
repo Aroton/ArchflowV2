@@ -6,7 +6,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-HELPER = ROOT / "skills" / "arch-plan-t3" / "scripts" / "policy.py"
+HELPER = ROOT / "skills" / "archflow-plan-t3" / "scripts" / "policy.py"
 
 
 class PolicyTest(unittest.TestCase):

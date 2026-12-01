@@ -20,13 +20,13 @@ The canonical set contains six skills:
 | `/archflow-explore` | Explore codebase, produce or refresh the maintained `docs/` documentation set |
 | `/archflow-counter-review [model]` | Run a standalone cross-model counter-review of the working tree or a plan via `archflow-local review`, optionally targeting a specific model or shorthand (e.g. `sol-6.2`, `astra-6.2`, `opus`, `fable`, `hydrogen`, `neon`) |
 | `/archflow-run <name> [ask]` | Plan a large job once, then orchestrate it across fresh sessions with per-task sub-agents, worktrees, and cross-model review sized to each task's risk; markdown state (Claude Code orchestrator) |
-| `$arch-plan-t3 <name> [ask]` | Design, review and implement a substantial change with T3 delegation and repo-configured worker routes |
+| `$archflow-plan-t3 <name> [ask]` | Design, review and implement a substantial change with T3 delegation and repo-configured worker routes |
 
 In Claude Code and Antigravity, invoke skills with `/` (e.g. `/archflow-init`). In Codex, invoke the same skill names with `$` instead of `/`: `$archflow-init`, `$archflow-constitution`, `$archflow-explore`, and `$archflow-counter-review`. `/archflow-run` is installed for every client but currently needs Claude Code as its orchestrator.
 
 ## When ArchFlow applies
 
-`/archflow-run` in Claude Code and `$arch-plan-t3` in T3 Code apply when the user asks for orchestration or work belongs to an existing `.archflow/runs/<name>/`. Ordinary conversation, planning mode, code review, and direct implementation requests proceed normally. Start a run when the user asks for it.
+`/archflow-run` in Claude Code and `$archflow-plan-t3` in T3 Code apply when the user asks for orchestration or work belongs to an existing `.archflow/runs/<name>/`. Ordinary conversation, planning mode, code review, and direct implementation requests proceed normally. Start a run when the user asks for it.
 
 A run is markdown-driven: its state lives in `.archflow/runs/<name>/` and git, and its own STOP and halt rules (plan approval before code, declared STOPs, the review depth the approved plan assigns each task) govern it. Repository engineering, documentation, and installation-safety rules apply to all work.
 
