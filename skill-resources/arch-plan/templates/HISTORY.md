@@ -1,15 +1,17 @@
 # <Run title> — history
 
-<!-- The record of what the run has already done, in the order it happened. Added to at the end, never rewritten, and
-     not read at resume: search it (`grep -n`) when a question needs the past. Append with a shell command
-     (`cat >> HISTORY.md <<'EOF'`), so the file is not read in order to write to it.
+<!-- Minimal optional record, appended at the end and not read at resume (search with `grep -n` when needed, and append
+     with `cat >> HISTORY.md <<'EOF'` so the file is not read just to add to it).
 
-A deferred finding that closes is one line, added when it closes:
-- closed <review id>-<finding id> (<severity>): <claim> — fixed <short sha> | already fixed | obsolete | won't fix: <reason>
+     Keep this file small: primarily closed `won't fix` deferred findings (so the final STOP report can list them) and
+     brief milestone summaries (or host workflow telemetry such as worker routes, retries, findings, test times, and
+     usage when used by T3). Do not append verbose per-session reports or archived task-log dumps—git commits are the
+     permanent record.
 
-A session's report is one block, added at its handoff. The closed lines above it belong to that session:
-## Session N (<date>)
-- Merged: <ids> (<done>/<total>)
-- Merge checks / full validation: <result; how long the full suite took>
-- Routing: <per writing model: tasks, findings by severity (structure n), fix rounds; run-time hatches with their task>
-- Decisions reported: <each call the orchestrator made, with how to undo it, or none> -->
+Closed `won't fix` deferred finding (one line when closed):
+- closed <review id>-<finding id> (<severity>): <claim> — won't fix: <reason>
+
+Brief milestone summary (one short block when a milestone completes):
+## M<n> (<date>)
+- Merged: <count> tasks (<first sha>..<last sha>) · Gate: <verdict>
+- Notes: <brief routing/telemetry summary or notable decisions, if any> -->

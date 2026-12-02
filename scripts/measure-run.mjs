@@ -179,6 +179,13 @@ export function classifySubagent(agentType, description) {
     return "planning_plan";
   }
 
+  // Implementers vs fixers (check before description-based reviewer regex so
+  // implementer fixers whose descriptions mention "review" classify as "fix")
+  if (at.includes("implementer")) {
+    if (/\b(fix|fixer|revert)\b/u.test(dl) && !dl.startsWith("implement ")) return "fix";
+    return "implement";
+  }
+
   // Reviewers
   if (at.includes("reviewer") || /\b(review|verify|fix-verify|merge)\b/u.test(dl)) {
     if (/\bmerge\b/u.test(dl) || (/\b(counter-review|cr1|cr2|cr3)\b/u.test(dl) && !/\bverify\b/u.test(dl))) {
@@ -186,12 +193,6 @@ export function classifySubagent(agentType, description) {
     }
     if (/\b(verify|fix-verify)\b/u.test(dl)) return "review_fix_verify";
     return "review_task";
-  }
-
-  // Implementers vs fixers
-  if (at.includes("implementer")) {
-    if (/\b(fix|fixer|revert)\b/u.test(dl) && !dl.startsWith("implement ")) return "fix";
-    return "implement";
   }
 
   return "other";
@@ -328,6 +329,102 @@ function detectExtraReposFromPlan(runDir, primaryRepo) {
   return [...found];
 }
 
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+}
+
+export function countMergedTaskCommits(subjects, runName) {
+  if (!runName) return 0;
+  const lines = Array.isArray(subjects) ? subjects : String(subjects || "").split("\n");
+  const rx = new RegExp(`^${escapeRegex(runName)}\\s+([Mm]\\d+-[A-Za-z]*\\d+[A-Za-z]?|[Tt]\\d+[A-Za-z]?):`, "u");
+  const ids = new Set();
+  for (const raw of lines) {
+    const line = String(raw || "").trim();
+    const m = rx.exec(line);
+    if (m) ids.add(m[1].toUpperCase());
+  }
+  return ids.size;
+}
+
+export function parseTaskLogLines(taskLogSection) {
+  const cleaned = String(taskLogSection || "").replace(/<!--[\s\S]*?-->/gu, "");
+  const taskLines = cleaned.split("\n").filter((l) => l.trim().startsWith("- "));
+  const writers = { sonnet: 0, opusHatch: 0, other: 0 };
+  const hatches = { fableReview: 0, runtimeHatch: 0 };
+  const fixRoundsDist = { 0: 0, 1: 0, 2: 0, "3+": 0 };
+  let orchestratorFixups = 0;
+
+  for (const line of taskLines) {
+    if (/\bopus\s*(?:implementer\s*)?\(hatch\)|[—–]\s*opus\b/iu.test(line)) writers.opusHatch += 1;
+    else if (/[—–]\s*sonnet\b|\bsonnet\b/iu.test(line)) writers.sonnet += 1;
+    else writers.other += 1;
+    if (/`?fable`?\s+review/iu.test(line)) hatches.fableReview += 1;
+    if (/run-time hatch/iu.test(line)) hatches.runtimeHatch += 1;
+    if (/fixup/iu.test(line)) orchestratorFixups += 1;
+    const rm = /(\d+)\s+fix(?:es|\s+rounds?)?\b/iu.exec(line);
+    const r = rm ? Number(rm[1]) : 0;
+    if (r >= 3) fixRoundsDist["3+"] += 1;
+    else fixRoundsDist[r] = (fixRoundsDist[r] || 0) + 1;
+  }
+
+  return {
+    taskLines,
+    writers,
+    hatches,
+    fixRoundsDist,
+    orchestratorFixups,
+  };
+}
+
+function resolveGitBase(repoDir, baseRef = "main", sinceDate = null) {
+  if (!existsSync(repoDir)) return null;
+  try {
+    let base = "";
+    for (const ref of [baseRef, "origin/main", "master", "origin/master"]) {
+      try {
+        base = execFileSync("git", ["-C", repoDir, "merge-base", "HEAD", ref], {
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "ignore"],
+        }).trim();
+        if (base) break;
+      } catch {
+        // try next ref
+      }
+    }
+    if (!base) return null;
+    if (sinceDate) {
+      // Find the last commit before sinceDate on this branch so diff covers only commits from sinceDate onward
+      const beforeCommit = execFileSync(
+        "git",
+        ["-C", repoDir, "rev-list", "-n", "1", `--before=${sinceDate}T00:00:00Z`, `${base}..HEAD`],
+        { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+      ).trim();
+      if (beforeCommit) base = beforeCommit;
+    }
+    return base;
+  } catch {
+    return null;
+  }
+}
+
+function readRepoCommitSubjects(repoDir, baseRef = "main", sinceDate = null) {
+  const base = resolveGitBase(repoDir, baseRef, sinceDate);
+  if (!base) return [];
+  try {
+    const out = execFileSync("git", ["-C", repoDir, "log", "--format=%s", `${base}..HEAD`], {
+      encoding: "utf8",
+      maxBuffer: 16 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    return out
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
 function measureGitRepo(repoDir, baseRef = "main", sinceDate = null) {
   const empty = {
     repo: basename(repoDir),
@@ -341,27 +438,9 @@ function measureGitRepo(repoDir, baseRef = "main", sinceDate = null) {
     grossAdded: 0,
     grossDeleted: 0,
   };
-  if (!existsSync(repoDir)) return empty;
+  const base = resolveGitBase(repoDir, baseRef, sinceDate);
+  if (!base) return empty;
   try {
-    let base = "";
-    for (const ref of [baseRef, "origin/main", "master", "origin/master"]) {
-      try {
-        base = execFileSync("git", ["-C", repoDir, "merge-base", "HEAD", ref], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-        if (base) break;
-      } catch {
-        // try next ref
-      }
-    }
-    if (!base) return empty;
-    if (sinceDate) {
-      // Find the last commit before sinceDate on this branch so diff covers only commits from sinceDate onward
-      const beforeCommit = execFileSync(
-        "git",
-        ["-C", repoDir, "rev-list", "-n", "1", `--before=${sinceDate}T00:00:00Z`, `${base}..HEAD`],
-        { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
-      ).trim();
-      if (beforeCommit) base = beforeCommit;
-    }
     const commits = Number(
       execFileSync("git", ["-C", repoDir, "rev-list", "--count", `${base}..HEAD`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(),
     );
@@ -475,24 +554,7 @@ export function measureRun({
   const status = statusMatch ? statusMatch[1].trim() : "UNKNOWN";
 
   const taskLogSection = /## Task log\s*\n([\s\S]*?)(?:\n## |\s*$)/u.exec(progressText)?.[1] ?? "";
-  const taskLines = taskLogSection.split("\n").filter((l) => l.trim().startsWith("- "));
-  const writers = { sonnet: 0, opusHatch: 0, other: 0 };
-  const hatches = { fableReview: 0, runtimeHatch: 0 };
-  const fixRoundsDist = { 0: 0, 1: 0, 2: 0, "3+": 0 };
-  let orchestratorFixups = 0;
-
-  for (const line of taskLines) {
-    if (/opus\s*(implementer\s*)?\(hatch\)/iu.test(line)) writers.opusHatch += 1;
-    else if (/—\s*sonnet\b|\bsonnet\b/iu.test(line)) writers.sonnet += 1;
-    else writers.other += 1;
-    if (/`?fable`?\s+review/iu.test(line)) hatches.fableReview += 1;
-    if (/run-time hatch/iu.test(line)) hatches.runtimeHatch += 1;
-    if (/fixup/iu.test(line)) orchestratorFixups += 1;
-    const rm = /(\d+)\s+fix round/iu.exec(line);
-    const r = rm ? Number(rm[1]) : 0;
-    if (r >= 3) fixRoundsDist["3+"] += 1;
-    else fixRoundsDist[r] = (fixRoundsDist[r] || 0) + 1;
-  }
+  const { taskLines, writers, hatches, fixRoundsDist, orchestratorFixups } = parseTaskLogLines(taskLogSection);
 
   // 2. Parse reviews/*-r1.md and reviews/gate-*.md
   const reviewsDir = join(absRunDir, "reviews");
@@ -753,9 +815,12 @@ export function measureRun({
 
   // 5. Git output across all repos
   const gitRepos = allRepos.map((r) => measureGitRepo(r, baseRef, since));
+  const gitCommitSubjects = allRepos.flatMap((r) => readRepoCommitSubjects(r, baseRef, since));
+  const gitTaskCommits = countMergedTaskCommits(gitCommitSubjects, runName);
   const git = {
     repos: gitRepos,
     commits: gitRepos.reduce((s, r) => s + r.commits, 0),
+    taskCommits: gitTaskCommits,
     sourceFiles: gitRepos.reduce((s, r) => s + r.sourceFiles, 0),
     testFiles: gitRepos.reduce((s, r) => s + r.testFiles, 0),
     netSourceLoc: gitRepos.reduce((s, r) => s + (r.sourceAdded - r.sourceDeleted), 0),
@@ -766,7 +831,9 @@ export function measureRun({
   };
 
   // 6. Rollups & Derived KPIs
-  const mergedTasks = since ? reviewFiles.length : Math.max(taskLines.length, reviewFiles.length);
+  const mergedTasks = since
+    ? Math.max(reviewFiles.length, gitTaskCommits)
+    : Math.max(taskLines.length, reviewFiles.length, gitTaskCommits);
   const catCost = (c) => claude.byCategory[c]?.costUsd ?? 0;
   const catTokens = (c) => {
     const b = claude.byCategory[c];
@@ -904,7 +971,7 @@ export function measureRun({
     name: "PROGRESS.md live-state hygiene",
     status: kpis.progressFileKb <= 20 ? "good" : kpis.progressFileKb <= 40 ? "warn" : "bad",
     value: `${kpis.progressFileKb} KB`,
-    target: "≤ 20 KB (archive finished milestones)",
+    target: "≤ 20 KB (compact finished milestones)",
   });
   const totalFv = claude.fixVerifyOnOpus + claude.fixVerifyOnSonnet;
   const fvOpusPct = totalFv > 0 ? round((claude.fixVerifyOnOpus / totalFv) * 100, 0) : 0;

@@ -50,6 +50,16 @@ export interface ParsedReview {
   hasR2: boolean;
 }
 
+export interface ParsedTaskLog {
+  taskLines: string[];
+  writers: { sonnet: number; opusHatch: number; other: number };
+  hatches: { fableReview: number; runtimeHatch: number };
+  fixRoundsDist: Record<number | "3+", number>;
+  orchestratorFixups: number;
+}
+
+export declare function countMergedTaskCommits(subjects: string[] | string, runName: string): number;
+export declare function parseTaskLogLines(taskLogSection: string): ParsedTaskLog;
 export declare function parseReviewFile(content: string): ParsedReview;
 export declare function parseGateFile(content: string): { critical: number; major: number; minor: number; note: number };
 export declare function measureRun(options: Record<string, unknown>): Record<string, unknown>;

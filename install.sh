@@ -332,9 +332,9 @@ install_skills() {
   installed_manifest="$(mktemp)"
   (
     cd "$SKILLS_SOURCE_DIR"
-    find . \( -path './archflow-run/shared' -o -path './archflow-plan-t3/shared' \) -prune -o -type f -print | sed 's#^./##'
+    find . \( -path './archflow-run/shared' -o -path './archflow-plan-t3/shared' -o -path './archflow-compact/shared' \) -prune -o -type f -print | sed 's#^./##'
     cd "$PLAN_RESOURCE_DIR"
-    for skill in archflow-run archflow-plan-t3; do
+    for skill in archflow-run archflow-plan-t3 archflow-compact; do
       find . -type f -print | sed "s#^./#$skill/shared/#"
     done
   ) > "$next_manifest"
@@ -410,7 +410,7 @@ install_skills() {
       continue
     fi
     case "$relative" in
-      archflow-run/shared/*|archflow-plan-t3/shared/*) source="$PLAN_RESOURCE_DIR/${relative#*/shared/}" ;;
+      archflow-run/shared/*|archflow-plan-t3/shared/*|archflow-compact/shared/*) source="$PLAN_RESOURCE_DIR/${relative#*/shared/}" ;;
       *) source="$SKILLS_SOURCE_DIR/$relative" ;;
     esac
     if [ -f "$destination" ] && ! cmp -s "$source" "$destination" &&
@@ -479,13 +479,13 @@ echo "ArchFlow bundle installed to $BUNDLE_DIR/"
 echo "ArchFlow launcher installed to $ARCHFLOW_BIN_DIR/archflow-local"
 echo ""
 if [ "$install_claude" = true ]; then
-  echo "Claude Code: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review, /archflow-run"
+  echo "Claude Code: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review, /archflow-compact, /archflow-run"
 fi
 if [ "$install_codex" = true ]; then
-  echo 'Codex: $archflow-init, $archflow-constitution, $archflow-explore, $archflow-counter-review'
+  echo 'Codex: $archflow-init, $archflow-constitution, $archflow-explore, $archflow-counter-review, $archflow-compact'
   echo 'T3 Code: $archflow-plan-t3'
   echo "Restart Codex if the skills do not appear immediately."
 fi
 if [ "$install_antigravity" = true ]; then
-  echo "Antigravity: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review"
+  echo "Antigravity: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review, /archflow-compact"
 fi

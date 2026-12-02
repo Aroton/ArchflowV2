@@ -1,0 +1,70 @@
+# Run compaction and mid-run reset
+
+A long run accumulates scaffolding—finished milestone files, old task packets, closed review rounds, verbose resume notes, embodied ADRs, and stale agent guidance—that every later session and sub-agent pays to carry. Git history already holds every merged `<name> <id>:` commit and every prior review file. This contract defines the single host-agnostic procedure for compacting a run in place (Mode 1) and for resetting a run after shipping completed milestones mid-run (Mode 2). It works identically from Claude Code, Codex/GPT, Antigravity/Gemini, and T3 Code.
+
+## Preflight and safety boundaries
+
+Run these checks before changing or deleting anything:
+
+1. **Reconcile state with Git.** Inspect `git status`, `git worktree list`, `.archflow/runs/<name>/PROGRESS.md`, and `.archflow/runs/<name>/worktrees.tsv` (see [WORKTREES.md](WORKTREES.md) and [HANDOFF.md](HANDOFF.md)).
+2. **Stop if work is in flight or unrecorded.** If uncommitted non-run source changes exist in the checkout, if `PROGRESS.md` `In flight` names unfinished tasks or worktrees with uncommitted work, or if `worktrees.tsv` has any `pending` entry, stop and report what is in flight before compacting. In standalone compaction, also stop and report uncommitted or untracked changes inside `.archflow/runs/<name>/` or the run's `.claude/agents/` files so no unrecorded review or ledger edit is overwritten before it is committed in Git (automatic milestone-completion compaction folded into the orchestrator's completion commit folds its own freshly written completion edits directly). Never clobber uncommitted user or task work.
+3. **Preserve human trust boundaries and live control state.** Compaction never changes or clears:
+   - `STATUS` in `PROGRESS.md`;
+   - `Waiting on the human` (any open STOP or halt question);
+   - `Approvals` (the human's recorded answers);
+   - unreported entries under `Decisions to report`;
+   - `Last orchestrator:` in `Resume here` (needed by [HANDOFF.md](HANDOFF.md));
+   - approved requirements, routing, and review coverage in `PLAN.md`;
+   - any `human`-marked ADR in `DECISIONS.md` governing remaining work;
+   - open deferred findings in `DEFERRED.md` owned by remaining milestones.
+4. **Stay local and reversible.** Never push, deploy, install into machine-global locations, delete user data, or run `scripts/cleanup.sh` without explicit human authorization.
+
+## Mode 1 — In-place compaction
+
+Used automatically when a milestone completes (in the milestone completion commit) and on demand mid-run via `/archflow-compact` (or `$archflow-compact`).
+
+### Finished milestones
+
+For every milestone already marked complete on `PROGRESS.md`'s Milestone board (having passed its gate, any gate fix tasks, its deferral pass, and its milestone report if declared):
+
+- **Remove finished scaffolding:** read the task IDs belonging to `M<n>` from `milestones/M<n>.md` before deleting it, then delete `milestones/M<n>.md`, finished gate lens reviews `reviews/gate-M<n>-*.md`, and `packets/<id>*` and `reviews/<id>-*` for every task ID in `M<n>` (covering both `M<n>-T1` and non-prefixed `T1` IDs; keep `reviews/M<n>-report.md` if present, and keep `reviews/STOP-<n>-report.md` while that STOP is still awaiting the human). Git history retains every merged commit and prior review file.
+- **Remove stale pre-run research:** once M1 is complete, delete stale pre-run `research/*.md` exploration notes (subsequent planners read the shipped codebase directly). Keep `research/planning.md` only while the run is still in `PLANNING`.
+- **Prune `DECISIONS.md`:** remove or condense finished-milestone ADRs already embodied in shipped code. Retain active/forward-looking ADRs, every `human`-marked ADR governing remaining milestones, and any `orchestrator` ADR not yet covered by a STOP report until that report is written.
+- **Clear finished task-log lines:** remove finished-milestone rows from `PROGRESS.md` `## Task log` without copying them into `HISTORY.md` (git `<name> <id>:` commits are the permanent record).
+
+### Active-milestone live-state cleanup
+
+Run these checks on every compaction—they carry the biggest win on long active milestones:
+
+- **Compact `PROGRESS.md` `## Task log`:** keep strictly one compact line per merged task of the active milestone, following [templates/PROGRESS.md](templates/PROGRESS.md):
+  `- <id> — <short sha> — <full | light> — <model> — <c/M/m; s> <n fix>` (typically ~100 bytes; no review prose or finding recaps). Aim for `PROGRESS.md` ≤ ~5–10 KB total.
+- **Rewrite `PROGRESS.md` `## Resume here`:** keep active state only—`In flight`, `Environment`, `Carry-overs` (including active `ALREADY-THERE:` notes for the current milestone's architecture gate lens), `Next`, and `Last orchestrator:`. Strip stale finished-milestone notes and accumulated per-session lesson paragraphs. Surface any durable, task-independent repository conventions removed from `Resume here` as proposed additions for `CLAUDE.md` or `AGENTS.md` rather than silently losing them.
+- **Remove stale active-milestone packets:** delete gitignored `packets/` artifacts belonging to already-merged active-milestone tasks (`packets/<id>.md`, `packets/<id>-cr*/`, `packets/<id>-*.tree`), leaving packets for unmerged or in-flight tasks intact.
+- **Compact `HISTORY.md`:** keep it minimal per [templates/HISTORY.md](templates/HISTORY.md)—retain closed `won't fix` deferred lines (needed for the final STOP report), optional brief milestone routing summaries, and any T3 workflow telemetry; drop verbose per-session recaps and archived task-log dumps.
+- **Upgrade and trim generated run agents in `.claude/agents/` (when present):**
+  - **Ownership guard:** edit only regular (non-symlink) files matching `<name>-implementer.md`, `<name>-reviewer.md`, or `<name>-*-{implementer,reviewer}.md` whose frontmatter `name` matches the filename stem and whose description contains `"Spawned only by the <name> orchestrator"` (the same ownership rule `scripts/cleanup.sh` uses). Leave symlinks, prefix-overlapping other runs, and human-owned agents untouched.
+  - Prune retired-milestone guidance and obsolete session workarounds so each agent's `Domain guidance` stays concise (typically ≤ ~2–4 KB).
+  - If older agents predate the current templates ([templates/agents/implementer.md](templates/agents/implementer.md) and [templates/agents/reviewer.md](templates/agents/reviewer.md)), retroactively add the minimal `tools:` frontmatter allowlist (preserving any domain-specific tool the agent already needs), parallel tool-call batching, and read-only review guidance.
+  - Preserve each agent's existing `scripts/wait.sh`, install, and task-check command paths, as well as its approved `model`, `effort`, frontmatter `name`, and `"Spawned only by the <name> orchestrator"` ownership line so routing, checks, and `scripts/cleanup.sh` continue to work.
+- **Reconcile released worktrees:** check `worktrees.tsv` and `git worktree list` per [WORKTREES.md](WORKTREES.md). Remove clean released task worktrees and finished scratch review worktrees under `.archflow/runs/<name>/worktrees/`, and drop entries whose Git registration and directory are both already gone. Report any orphaned, pending, or dirty worktrees—never discard uncommitted user work.
+
+### Local commit
+
+Stage only the compacted run files and any updated `.claude/agents/<name>-*.md` files, preserving unrelated working-tree and index changes. Commit locally on the run branch with `<name> compact: <short summary>` (when invoked automatically at milestone completion, fold the compaction into the milestone completion commit). Never push.
+
+## Mode 2 — Mid-run "Ship & Continue" reset
+
+Run Mode 2 **only on explicit human request**—typically after completed milestones have been merged or shipped to the default branch and the human wants to continue remaining milestones without prior-milestone baggage.
+
+1. **Extract a compact continuation seed brief** (typically ~10–15 KB, written where the human asks or presented cleanly so the fresh continuation run can start from it) containing only:
+   - remaining requirements and milestones from `PLAN.md`;
+   - invariants, commands, and approved routing/review coverage;
+   - open `DEFERRED.md` entries owned by remaining milestones;
+   - active, forward-looking ADRs (including every `human` ADR still governing remaining work);
+   - durable workflow or environment constraints needed by the remaining milestones.
+2. **Confirm deletion explicitly.** Show what will be removed (running `bash <skill-dir>/shared/scripts/cleanup.sh <repo> <name> --dry-run` is a safe preview) and wait for explicit human authorization before deleting the old run.
+3. **Reconcile and clean up.** Settle or commit any uncommitted ledger edits so every deleted tracked file is preserved in Git history, reconcile worktrees per [WORKTREES.md](WORKTREES.md), and run:
+   ```bash
+   bash <skill-dir>/shared/scripts/cleanup.sh <repo> <name>
+   ```
+   Report what was removed, how to restore tracked files (`git revert <commit>`), and any blockers or leftover worktrees. Remaining milestones can then start as a fresh run against the shipped codebase using the continuation seed brief.

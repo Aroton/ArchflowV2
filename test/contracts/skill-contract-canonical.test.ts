@@ -14,6 +14,7 @@ const skillNames = [
   "archflow-explore",
   "archflow-constitution",
   "archflow-counter-review",
+  "archflow-compact",
   "archflow-run",
 ] as const;
 function skill(name: typeof skillNames[number]): string {
@@ -101,6 +102,18 @@ describe("canonical skill contracts", () => {
     expect(constitution).toContain("scoped edits and their commit without another approval");
     expect(constitution).toContain("An explanation or inspection request authorizes no edits");
     expect(constitution).toContain("Preserve custom rules and triggers");
+    const compact = skill("archflow-compact");
+    expect(compact).toContain("host-agnostic");
+    expect(compact).toContain("shared/COMPACT.md");
+    expect(compact).toContain(".archflow/runs/");
+    expect(compact).toContain("authorizes scoped in-place compaction");
+    expect(compact).toContain("without another approval");
+    expect(compact).toContain("shared/scripts/cleanup.sh");
+    expect(compact).toContain("--ship");
+    expect(compact).toContain("explicit human confirmation");
+    expect(compact).toContain("preserve all unrelated");
+    expect(compact).toContain("in-flight");
+    expect(compact).toMatch(/\bgit\b/i);
   });
 
   it("keeps init output relayed conversationally and drops retired review vocabulary", () => {

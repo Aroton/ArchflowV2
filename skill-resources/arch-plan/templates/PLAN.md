@@ -104,7 +104,7 @@ rest can be designed well. The plan chooses each gate's lenses,
 except that the last milestone always runs fidelity, over every requirement in §1, and runtime.>
 
 ## 8. Tasks (shared)
-Sizes: S ≤ ~200 changed lines, M ≤ ~450, L ≤ ~600 (split before spawning). `Tn` hard dependency, `Tn (soft)` preference.
+Sizes: S ≤ ~150 changed lines, M ≤ ~300, L ≤ ~400 (split larger rows before spawning; target well under ~80 turns). `Tn` hard dependency, `Tn (soft)` preference.
 
 Review depth: `full` is the default for tasks that change behavior or fall under an approval rule or constitution trigger.
 `light` is for work whose mistakes are cheap and easy to see, such as wording, formatting, or generated files.

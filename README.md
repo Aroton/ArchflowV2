@@ -10,7 +10,7 @@ ArchFlow has three parts:
 - **`archflow-local init`**: scaffolds what the review reads: `.archflow/config.yaml` (reviewer routing) and `.archflow/constitution/` (repository policy rules).
 - **`/archflow-run`**: the workflow. You plan a large job once and approve it; the orchestrating session then hands each task to a sub-agent in its own worktree, reviews every task (in-model review plus the cross-model counter-review), and keeps its state in markdown and git.
 
-Six skills put these in front of you:
+Seven skills put these in front of you:
 
 | Skill | What it does |
 |-------|--------------|
@@ -20,6 +20,7 @@ Six skills put these in front of you:
 | `/archflow-counter-review [model]` | Runs a standalone counter-review of the current working tree or a plan, optionally targeting a specific model (e.g. `sol-6.2`, `astra-6.2`, `opus`, `fable`, `hydrogen`, `neon`) |
 | `/archflow-run <name> [ask]` | Plans a large job, then orchestrates it across fresh sessions |
 | `$archflow-plan-t3 <name> [ask]` | Designs, reviews and implements a large change using the active T3 session and repo-configured workers |
+| `/archflow-compact [name] [--ship]` | Compacts a run's finished milestones, stale artifacts, and generated agents in place—or prepares a Ship & Continue reset—from any client |
 
 ## Install
 
@@ -31,7 +32,7 @@ cd ArchflowV2
 
 This verifies the tracked offline payload, installs the bundle under
 `${ARCHFLOW_HOME:-$HOME/.archflow}/bundle/`, creates the `archflow-local` launcher under
-`${ARCHFLOW_BIN:-$HOME/.local/bin}/`, and installs the six skills:
+`${ARCHFLOW_BIN:-$HOME/.local/bin}/`, and installs the seven skills:
 
 - Claude Code skills in `~/.claude/skills/`
 - Codex skills in `~/.agents/skills/`
@@ -42,7 +43,7 @@ The launcher directory must already be on `PATH`; otherwise the installer prints
 `./install.sh --claude`, `./install.sh --codex`, or `./install.sh --antigravity`. Restart Codex after installing if the skills
 are not listed yet. Reviewer CLIs (Claude, Codex, Antigravity) must be installed and authenticated for the clients your routes use.
 
-In Codex, invoke skills with `$` instead of `/`: `$archflow-init`, `$archflow-constitution`, `$archflow-explore`, `$archflow-counter-review`. `/archflow-run` is installed for every client but currently needs Claude Code as its orchestrator.
+In Codex, invoke skills with `$` instead of `/`: `$archflow-init`, `$archflow-constitution`, `$archflow-explore`, `$archflow-counter-review`, `$archflow-compact`. `/archflow-run` is installed for every client but currently needs Claude Code as its orchestrator.
 
 In T3 Code, use `$archflow-plan-t3 <name> [ask]`. Pick the orchestrator model in T3. The repo supplies the designer, implementer and review routes. To switch between Claude Code and T3 Code, use the same name and plan branch at a settled checkpoint. [T3 workflow and handoffs](docs/workflow/SKILLS.md#archflow-plan-t3)
 
@@ -127,12 +128,12 @@ It needs the `archflow-local` launcher and authenticated reviewer CLIs. The run 
   runs/
     my-run/                         # One directory per orchestrated run
       PLAN.md                       # Requirements, architecture, invariants, milestones, STOPs
-      milestones/                   # One file per milestone, executed from: its design and task table
-      PROGRESS.md                   # Live state: status line, resume notes, task log
+      milestones/                   # Active milestone file (design and task table; compacted when completed)
+      PROGRESS.md                   # Compact live state: status line, rewritten resume notes, active-milestone task log
       DEFERRED.md                   # Open deferred findings, each with its owning task
-      HISTORY.md                    # The record: session reports, closed findings
+      HISTORY.md                    # Minimal record: won't-fix deferrals and brief milestone summaries
       DECISIONS.md                  # Decisions and waivers
-      reviews/                      # Per-task findings
+      reviews/                      # Active-milestone decision-only review files (compacted when completed)
 ```
 
 ## Key Design Decisions

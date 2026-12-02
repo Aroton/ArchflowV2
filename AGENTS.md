@@ -4,14 +4,14 @@ A lightweight, human-centered development workflow for Claude Code, T3 Code, Cod
 
 ## Repository Structure
 
-- `skills/` holds the portable Agent Skills. `skill-resources/arch-plan/` holds the shared templates and contracts. The installer copies the skills to each client's skill-discovery directory and includes a local copy of those resources with both orchestration skills.
+- `skills/` holds the portable Agent Skills. `skill-resources/arch-plan/` holds the shared templates and contracts. The installer copies the skills to each client's skill-discovery directory and includes a local copy of those resources with `archflow-run`, `archflow-plan-t3`, and `archflow-compact`.
 - `src/` holds the `archflow-local` CLI: `review` (the counter-review) and `init` (the repository scaffold). `dist/` is the tracked offline bundle the installer ships; `assets/` holds the shipped config template, constitution rules, and rubrics.
 - `PURPOSE.md` says what ArchFlow is trying to accomplish and how to measure it, with no mechanism. It is written by the maintainer, not produced by `/archflow-explore`.
 - `docs/` holds the maintained documentation set (see Documentation); `test/` holds the vitest suites.
 
 ## Skills
 
-The canonical set contains six skills:
+The canonical set contains seven skills:
 
 | Skill | Purpose |
 |---------|---------|
@@ -21,8 +21,9 @@ The canonical set contains six skills:
 | `/archflow-counter-review [model]` | Run a standalone cross-model counter-review of the working tree or a plan via `archflow-local review`, optionally targeting a specific model or shorthand (e.g. `sol-6.2`, `astra-6.2`, `opus`, `fable`, `hydrogen`, `neon`) |
 | `/archflow-run <name> [ask]` | Plan a large job once, then orchestrate it across fresh sessions with per-task sub-agents, worktrees, and cross-model review sized to each task's risk; markdown state (Claude Code orchestrator) |
 | `$archflow-plan-t3 <name> [ask]` | Design, review and implement a substantial change with T3 delegation and repo-configured worker routes |
+| `/archflow-compact [name] [--ship]` | Compact a run's finished milestones, stale artifacts, and generated agents in place, or prepare a Ship & Continue reset from any host |
 
-In Claude Code and Antigravity, invoke skills with `/` (e.g. `/archflow-init`). In Codex, invoke the same skill names with `$` instead of `/`: `$archflow-init`, `$archflow-constitution`, `$archflow-explore`, and `$archflow-counter-review`. `/archflow-run` is installed for every client but currently needs Claude Code as its orchestrator.
+In Claude Code and Antigravity, invoke skills with `/` (e.g. `/archflow-init`). In Codex, invoke the same skill names with `$` instead of `/`: `$archflow-init`, `$archflow-constitution`, `$archflow-explore`, `$archflow-counter-review`, and `$archflow-compact`. `/archflow-run` is installed for every client but currently needs Claude Code as its orchestrator.
 
 ## When ArchFlow applies
 
@@ -43,14 +44,14 @@ Working files live in `.archflow/`. `config.yaml` (reviewer routing) and `consti
   runs/
     my-run/
       PLAN.md                 # Requirements, architecture, invariants, milestones, STOPs
-      milestones/             # One file per milestone, executed from: its design and task table
-      PROGRESS.md             # Live state: status line, resume notes, task log
+      milestones/             # Active milestone file (design and task table; compacted when completed)
+      PROGRESS.md             # Compact live state: status line, rewritten resume notes, active-milestone task log
       DEFERRED.md             # Open deferred findings, each with its owning task
-      HISTORY.md              # The record: session reports, closed findings
+      HISTORY.md              # Minimal record: won't-fix deferrals and brief milestone summaries
       DECISIONS.md            # Decisions and waivers
       BRIEF.md                # Reference-and-validation brief for every counter-review
-      reviews/                # Per-task findings
-      research/               # Persisted research
+      reviews/                # Active-milestone decision-only review files (compacted when completed)
+      research/               # Persisted research (stale files compacted on milestone completion)
       packets/                # Per-task packets (gitignored)
       worktrees.tsv           # Delegated checkout paths and release status
       worktrees/              # Run-local scratch review worktrees (gitignored)
@@ -82,7 +83,7 @@ docs/
   DEPENDENCIES.md          # dependency surface and toolchain
   TESTING.md               # test layout and validation matrix
   LIMITATIONS.md           # honest reliability/security boundaries
-  workflow/SKILLS.md       # the five skills
+  workflow/SKILLS.md       # the seven skills
   mcp/DISPATCH.md          # child reviewer dispatch, sandbox, repo views
   cli/COMMANDS.md          # archflow-local review and init
   review/COUNTER-REVIEW.md # dispatch envelopes, review flow, constitution review, waivers

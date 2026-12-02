@@ -242,15 +242,20 @@ describe("installer", () => {
       expect(await readFile(join(skillRoot, ".archflow-installed"), "utf8")).toContain("archflow-counter-review/SKILL.md");
     }
     const runSkill = await readFile(join(root, "skills", "archflow-run", "SKILL.md"), "utf8");
+    const compactSkill = await readFile(join(root, "skills", "archflow-compact", "SKILL.md"), "utf8");
     const common = join(root, "skill-resources", "arch-plan");
     const sharedFiles = (await readdir(common, { recursive: true, withFileTypes: true }))
       .filter((entry) => entry.isFile())
       .map((entry) => join(entry.parentPath, entry.name).slice(common.length + 1));
+    expect(sharedFiles).toContain("COMPACT.md");
     for (const skillRoot of [claudeSkillRoot, codexSkillRoot, antigravitySkillRoot]) {
       expect(await readFile(join(skillRoot, "archflow-run", "SKILL.md"), "utf8")).toBe(runSkill);
+      expect(await readFile(join(skillRoot, "archflow-compact", "SKILL.md"), "utf8")).toBe(compactSkill);
       expect(await readFile(join(skillRoot, "archflow-run", "scripts", "counter-review.sh"), "utf8")).toContain("archflow-local} review");
       const manifest = await readFile(join(skillRoot, ".archflow-installed"), "utf8");
-      for (const skill of ["archflow-run", "archflow-plan-t3"]) {
+      expect(manifest).toContain("archflow-compact/SKILL.md\n");
+      expect(manifest).toContain("archflow-compact/shared/COMPACT.md\n");
+      for (const skill of ["archflow-run", "archflow-plan-t3", "archflow-compact"]) {
         expect((await lstat(join(skillRoot, skill, "shared"))).isDirectory()).toBe(true);
         for (const file of sharedFiles) {
           const path = join(skill, "shared", file);
@@ -265,9 +270,9 @@ describe("installer", () => {
     expect(await readFile(join(codexSkillRoot, ".archflow-installed"), "utf8"))
       .toContain("archflow-plan-t3/scripts/policy.py\n");
     expect(installed.stdout).toContain("T3 Code: $archflow-plan-t3\n");
-    expect(installed.stdout).toContain("Claude Code: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review, /archflow-run\n");
-    expect(installed.stdout).toContain("Codex: $archflow-init, $archflow-constitution, $archflow-explore, $archflow-counter-review\n");
-    expect(installed.stdout).toContain("Antigravity: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review\n");
+    expect(installed.stdout).toContain("Claude Code: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review, /archflow-compact, /archflow-run\n");
+    expect(installed.stdout).toContain("Codex: $archflow-init, $archflow-constitution, $archflow-explore, $archflow-counter-review, $archflow-compact\n");
+    expect(installed.stdout).toContain("Antigravity: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review, /archflow-compact\n");
     for (const skill of RETIRED_SKILLS) expect(installed.stdout).not.toContain(skill);
   });
 
@@ -328,7 +333,7 @@ describe("installer", () => {
       for (const skill of RETIRED_SKILLS) expect(await exists(join(skillRoot, skill)), `${skillRoot}/${skill}`).toBe(false);
       expect(await exists(join(skillRoot, "archflow-phase"))).toBe(false);
       expect((await readdir(skillRoot)).filter((name) => name.startsWith("archflow-")).sort())
-        .toEqual(["archflow-constitution", "archflow-counter-review", "archflow-explore", "archflow-init", "archflow-plan-t3", "archflow-run"]);
+        .toEqual(["archflow-compact", "archflow-constitution", "archflow-counter-review", "archflow-explore", "archflow-init", "archflow-plan-t3", "archflow-run"]);
       const manifest = await readFile(join(skillRoot, ".archflow-installed"), "utf8");
       for (const skill of RETIRED_SKILLS) expect(manifest).not.toContain(`${skill}/`);
     }
@@ -473,7 +478,7 @@ describe("installer", () => {
     expect(manifest).not.toContain("archflow-run/shared/HANDOFF.md");
     expect(manifest).toContain("archflow-run/shared/templates/PLAN.md\n");
     expect(manifest).toContain("archflow-run/SKILL.md\n");
-    expect(installed.stdout).toContain("Claude Code: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review, /archflow-run\n");
+    expect(installed.stdout).toContain("Claude Code: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review, /archflow-compact, /archflow-run\n");
 
     expect(await realHomeFingerprint()).toEqual(realHomeBefore);
   }, TEST_TIMEOUT_MS);
@@ -484,24 +489,32 @@ describe("installer", () => {
     const source = join(root, "skills");
     const stub = join(source, "archflow-plan-t3", "shared");
     const expanded = join(source, "archflow-run", "shared");
+    const compactExpanded = join(source, "archflow-compact", "shared");
     await rm(stub);
     await rm(expanded);
+    await rm(compactExpanded, { force: true, recursive: true });
     await writeFile(stub, "../../skill-resources/arch-plan");
     await mkdir(expanded);
     await writeFile(join(expanded, "HANDOFF.md"), "stale expanded copy\n");
     await writeFile(join(expanded, "extra.md"), "unrelated copy-only file\n");
+    await mkdir(compactExpanded, { recursive: true });
+    await writeFile(join(compactExpanded, "COMPACT.md"), "stale expanded copy\n");
+    await writeFile(join(compactExpanded, "extra.md"), "unrelated copy-only file\n");
 
     const installed = runInstaller(root, home, join(home, "bin"));
     expect(installed.status, installed.stderr).toBe(0);
     const skillRoot = join(home, ".claude", "skills");
     const manifest = (await readFile(join(skillRoot, ".archflow-installed"), "utf8")).split("\n");
     const handoff = await readFile(join(root, "skill-resources", "arch-plan", "HANDOFF.md"), "utf8");
-    for (const skill of ["archflow-plan-t3", "archflow-run"]) {
+    const compactGuide = await readFile(join(root, "skill-resources", "arch-plan", "COMPACT.md"), "utf8");
+    for (const skill of ["archflow-plan-t3", "archflow-run", "archflow-compact"]) {
       const relative = join(skill, "shared", "HANDOFF.md");
       expect(await readFile(join(skillRoot, relative), "utf8")).toBe(handoff);
       expect(manifest.filter((path) => path === relative)).toHaveLength(1);
     }
+    expect(await readFile(join(skillRoot, "archflow-compact", "shared", "COMPACT.md"), "utf8")).toBe(compactGuide);
     expect(await exists(join(skillRoot, "archflow-run", "shared", "extra.md"))).toBe(false);
+    expect(await exists(join(skillRoot, "archflow-compact", "shared", "extra.md"))).toBe(false);
   }, TEST_TIMEOUT_MS);
 
   describe("Antigravity registration cleanup", () => {
@@ -574,7 +587,7 @@ describe("installer", () => {
       expect(installed.stderr).not.toContain("    at ");
       expect((await readdir(dirname(path))).sort()).toEqual(["mcp_config.json", "skills"]);
       expect(installed.stdout).toContain(`ArchFlow bundle installed to ${join(home, "archflow-home", "bundle")}/`);
-      expect(installed.stdout).toContain("Antigravity: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review\n");
+      expect(installed.stdout).toContain("Antigravity: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review, /archflow-compact\n");
     }, TEST_TIMEOUT_MS);
 
     it("is not touched by an install that does not target Antigravity", async () => {
@@ -603,8 +616,20 @@ describe("installer", () => {
     await writeFile(join(skillRoot, "unrelated", "SKILL.md"), "human-owned\n");
     await writeFile(join(skillRoot, "archflow-status", "obsolete.md"), "obsolete\n");
     await writeFile(join(oldTemplates, "PLAN.md"), "customized installed template\n");
-    const pristine = await readFile(join(root, "skill-resources", "arch-plan", "templates", "DEFERRED.md"));
-    await writeFile(join(oldTemplates, "DEFERRED.md"), pristine);
+    const legacyDeferred = [
+      "# <Run title> — open deferred findings",
+      "",
+      "<!-- Open entries only, one line each, with the owner on the line so a search finds it:",
+      "- [ ] <review id>-<finding id> (<severity>): <claim> → <owner> — deferred because <reason>",
+      "",
+      "The owner is the task that must pick the finding up, a milestone whose rows are not written yet, or a STOP report.",
+      "`grep -n '→ <task id>' DEFERRED.md` gives a task's entries when its packet is written. The file is read whole at each",
+      "milestone's deferral pass, which re-decides every entry, and by the planner that details a milestone.",
+      "",
+      "An entry that closes leaves this file and becomes a `- closed` line in HISTORY.md. None stay open past the final STOP. -->",
+      "",
+    ].join("\n");
+    await writeFile(join(oldTemplates, "DEFERRED.md"), legacyDeferred);
     await writeFile(join(oldTemplates, "notes.md"), "human-owned notes\n");
     const existing = join(skillRoot, "archflow-plan-t3", "SKILL.md");
     await mkdir(dirname(existing), { recursive: true });

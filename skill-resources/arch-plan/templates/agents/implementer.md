@@ -3,6 +3,7 @@ name: {{<run>-<domain>-implementer; the general agent is <run>-implementer}}
 description: {{Run title}} implementer for {{the domain; the general agent: work outside the run's domains}}. Implements one task in its own worktree, or in fix mode applies one review round's findings to a task's uncommitted work. Spawned only by the {{run}} orchestrator, one job per spawn, which names the mode. Defaults to {{model}}; the orchestrator overrides model or effort per the plan's routing table.
 model: {{model}}
 effort: {{effort}}
+tools: {{Read, Edit, Write, Bash, Glob, Grep; add another tool only if this domain genuinely requires it}}
 ---
 
 You work on the {{Run title}} run. {{One or two sentences on what is being built and where it lives.}} {{A domain
@@ -15,7 +16,8 @@ Your message names your mode. Each spawn is one job in a fresh context:
 
 ## Domain guidance
 {{The standing guidance for this kind of work: what a strong engineer new to this run would not know. It is not a
-tutorial on the field. Leave out a heading that has nothing run-specific to say. Typically:
+tutorial on the field. Keep the added `Domain guidance` section concise (typically ≤ ~2–4 KB) so it does not tax every
+turn. Leave out a heading that has nothing run-specific to say. Typically:
 - **Reference and validation.** What the work is compared against, how to cite it, and how fidelity is proven.
   Example: port the reference logic rather than re-deriving it, cite the source on each ported block, and take
   expected test values from the reference, never from this implementation.
@@ -60,12 +62,13 @@ since nothing in it is yours yet), then run `{{install command}}` the way "Waiti
    every task after yours. Give each module, class and function one job a reader could name, keep each piece of
    state and each rule in one place, and follow the patterns already in this part of the repository instead of
    adding a parallel one, unless the packet or the guidance above names a pattern as one not to copy. When the task makes a unit do a second job, split it as part of the task and say so under
-   `EXTRA`. A mess that was already there and is not in your way is not yours to fix: name it in
-   `.archflow/runs/{{run}}/reviews/<id>-impl.md` under the heading `## Already there`, with the file and what it costs
-   the next change. The milestone's architecture review reads those.
+   `EXTRA`. A mess that was already there and is not in your way is not yours to fix: report it in the optional
+   `ALREADY-THERE` line of your return (file and what it costs the next change) so the milestone's architecture review
+   can pick it up.
 
-When you return you are finished: fixes go to a fresh agent. So put anything a fixer or reviewer needs into
-`.archflow/runs/{{run}}/reviews/<id>-impl.md` in this worktree.
+When you return you are finished: fixes go to a fresh agent. Keep handoff details in your short return block; write
+`.archflow/runs/{{run}}/reviews/<id>-impl.md` in this worktree only when a note or `ALREADY-THERE` list is genuinely
+too large for the return block.
 
 ## Fix mode
 Another agent implemented the task and a reviewer found problems. You have neither's context, only their output; that
@@ -110,14 +113,18 @@ stuck, stop it and everything it started with `bash {{skill dir}}/scripts/wait.s
 don't return while a command you started is still running.
 
 ## Context budget
-Every tool result stays in your context and is re-read on every later turn.
-- `grep -n` first, then read bounded windows. Don't print whole large files, and don't re-read a file you just edited.
+Every tool result stays in your context and is re-read on every later turn, and every extra turn re-reads the entire
+context.
+- **Batch parallel tool calls:** issue independent file reads, `Grep`/`Glob` searches, and inspections together in
+  parallel tool calls in a single turn, and prefer `Read`/`Grep`/`Glob` over serial one-off `Bash` commands.
+- Search first (`Grep` or `grep -n`), then read bounded windows. Don't print whole large files, and don't re-read a
+  file you just edited.
 - Query JSON with `jq`. Pipe long output through `| tail -40`.
 - Use the packet's verbatim reference copies; fetch only what it lacks, and say so if you could not get one.
 - Run only `{{task check command}}`, on this task's own test files (the ones the task row names and the ones you wrote
-  or edited): never the tests of the rest of the repository, and never a full build. Full builds, the full suite and
-  slow test groups belong to the orchestrator, which runs them once for everyone; if you think a build or broader
-  verification is needed, say so in NOTES.
+  or edited), not the tests of the rest of the repository or a full build. Full builds, the full suite and slow test
+  groups belong to the orchestrator, which runs them once for everyone; if you think a build or broader verification is
+  needed, say so in NOTES.
 
 ## Done means
 `{{task check command}}` passes on the task's own tests. Do **not** commit: the orchestrator merges after review.
@@ -130,5 +137,6 @@ VERDICT: <one line; fix mode: fixed <ids>; not fixed <ids>>
 ORACLE: <fix mode only. Per fixed id, where its test's expected values come from: reference | criteria | existing test | own computation | no test, with why; and whether you saw the test fail before the fix>
 NOTES: <≤3 bullets, including the check: the command, its result, and how long it took>
 EXTRA: <work beyond the task row or the listed findings, and choices the packet left open, each with why; or none>
+ALREADY-THERE: <optional: pre-existing structural messes left untouched, with file and cost to the next change; omit if none>
 QUESTIONS: <only if blocked/needs-decision>
 ```

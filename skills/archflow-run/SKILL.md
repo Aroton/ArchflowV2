@@ -139,16 +139,16 @@ On explicit approval of the final plan, record it in `PROGRESS.md`, set the stat
 
 1. **Resume** from the run's control files and git, and settle anything a dead session left ("Resume").
 2. **Run the ready tasks through the per-task loop**, in parallel when their files do not overlap ("Per-task loop"). Each task is implemented in an isolated worktree and gets one open-ended review, at the depth its row names. You decide every row of the findings. What gets fixed goes to a fresh fixer, and only the fix is checked. Then the task is squash-merged as one commit.
-3. **At a milestone end**, run full validation, the gate lenses and the whole-milestone counter-review, then the deferral pass, and have a fresh planner detail the next milestone when the plan says so ("Milestones and gates", "Deferral pass").
+3. **At a milestone end**, run full validation, the gate lenses and the whole-milestone counter-review, then the deferral pass. Once the milestone completes (passes its gate, any gate fix tasks, the deferral pass, and milestone report if declared), automatically compact it in the same commit per [the compaction contract](shared/COMPACT.md) before having a fresh planner detail the next milestone when the plan says so ("Milestones and gates", "Deferral pass").
 4. **Hand off** once your context passes about 500k tokens, which `scripts/context.sh` reports after each merge, or after a batch of typically 8–10 merged tasks when it cannot tell ("Context hygiene"). End with a summary for the human, as "Talking to the human" describes, and the exact command that starts the next session.
 
-Three things hold throughout. Each run of the tests has one owner ("Where tests run"). Every sub-agent is fresh: never resume or message one that has been idle. And your own context is re-read on every turn, so keep it small: verdict lines and findings tables instead of whole reviews or diffs.
+Three things hold throughout. Each run of the tests has one owner ("Where tests run"). Every sub-agent is fresh: never resume or message one that has been idle. And the goal is high-quality shipped software, not a prose audit log: keep your own context and live files small (verdict lines and findings tables instead of whole reviews or diffs, with git as the fallback record).
 
 ## STOPs and completion
 
 At a declared STOP:
 
-- Write `reviews/STOP-<n>-report.md`. It covers what shipped, each requirement the milestone was to meet with the tasks and the evidence that meet it, exact steps to try it, gate results, the open deferred findings (`DEFERRED.md`), the decisions you made since the last report with how to undo each, and decisions needed. Those decisions are the ones still under "Decisions to report" in `PROGRESS.md` and the ones in the session reports `HISTORY.md` has gained since the last STOP; search for them, do not read the file whole.
+- Write `reviews/STOP-<n>-report.md`. It covers what shipped, each requirement the milestone was to meet with the tasks and the evidence that meet it, exact steps to try it, gate results, the open deferred findings (`DEFERRED.md`), the decisions you made since the last report with how to undo each, and decisions needed. Those decisions are the ones still under "Decisions to report" in `PROGRESS.md` and the durable orchestrator ADRs added to `DECISIONS.md` since the last STOP.
 - Set the status to `AWAITING USER (STOP <n>)`, commit, and present the report conversationally in one message that stands on its own: the summary, the steps to try it, the decisions you made, and each decision needed with its choices and your recommendation.
 - Resume only on the human's explicit answer, and record it in `PROGRESS.md`.
 
@@ -159,3 +159,5 @@ When the last milestone passes, run the final deferral pass: every open deferred
 - Offer to remove the run files, generated agents and released worktrees. Wait for explicit authorization, then run `bash <this skill directory>/shared/scripts/cleanup.sh <repository root> <name>`. It clears the accounted-for worktrees before committing the removal of the run and agent files locally. Report what it removed, how to restore the tracked files, and any blockers it found.
 
 The same script drops a run the human decides to abandon: when they ask, commit or discard the run's uncommitted files first, then run it.
+
+**Mid-run "Ship & Continue" reset.** When the human decides to ship completed milestones mid-run and continue the remaining milestones without prior-milestone baggage, follow Mode 2 of [the compaction contract](shared/COMPACT.md) (extract the compact continuation seed brief, obtain explicit human authorization, reconcile worktrees, and run `shared/scripts/cleanup.sh`).

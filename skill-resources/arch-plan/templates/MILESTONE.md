@@ -8,10 +8,12 @@ Detailed: <date> · Builds on: <the milestones whose merged work this one starts
      so everything this milestone's tasks need from either is brought in here. Only the planner reads the whole plan. -->
 
 ## Design
-<Everything this milestone's tasks need in order to be built: the parts of the plan's architecture they depend on
-(name the section each comes from), the interfaces earlier milestones merged that they build on, what this milestone
-adds, and its code-shape entries. Numbered so rows and packets can cite them (M<n>.1, M<n>.2, …). A decision later
-milestones also depend on is recorded in PLAN.md §2 as well.>
+<Everything specific to this milestone's tasks: the parts of the plan's architecture they depend on (name the section
+each comes from), the interfaces earlier milestones merged that they build on, what this milestone adds, and its
+code-shape entries. Keep standing run and domain conventions once in BRIEF.md and the domain agents rather than
+repeating them in every milestone file or task packet. Number and structure subsections modularly (M<n>.1, M<n>.2, …)
+so each task packet pulls only the subsections its row cites. A decision later milestones also depend on is recorded in
+PLAN.md §2 as well.>
 
 ## Tasks
 | id | goal | files | acceptance tests | depends on | size | agent | review | lane |

@@ -11,17 +11,17 @@ Planning has its own file, `PLANNING.md`: the planning agents, the run's generat
 ```
 .archflow/runs/<name>/
   PLAN.md          the whole run: requirements, architecture, invariants, commands, routing, milestones, STOPs
-  milestones/      M<n>.md, one per milestone: what it is executed from, its design and its task table
-  PROGRESS.md      live state: status line, pending question, resume notes, milestone board, task log, decisions to report, gate log
+  milestones/      active M<n>.md: what the milestone is executed from, its design and its task table (compacted on completion)
+  PROGRESS.md      live state (typically ≤ 5–10 KB): status line, pending question, resume notes, milestone board, active-milestone task log, decisions to report, gate log
   DEFERRED.md      the open deferred findings, each with the task that owns it; read by owner, and whole at a deferral pass
-  HISTORY.md       the record: each session's report and every closed deferred finding; added to, not read at resume
-  DECISIONS.md     ADR log: ## ADR-NNN <title> (decided by human | orchestrator, status, context, decision, consequences, how to undo)
+  HISTORY.md       minimal record: closed won't-fix deferred findings and brief milestone routing summaries if useful; not read at resume
+  DECISIONS.md     active ADR log: ## ADR-NNN <title> (decided by human | orchestrator, status, context, decision, consequences, how to undo)
   BRIEF.md         the reference-and-validation brief every counter-review receives
-  research/        planning.md (the planner's brief) and the explorers' notes, one file per area
+  research/        planning.md (the planner's brief) and pre-M1 explorers' notes (removed after M1 completes)
   packets/         per-task context packets (gitignored, regenerated on demand)
   worktrees.tsv    run-owned delegated checkout paths and release status
   worktrees/       run-local scratch review worktrees (gitignored)
-  reviews/         <id>-impl.md, <id>-r<k>.md, gate-<milestone>-<lens>.md, STOP-<n>-report.md
+  reviews/         <id>-r<k>.md, gate-<milestone>-<lens>.md, STOP-<n>-report.md (no <id>-impl.md by default)
 .claude/agents/<name>[-<domain>]-<role>.md   generated run agents (Claude Code); see "Run agents"
 ```
 
@@ -33,9 +33,9 @@ Planning has its own file, `PLANNING.md`: the planning agents, the run's generat
 
 Follow it with one sentence on where to resume.
 
-**`PROGRESS.md` holds only what a session needs in order to act next.** Every session reads it whole and then carries it on every turn, and the planner reads it again for each milestone it details, so each line in it is paid for many times. A record of what already happened goes to `HISTORY.md`: a session's report, a deferred finding that closed, and the `Task log` entries of every finished milestone (moved to `HISTORY.md` with a shell command when a milestone completes, so `PROGRESS.md`'s `Task log` holds only the active milestone's tasks). The story of a review stays in its review file. `HISTORY.md` is added to at the end and never read whole; search it with `grep -n` when a question needs the past. The open deferred findings are state, but each is needed only when the task that owns it starts, so they live in `DEFERRED.md` and are read by owner. Left to collect both, one run's `PROGRESS.md` reached 141 KB in seven sessions, about two thirds of it text no later session acted on.
+**The goal is high-quality shipped software, not a complete prose audit log (git is the fallback record).** `PROGRESS.md` holds strictly live state (typically ≤ 5–10 KB), because every session reads it whole and carries it on every turn, and the planner reads it again for each later milestone. Keep its active-milestone `Task log` to one compact line per task (`- <id> — <short sha> — <full|light> — <model> — <c/M/m; s> <n fix>`, typically ~100 bytes — do not retell findings or review narratives), and rewrite `Resume here` at every handoff to active state only rather than accumulating per-session lesson paragraphs (graduate durable repo conventions to `CLAUDE.md`/docs or concise domain agent bullets). `HISTORY.md` is a minimal record for closed `won't fix` deferred findings (so the final STOP report can still surface won't-fix items) and brief milestone routing summaries if useful—do not write verbose per-session reports or dump finished task-log lines there, since git `<name> <id>:` commits are the record. Open deferred findings live in `DEFERRED.md` and are read by owner. Left to accumulate prose history, one run's `PROGRESS.md` reached 141 KB in seven sessions.
 
-**Removing the run.** Use the [shared worktree contract](shared/WORKTREES.md) and its cleanup command after the human authorizes removal. Run files and generated agents are deleted in one local commit, after the accounted-for worktrees are removed.
+**Removing or resetting the run.** Use the [shared worktree contract](shared/WORKTREES.md) and its cleanup command after the human authorizes removal. Run files and generated agents are deleted in one local commit, after the accounted-for worktrees are removed. When shipping completed milestones mid-run and continuing remaining milestones without prior-milestone baggage, follow Mode 2 of [the compaction contract](shared/COMPACT.md).
 
 ## Resume (start of every execution session)
 
@@ -45,7 +45,7 @@ Follow it with one sentence on where to resume.
    awk '/^## /{shared = / \(shared\)$/} shared' <run dir>/PLAN.md
    ```
 
-   The unmarked sections, the architecture and the reference, are the planner's: the milestone's file carries what its tasks need from them, and the planner is the one reader of the whole plan. Open one of them, or a finished milestone's row, only when a decision in front of you turns on it. Do not read `HISTORY.md` or, outside a deferral pass, the whole of `DEFERRED.md`, and do not read research or reference material yourself; sub-agents read it through packets.
+   The unmarked sections, the architecture and the reference, are the planner's: the milestone's file carries what its tasks need from them, and the planner is the one reader of the whole plan. Open one of them only when a decision in front of you turns on it. Do not read `HISTORY.md` or, outside a deferral pass, the whole of `DEFERRED.md`, and do not read research or reference material yourself; sub-agents read it through packets.
    - Read `DECISIONS.md` as an index: `grep -n -A1 '^## ADR' <run dir>/DECISIONS.md` lists each decision's title with who made it. Open a decision in full when the work at hand touches its subject, and always before you decide something a decision marked `human` covers.
 2. Run `git status`, `git log --oneline -15` and `git worktree list`.
    - Each merged task has a commit whose subject starts with `<name> <id>:`. When the task log and git disagree, git wins: correct the log.
@@ -128,7 +128,7 @@ How to use the table:
 - **Cost scales with the tier.** Per token, Opus costs about twice Sonnet and Fable about twice Opus, and Haiku costs a small fraction of Sonnet.
 - **The first plan's route does not move down.** The plan may adapt every other row, including which later milestones are detailed on `fable`. Writing the first plan stays on the strongest model.
 - **A task that spans domains is split** (see "Run agents" in `PLANNING.md`), as one that mixes levels of difficulty is.
-- **Report what the routing bought.** The task log records which model wrote each task and how many fix rounds it took, and each session's report in `HISTORY.md` totals them (see "Context hygiene"). That is how the human, and the planner of the next milestone, learn whether the cheaper writer is holding up or the hatches need to move.
+- **Report what the routing bought.** The task log records which model wrote each task and how many fix rounds it took, and a brief milestone routing summary in `HISTORY.md` (if useful) totals them at milestone end before the task log is cleared. That is how the human, and the planner of the next milestone, learn whether the cheaper writer is holding up or the hatches need to move.
 
 Model names age. When newer models exist, keep the shape (the cheapest model explores, a cheap one writes, a stronger one orchestrates and reviews, the strongest writes the first plan and any later planning that changes its architecture, judges each milestone and reviews the rare task whose errors hide) and record the run's mapping in `PLAN.md`.
 
@@ -136,23 +136,23 @@ Model names age. When newer models exist, keep the shape (the cheapest model exp
 
 "Run agents" in `PLANNING.md` describes the run's agents and what makes a kind of work its own domain. A task you add goes to the implementer of the domain its work belongs to, or to the general one.
 
-The run learns what its agents should have been told. When the same finding returns across a domain's tasks, the lesson belongs in that domain's agents: add the line yourself, in the implementer and the reviewer, and record it as the skill's "Who decides" describes. A gate teaches the same way. A critical or major confirmed there is something a task review let through, so add what a task reviewer would have had to look for to that reviewer's lenses, unless the problem could only be seen in several tasks taken together, which is what the gate is for. Adding, removing or re-scoping an agent is a plan revision and goes to a fresh planner, as does a milestone that opens a new domain. Agent definitions load when a session starts, so a new or changed agent takes effect in the next fresh session. Until then, send that work to the general agent with the guidance in its packet.
+The run learns what its agents should have been told. When the same finding returns across a domain's tasks, the lesson belongs in that domain's agents: add the line yourself, in the implementer and the reviewer, and record it as the skill's "Who decides" describes. A gate teaches the same way. A critical or major confirmed there is something a task review let through, so add what a task reviewer would have had to look for to that reviewer's lenses, unless the problem could only be seen in several tasks taken together, which is what the gate is for. Keep each agent's added `Domain guidance` section lean (typically ≤ ~2–4 KB): when updating agents mid-run, compacting a milestone, or detailing a later milestone, prune obsolete lessons and retired-milestone guidance so they are not paid for on every future spawn. Adding, removing or re-scoping an agent is a plan revision and goes to a fresh planner, as does a milestone that opens a new domain. Agent definitions load when a session starts, so a new or changed agent takes effect in the next fresh session. Until then, send that work to the general agent with the guidance in its packet.
 
 ## Sub-agent contract
 
-**Packet.** Before spawning, write `packets/<id>.md`. Keep it bounded, typically under 25k tokens. It holds:
+**Packet.** Before spawning, write `packets/<id>.md`. Keep it lean, typically ~10–15 KB (well under 25k tokens). Standing milestone or domain conventions belong once in `BRIEF.md` and the domain agent—do not copy-paste them into every packet. Include only:
 
 - the task row;
-- the goal and files of each dependency;
+- direct dependency summaries (goal and files);
 - deferred findings this task carries: `grep -n '→ <id>' <run dir>/DEFERRED.md`;
-- the milestone design entries the row cites, and the code-shape entries for the files the task touches;
+- the specific milestone design subsection the row cites (and any code-shape note for the files the task touches);
 - any external reference material the agent needs verbatim.
 
 Agent sandboxes may not reach the network, so fetch references into the packet instead of trusting an agent to fetch them. Agents read the packet instead of the design documents.
 
 **Prompt.** Pass the packet's absolute path, because worktrees do not contain the gitignored packet directory. Also pass the agent's mode, the base commit, any extra task-specific pointers, and the exact output paths. The generated agent definition already carries the standing guidance, the context-budget rules and the return format, so a prompt is typically 20–40 lines.
 
-**Return format.** Every agent ends with a short block, typically 15 lines or fewer, and writes anything longer to its output file:
+**Return format.** Every agent ends with a short block, typically 15 lines or fewer. Implementers return what the reviewer or fixer needs directly in this block—omit `reviews/<id>-impl.md` by default, writing a separate file only when a large artifact genuinely does not fit:
 
 ```
 STATUS: done | blocked | needs-decision
@@ -160,10 +160,11 @@ FILES: <written/changed paths>
 VERDICT: <one line; reviewers: PASS | FIXES-NEEDED (n critical, n major, n minor)>
 NOTES: <≤3 bullets>
 EXTRA: <implementers and fixers: work done beyond the task row or the listed findings, each with why it was needed; or none>
+ALREADY-THERE: <optional, implementers: pre-existing structural debt spotted in touched files, with path and cost; omit if none>
 QUESTIONS: <only if blocked/needs-decision>
 ```
 
-`EXTRA` is how a sub-agent hands you work it judged necessary but was not asked for: a defect fixed in code the task depends on, a caller or test its change broke, a criterion it found to be wrong. The agent does the work and reports it; you decide whether it stays, in step 5 of the per-task loop.
+`EXTRA` is how a sub-agent hands you work it judged necessary but was not asked for: a defect fixed in code the task depends on, a caller or test its change broke, a criterion it found to be wrong. The agent does the work and reports it; you decide whether it stays, in step 5 of the per-task loop. When an implementer reports `ALREADY-THERE`, carry the short note into `PROGRESS.md` or the task's review notes so the milestone's architecture gate lens can still see it without per-task impl files.
 
 `needs-decision` means the agent stopped because going on would drop or weaken a requirement, contradict a decision marked `human`, or do something risky the packet does not cover. Decide it yourself whenever the skill's "Who decides" makes it yours, which it usually is when the question is only that the packet or `DECISIONS.md` did not cover the case. Halt for the human only when the decision is on their list: put the question to them in your own words, with the context they need, the choices, and your recommendation, as the skill's "Talking to the human" describes. Either way, the answer goes to a fresh agent, never back to the one that asked.
 
@@ -185,7 +186,7 @@ The same tests on the same bytes say the same thing however often they run, and 
 | Full validation | you | the full build (a whole-workspace or release compile, a bundle), the full suite and every slow test group | at the session handoff and at a milestone gate, in this checkout |
 
 - **The task check is the task's own tests, not every test near its files.** A command that picks tests by what imports the changed files, such as `vitest related` or `jest --findRelatedTests`, runs most of a suite when a core file changes; the plan's command takes test files by name. The typecheck covers what the task's own tests cannot see: a caller elsewhere that no longer compiles.
-- **Reviewers do not repeat the task check.** The implementer ran it on the bytes under review, and its return gives the command, the result and how long it took. A reviewer reads the tests and judges what they prove, which a second run does not show. It runs something only to demonstrate a finding: one test, or a probe of its own in a scratch directory. The run that does not rely on an agent's report is your merge check.
+- **Task reviewers are read-only by default: they do not repeat the task check.** The implementer ran it on the bytes under review, and its return gives the command, the result and how long it took. Task reviewers review by reading the diff and tests—they do not routinely run builds, typechecks, test suites, or golden probes. A single minimal probe (in a scratch directory outside the worktree) runs only when reading cannot settle a concrete serious defect. The run that does not rely on an agent's report is your merge check.
 - **The merge check tests what nobody has run.** Tasks in flight together each passed on the base they started from, not on each other. One run over their test files after they merge covers the combination. A failure is a fix task (see below).
 - **Full validation is not a per-merge step.** Run it once at the handoff and once at a milestone gate, before the gate lenses, and not between merges. When it fails, attribute the failure by reading it: the failing test, then the task whose files it exercises. Bisect only when that leaves it open, and bisect with the failing tests alone, never the whole suite. The failure is then a fix task.
 - **Every one of these goes through `scripts/wait.sh`,** yours included, as does every install, build, typecheck, lint, or test command. The script auto-sizes machine-wide slots from host CPUs and RAM (unless `ARCHFLOW_WAIT_SLOTS` says otherwise), queues excess commands FIFO, gates additional concurrent jobs when free RAM is low, caps each slot's CPU affinity mask so tools do not explode worker pools, and on Linux runs each job in a transient `systemd` user scope under `archflow-jobs.slice` (`CPUWeight=100`, `IOWeight=20`, runtime slice CPU/memory guardrails) so the kernel dynamically splits and reclaims CPU across active jobs without thrashing. For your own runs, start it as a background call with `ARCHFLOW_WAIT_SLICE` set longer than the command needs, so one notification wakes you when it ends; use `wait.sh run --full '<command>'` for full validation between batches so it waits for all slots and runs with all usable CPUs.
@@ -205,10 +206,10 @@ A change gets one open-ended review. A fresh reviewer asked to review again find
 
 1. **Implement.**
    - Spawn the implementer agent the task's row names, in implement mode, with worktree isolation, on `opus` at `high` when the row carries that hatch. Its setup brings the fresh worktree to the base commit you name (`git reset --hard <sha>` is safe in a fresh worktree) and installs dependencies.
-   - It writes code and tests, runs the plan's task check on the task's own test files until it passes, reports the command, the result and how long it took, writes `reviews/<id>-impl.md` in its worktree when a fixer or reviewer needs more than its short return or when it found a structural problem that was already there, and never commits.
+   - It writes code and tests, runs the plan's task check on the task's own test files until it passes, reports the command, the result and how long it took along with what the reviewer or fixer needs (plus an optional `ALREADY-THERE:` line for pre-existing structural debt) in its short return block, and never commits. Omit `reviews/<id>-impl.md` by default; write it only when a large artifact genuinely does not fit in the return block.
    - Run tasks in parallel only when their file sets do not overlap: typically a handful at once. `wait.sh` keeps their installs and checks from all running at the same moment, so a batch wider than the machine can check mostly waits in its queue.
 2. **Review, once.** When the implementer returns, start the task's reviews together. Other tasks keep moving while they run.
-   - Spawn a fresh reviewer: the reviewer agent of the task's domain, which also takes this task's later merge, fix-verify and verify spawns. It runs on `fable` when the row names a `fable` review. Give it the worktree path, the base commit, the packet, the task's review depth, the implementer's `EXTRA` and reported check result, the implementer's notes file `reviews/<id>-impl.md` in the worktree when it wrote one, and the output file `<run dir>/reviews/<id>-r1.md` as an absolute path in this session's checkout. It reviews the diff and its tests against the acceptance criteria by reading them, without repeating the task check, writes its findings table, and returns its verdict without waiting for the counter-review.
+   - Spawn a fresh reviewer: the reviewer agent of the task's domain, which also takes this task's later merge, fix-verify and verify spawns. It runs on `fable` when the row names a `fable` review. Give it the worktree path, the base commit, the packet, the task's review depth, the implementer's `EXTRA`, reported check result, and return-block notes (or `reviews/<id>-impl.md` only if one was written), and the output file `<run dir>/reviews/<id>-r1.md` as an absolute path in this session's checkout. It reviews the diff and its tests against the acceptance criteria by reading them—not routinely running builds, typechecks, test suites, or golden probes, running a single minimal scratch probe only when reading cannot settle a concrete serious defect—writes its findings table, and returns its verdict without waiting for the counter-review.
    - For a `full` task, run the cross-model counter-review on its worktree yourself, in the background (see below). If an approved T3 plan requires cross-family review for a `light` task, also launch its cross-family assignment alongside the in-model reviewer. Select `counter-reviewer` alone for that light task unless the plan assigns another specialist. Match the approved route and consider both reports by their evidence.
 3. **Merge the counter-review** (tasks with a required counter-review). When both have finished and the counter-review produced any reports:
    - when the counter-review returned at most two short points (or matched existing rows with no `human_review_reasons` to check against the diff), fold them into the review file yourself — marking `merged by the orchestrator` — instead of spawning a merge-mode reviewer;
@@ -225,16 +226,17 @@ A change gets one open-ended review. A fresh reviewer asked to review again find
      - When keeping it changes what the task row, a criterion or the architecture says, correct the plan (`PLAN.md`, or the row in its milestone file) and the packet, so later checks judge against the corrected row, and record the call as the skill's "Who decides" describes.
      - A reverted piece goes to the fixer with the other fix-now rows.
    - **A criterion or plan detail the code has shown to be wrong:** correct the plan instead of bending the code to it, on the same terms.
-   - **Fix now** every confirmed critical, and any major or minor where leaving it costs more later:
+   - **Fix now** every confirmed critical, and any major where leaving it costs more later (or a minor riding along in a round that is already fixing a critical or major):
      - it has knock-on effects: dependent tasks build on the code, it shapes an interface or pattern others will copy, or it would make a later fix touch more files;
      - it is a real bug, not a style point: wrong output in an edge case, lost data, a security or resource leak;
-     - the fix is cheap now while the context is fresh, and expensive to rebuild later;
+     - the fix is cheap now while a fixer is already running, and expensive to rebuild later;
      - no later task touches that code, so deferring means nobody owns it.
+   - **Minor-only reviews (0 critical, 0 major):** do not spin up a fresh fixer + fix-verify round by default. Fix now only when a minor is a real bug or has knock-on effects on later tasks. Handle trivial polish (typically ≤ 10 lines) as an orchestrator fixup noted in the review file, and defer or dismiss non-essential polish.
    - **A `structure` row** is decided the same way, and its knock-on effect is usually the whole question: fix it now when later tasks will build on that shape or copy it, because every one of them then pays for it and a later reorganization touches all of them. A small one goes to the fixer with the task's other findings. One that would reshape code other tasks are working in, or that was there before the task, becomes a task of its own, so the reorganization gets its own review and does not hide inside a behavior change. A run is meant to leave the code better organized than it found it, not only working.
    - **Defer** when it does not matter yet: it is cosmetic, a task that will rework that code anyway is the better place for it, or fixing it now would widen this task's scope. Record why in `DEFERRED.md` (see below).
    - **Dismiss** a finding that is wrong or not worth doing at all, with the reason in the review file.
    - Write each decision as a line under the round's table in the review file: `<row id>: fix | defer → <owner> | dismiss | keep | revert | decided | halt — <reason>`.
-   - Fix-now findings go to a **fresh** fixer: a new spawn of the task's implementer agent in fix mode, given the review file, the finding ids, the packet, the worktree path, and the implementer's notes file when there is one. It runs on `sonnet` unless a run-time hatch under "Escape hatches" applies; say which on the decision line. Never resume the implementer for fixes.
+   - Fix-now findings go to a **fresh** fixer: a new spawn of the task's implementer agent in fix mode, given the review file, the finding ids, the packet, the worktree path, and any implementer notes from the return block (or `reviews/<id>-impl.md` if one was written). It runs on `sonnet` unless a run-time hatch under "Escape hatches" applies; say which on the decision line. Never resume the implementer for fixes.
    - Before spawning the fixer, record the worktree's current tree, so the fix can be checked on its own: `cd <worktree> && git add -A && git write-tree > <run dir>/packets/<id>-pre-r<k+1>.tree && git reset -q`. When the fixer returns, record the fixed tree the same way into `<id>-post-r<k+1>.tree`.
    - When nothing needs fixing now, the task goes straight to the merge.
    - Deferred findings go into `DEFERRED.md`, one line each with a reason and the task that owns it, and into that task's packet. Name the owner on the line, since that is how the entry is found when the owner starts.
@@ -266,8 +268,8 @@ A change gets one open-ended review. A fresh reviewer asked to review again find
    - Resolve conflicts that have a mechanical owner (regenerate generated files, take the union of append-only registries). Halt on any conflict that needs judgment. A resolution that changes source by hand is listed in the task's review file like a fixup made after the review.
    - Never use a bare `git stash`: the stash stack is shared with every other worktree and session.
 8. **Commit.**
-   - One commit per task, subject `<name> <id>: <imperative summary>`. The squash merge has staged the task's changes; add the task's own review files by path (`git add <run dir>/reviews/<id>-*`) and the `PROGRESS.md` tick with any `DEFERRED.md` and `HISTORY.md` lines that go with it, and commit the index. `git add -A` in this checkout would sweep in other in-flight tasks' review files.
-   - Tick the task log in `PROGRESS.md`: one line with the short SHA, the review file and its counts. What the review found is told in the review file, not repeated here. Close each deferred finding this task carried, using the reviewer's `carried` rows: one that is fixed leaves `DEFERRED.md` and becomes a `- closed` line in `HISTORY.md` with the SHA; one still open stays, routed to a new owner. The tick can ride along with the next commit.
+   - One commit per task, subject `<name> <id>: <imperative summary>`. The squash merge has staged the task's changes; add the task's own review files by path (`git add <run dir>/reviews/<id>-*`) and the `PROGRESS.md` tick with any `DEFERRED.md` updates that go with it, and commit the index. `git add -A` in this checkout would sweep in other in-flight tasks' review files.
+   - Tick the task log in `PROGRESS.md` with one compact line per task (`- <id> — <short sha> — <full|light> — <model> — <c/M/m; s> <n fix>`, typically ~100 bytes; note any run-time hatch or delta review briefly, and do not retell findings or review narratives). Close each deferred finding this task carried: cleanly fixed items are confirmed in the reviewer's return `NOTES` (not `carried` table rows) and simply removed from `DEFERRED.md` (git holds the commit SHA), while any `carried` table row represents an unfixed or partly fixed finding that stays in `DEFERRED.md` routed to a new owner. The tick can ride along with the next commit.
    - Release the worktree in the ledger once the integration commit exists. Remove it with `git worktree remove <worktree>` when clean, or leave it recorded for shared cleanup.
 9. **Merge check.** When the tasks that were in flight together are merged, run the task check once over their test files in this checkout. The full build and suite wait for the handoff or the milestone gate. See "Where tests run".
 
@@ -377,7 +379,7 @@ Then run the script on `$wt` with `implementation` as the stage. `ask.txt` holds
 A milestone is one complete set of work designed together, whose result can be judged whole; "What a milestone is" in `PLANNING.md` says where a plan draws the boundaries. A milestone ends with full validation (see "Where tests run") and then the gate lenses `PLAN.md` declares, which judge a result already known to build and pass instead of running the suite again. A useful default set, each lens a fresh reviewer run in parallel:
 
 - **fidelity:** the result against the reference and the requirements. It goes through the requirements the milestone was to meet one by one and names the evidence for each: a test, a behavior it observed, or nothing;
-- **architecture:** drift from the plan's architecture, shortcuts that force rework, and the shape of the milestone's code taken together: responsibilities that spread across tasks, units that grew past one job as several tasks added to them, the same state or rule now owned in two places, patterns that diverged between lanes. The task reviews see one diff each; this lens is where the sum is judged, and what it finds becomes cleanup tasks. Give it a bounded reading list: the plan's code shape, the milestone's diff stat, the files that changed most, the milestone's `structure` rows, and what implementers noted as already there (the `## Already there` sections of the milestone's `reviews/*-impl.md`), not the whole codebase;
+- **architecture:** drift from the plan's architecture, shortcuts that force rework, and the shape of the milestone's code taken together: responsibilities that spread across tasks, units that grew past one job as several tasks added to them, the same state or rule now owned in two places, patterns that diverged between lanes. The task reviews see one diff each; this lens is where the sum is judged, and what it finds becomes cleanup tasks. Give it a bounded reading list: the plan's code shape, the milestone's diff stat, the files that changed most, the milestone's `structure` rows, and any pre-existing structural debt implementers flagged via `ALREADY-THERE:` (collected in `PROGRESS.md` or task/return notes), not the whole codebase;
 - **dogfood:** use the result the way its consumer will, and report the friction;
 - **runtime:** run it end to end.
 
@@ -387,7 +389,11 @@ Run the whole-milestone counter-review as well, with every role. It is the cross
 
 Verdict: PASS, PASS-WITH-DEFERRALS, or FAIL. Any confirmed critical is a FAIL. A FAIL produces fix tasks, each with a review depth by the usual criteria. The one-review rule holds here too: a failed lens re-runs only to check that its own findings are fixed, and the milestone counter-review is not run again. The fix tasks a gate produces are covered by the next milestone's counter-review; after the last milestone, run `adjudicator` once over them before the final STOP. Decide a gate's lesser findings the way the per-task loop does: one with knock-on effects for the next milestone becomes a fix task now. What its confirmed criticals and majors teach goes into the reviewers' lenses (see "Changing the agents mid-run").
 
-Record a gate row in `PROGRESS.md`. When the milestone completes (passes its gate and any gate fix tasks), archive that milestone's `Task log` entries from `PROGRESS.md` into `HISTORY.md` with a shell command (`sed`/`awk`), leaving `PROGRESS.md` with only the next milestone's live task log. A gate is not a STOP unless the plan declares one there, so do not stop to report it: the human is not watching mid-run. Include the gate's result in the next message that ends a turn, whether a STOP report, a halt, or the session handoff.
+Record a gate row in `PROGRESS.md` (and a brief milestone routing summary in `HISTORY.md` if useful). A gate is not a STOP unless the plan declares one there, so do not stop to report it: the human is not watching mid-run. Include the gate's result in the next message that ends a turn, whether a STOP report, a halt, or the session handoff.
+
+### Automatic milestone compaction
+
+Once a milestone completes—passing its gate, any gate fix tasks, the deferral pass below, and its milestone report if declared—run Mode 1 of [the compaction contract](shared/COMPACT.md) in the same commit instead of carrying finished scaffolding forward (pruning finished milestone files, packets, reviews, stale pre-M1 research, embodied ADRs, finished task-log lines, and retired agent guidance; git history retains the permanent record). For on-demand mid-run compaction between milestones, the human can run `/archflow-compact`; for a mid-run "Ship & Continue" reset after shipping completed milestones, follow Mode 2 of [the compaction contract](shared/COMPACT.md).
 
 ## Deferral pass
 
@@ -395,7 +401,7 @@ Deferring is a decision to revisit, not to forget. At each milestone end, after 
 
 - **Fix:** it matters now. The milestone's work may have raised its cost, or its owner never picked it up. Make it a fix task, or add it to an upcoming task's goal.
 - **Carry:** it still does not matter yet and a later task owns it. Confirm the owner exists in the plan.
-- **Close:** it no longer applies, or it is not worth fixing. Move it out of `DEFERRED.md` into `HISTORY.md` as a `- closed` line with a reason: already fixed, obsolete, or won't fix because of what it would cost.
+- **Close:** it no longer applies, or it is not worth fixing. Remove it from `DEFERRED.md`; for a `won't fix`, append one `- closed` line with the reason to `HISTORY.md` so the final STOP report can surface it.
 
 When the list is long, or you are not sure an entry still applies, send it to a fresh reviewer in deferral mode, which checks each entry against the current code and recommends one of the three. You decide.
 
@@ -415,7 +421,7 @@ See [findings format in the shared review contract](shared/REVIEW.md#findings-fo
 
 ## Task sizing and the plan table
 
-Agent cost grows faster than linearly with the length of the task. Keep each task reviewable in one pass. A typical ceiling is about 600 changed lines; split larger rows into `a`/`b` rows in the milestone's file before spawning, and commit the split on its own.
+Sub-agent cache-read cost scales quadratically with turn count. Size each task to finish comfortably in one bounded spawn and stay reviewable in one pass: typically ≤ ~400 changed lines and well under ~80 turns. Proactively split larger rows into `a`/`b` rows in the milestone's file before spawning, and commit the split on its own.
 
 The task rows live in `milestones/M<n>.md`, one file per milestone, with the design those tasks need. Executing a milestone takes that file and the plan's sections marked `(shared)`; only the planner reads the whole plan. A plan kept in one file grows with every milestone detailed, and everything that executes the run reads around all of it: one run's plan went from 83 KB to 404 KB, 226 KB of it task rows and more than half of those already merged.
 
@@ -445,31 +451,22 @@ Every turn re-reads your whole context, so a session costs more per task the lon
 - Pipe long output through `tail`.
 - Let completion notifications wake you instead of polling.
 
-At a handoff, run full validation, sweep the worktrees and temporary directories this session's finished work left behind ("Worktrees and temporary directories"), write the handoff, and commit.
+At a handoff, run full validation, sweep the worktrees and temporary directories this session's finished work left behind ("Worktrees and temporary directories"), rewrite `Resume here`, and commit.
 
-A handoff has two parts, because the next session and the record need different things.
-
-What the next session acts on replaces "Resume here" in `PROGRESS.md`; it is rewritten, not added to:
+Keep `PROGRESS.md` strictly live state (typically ≤ 5–10 KB). At every handoff, rewrite `Resume here` to active state only—do not accumulate per-session lesson paragraphs (graduate durable conventions to `CLAUDE.md`/docs or concise domain agent bullets):
 
 - anything in flight;
-- what the next session must know to run things, such as a local stack that is up or a path that changes per session;
-- the carry-over items the next tasks must take, when `DEFERRED.md` does not already hold them;
-- a "Next" list.
+- active environment the next session needs to run things, such as a local stack that is up or a path that changes per session;
+- carry-over items the next tasks need that `DEFERRED.md` does not already hold;
+- a short "Next" list.
 
-What the session did is appended to `HISTORY.md` as its report:
+Do not append verbose per-session reports or finished task-log archives to `HISTORY.md`: git commits are the fallback record, and `HISTORY.md` holds only closed `won't fix` deferred findings and brief milestone routing summaries if useful. If stale prose has crept into `PROGRESS.md`, prune it cleanly before committing.
 
-- tasks merged, as a count of done over total;
-- the merge checks and the full validation result, with how long the suite took;
-- what the routing bought: for each model that wrote tasks this session, how many it wrote, the findings their reviews raised by severity (structure rows counted apart: source `structure`, or a claim that starts `Structure:`), the fix rounds they took, and each run-time hatch with the task it opened on;
-- decisions made, each with how to undo it.
-
-A handoff leaves `PROGRESS.md` holding only live state. When it holds more, move that text out with a shell command (`sed`, `awk`) instead of retyping it, since text you retype is paid for again as output: earlier sessions' reports, closed findings, and finished milestones' `Task log` entries go to `HISTORY.md`, and a list of open deferred findings goes to `DEFERRED.md`. Create either file from its template when the run does not have it yet.
-
-The report is also what the human reads, so the closing message of the session summarizes both parts in plain language rather than pointing at the files, and ends with the exact command that starts the next session, on the orchestrator's model and effort.
+Summarize what the session did directly in the closing message to the human—tasks merged, full validation result and suite duration, decisions made with how to undo each, and the exact command that starts the next session on the orchestrator's model and effort—rather than pointing at files.
 
 ## Decisions to report
 
-A call you make on the human's behalf gets one line under "Decisions to report" in `PROGRESS.md` when you make it: what you decided in plain words, why, and how to undo it. That covers unplanned work you kept or reverted beyond a small necessary fix, a task row, criterion or architecture detail you corrected, tasks you added or dropped, and each human-review reason you decided yourself. Routine keeps can share one line per task. The next message that ends a turn reports them all, whether it is a handoff, a STOP report or a halt, and the entries then move into that session's report in `HISTORY.md`. A fresh session reports whatever is still listed.
+A call you make on the human's behalf gets one line under "Decisions to report" in `PROGRESS.md` when you make it: what you decided in plain words, why, and how to undo it. That covers unplanned work you kept or reverted beyond a small necessary fix, a task row, criterion or architecture detail you corrected, tasks you added or dropped, and each human-review reason you decided yourself. Routine keeps can share one line per task. The next message that ends a turn reports them all, whether it is a handoff, a STOP report or a halt, and the entries are then cleared from `PROGRESS.md` once reported. Durable decisions live in `DECISIONS.md` for any later STOP report. A fresh session reports whatever is still listed.
 
 ## Halts
 

@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -7,8 +8,11 @@ import {
   calcMessageCostUsd,
   classifySubagent,
   compareRuns,
+  countMergedTaskCommits,
+  measureRun,
   parseClaudeTranscript,
   parseReviewFile,
+  parseTaskLogLines,
   renderMetricsMarkdown,
 } from "../../scripts/measure-run.mjs";
 
@@ -93,6 +97,8 @@ describe("measure-run metrics helpers", () => {
     expect(classifySubagent("general-purpose", "Revise M4 from counter-review")).toBe("planning_revision");
     expect(classifySubagent("3d-model-tool-client-implementer", "Implement M1-C6 form gate fixes")).toBe("implement");
     expect(classifySubagent("3d-model-tool-pipeline-implementer", "M2-X3a fixer r2")).toBe("fix");
+    expect(classifySubagent("stage-missing-features-engine-implementer", "Fix M2-T5 review round 1")).toBe("fix");
+    expect(classifySubagent("stage-missing-features-engine-implementer", "Fix M2-F18 review findings")).toBe("fix");
     expect(classifySubagent("3d-model-tool-pipeline-reviewer", "M3-T1a fix verify")).toBe("review_fix_verify");
     expect(classifySubagent("3d-model-tool-pipeline-reviewer", "Merge M1-P4 counter-review")).toBe("review_merge");
     expect(classifySubagent("3d-model-tool-pipeline-reviewer", "Review M1-P4")).toBe("review_task");
@@ -259,5 +265,122 @@ describe("measure-run metrics helpers", () => {
     expect(byKey.fableSharePct?.verdict).toBe("IMPROVED");
     expect(byKey.signalRatePct?.verdict).toBe("IMPROVED");
     expect(byKey.seriousEscapedToGates?.verdict).toBe("REGRESSED");
+  });
+
+  it("parses compact and legacy PROGRESS.md Task log lines accurately", () => {
+    const section = `<!-- Active milestone only:
+- <id> — <short sha> — <full | light> — <model> — <c/M/m; s> <n fix> -->
+- M2-T97 — abc1234 — full — sonnet — (0/1/3; s 1) 1 fix
+- M2-T98 — def5678 — light — sonnet — (0/0/1; s 0) 0 fix
+- M2-T99 — 1112223 — full — opus — (1/2/1; s 0) 2 fixes
+- M2-T100 — 4445556 — full — opus (hatch) — (0/2/2; s 1) 3 fixes
+- M1-T1 — 7778889 — full — opus implementer (hatch) — 1 fix round (fable review)
+- M1-T2 — 999aaab — full — sonnet — octopus parser, 2 fix rounds (run-time hatch, fixup)
+`;
+    const parsed = parseTaskLogLines(section);
+    expect(parsed.taskLines).toHaveLength(6);
+    expect(parsed.writers).toEqual({ sonnet: 3, opusHatch: 3, other: 0 });
+    expect(parsed.fixRoundsDist).toEqual({ 0: 1, 1: 2, 2: 2, "3+": 1 });
+    expect(parsed.hatches).toEqual({ fableReview: 1, runtimeHatch: 1 });
+    expect(parsed.orchestratorFixups).toBe(1);
+  });
+
+  it("counts merged task commits and ignores non-task run commits", () => {
+    const subjects = [
+      "my-run: initial plan",
+      "my-run plan: STOP 0 approved",
+      "my-run M1-T1: scaffold engine",
+      "my-run M1-T2a: split persistence layer",
+      "my-run M1-T2a: cross-repo counterpart",
+      "my-run M1-T1 fixup: lint tweak",
+      "my-run M1-gate: passed",
+      "my-run M1: compact finished milestone",
+      "my-run handoff: session 2",
+      "my-run T3: standalone task",
+      'Revert "my-run M1-T4: reverted"',
+      "other-run M1-T5: unrelated run",
+    ];
+    expect(countMergedTaskCommits(subjects, "my-run")).toBe(3);
+    expect(countMergedTaskCommits(["v2.0+alpha M1-C6: special chars"], "v2.0+alpha")).toBe(1);
+    expect(countMergedTaskCommits(subjects, "")).toBe(0);
+  });
+
+  it("preserves mergedTasks from git across compacted milestones and falls back cleanly without git", () => {
+    const gitRoot = mkdtempSync(join(tmpdir(), "archflow-metrics-git-"));
+    const noGitRoot = mkdtempSync(join(tmpdir(), "archflow-metrics-nogit-"));
+    try {
+      const git = (...args: string[]) =>
+        execFileSync("git", ["-C", gitRoot, ...args], {
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "ignore"],
+          env: {
+            ...process.env,
+            GIT_AUTHOR_NAME: "Test",
+            GIT_AUTHOR_EMAIL: "test@example.com",
+            GIT_COMMITTER_NAME: "Test",
+            GIT_COMMITTER_EMAIL: "test@example.com",
+          },
+        });
+      git("init", "-b", "main");
+      writeFileSync(join(gitRoot, "README.md"), "init\n", "utf8");
+      git("add", "README.md");
+      git("commit", "-m", "initial commit");
+      git("checkout", "-b", "run/demo");
+
+      const runDir = join(gitRoot, ".archflow", "runs", "demo");
+      mkdirSync(join(runDir, "reviews"), { recursive: true });
+      writeFileSync(join(gitRoot, "a.ts"), "export const a = 1;\n", "utf8");
+      git("add", "a.ts");
+      git("commit", "-m", "demo M1-T1: first task");
+
+      writeFileSync(join(gitRoot, "b.ts"), "export const b = 2;\n", "utf8");
+      git("add", "b.ts");
+      git("commit", "-m", "demo M1-T2: second task");
+
+      writeFileSync(
+        join(runDir, "PROGRESS.md"),
+        `# Demo — progress\n\n**STATUS: IN PROGRESS**\n\n## Task log\n- M2-T1 — abc1234 — full — sonnet — (0/0/1; s 0) 1 fix\n`,
+        "utf8",
+      );
+      git("add", ".");
+      git("commit", "-m", "demo M1: compact finished milestone");
+
+      writeFileSync(join(gitRoot, "c.ts"), "export const c = 3;\n", "utf8");
+      git("add", "c.ts");
+      git("commit", "-m", "demo M2-T1: active milestone task");
+
+      const measured = measureRun({ runDir, claudeProjectDir: join(gitRoot, "no-claude") }) as {
+        git: { taskCommits: number };
+        kpis: { mergedTasks: number };
+        writers: { sonnet: number; opusHatch: number; other: number };
+        fixRoundsDist: Record<number | "3+", number>;
+        checks: Array<{ name: string; target: string }>;
+      };
+      expect(measured.git.taskCommits).toBe(3);
+      expect(measured.kpis.mergedTasks).toBe(3);
+      expect(measured.writers).toEqual({ sonnet: 1, opusHatch: 0, other: 0 });
+      expect(measured.fixRoundsDist).toEqual({ 0: 0, 1: 1, 2: 0, "3+": 0 });
+      const hygieneCheck = measured.checks.find((c) => c.name === "PROGRESS.md live-state hygiene");
+      expect(hygieneCheck?.target).toContain("compact finished milestones");
+
+      const noGitRunDir = join(noGitRoot, ".archflow", "runs", "demo");
+      mkdirSync(noGitRunDir, { recursive: true });
+      writeFileSync(
+        join(noGitRunDir, "PROGRESS.md"),
+        `# Demo — progress\n\n**STATUS: IN PROGRESS**\n\n## Task log\n- M1-T1 — abc1234 — full — opus — (0/1/0; s 0) 1 fix\n`,
+        "utf8",
+      );
+      const fallback = measureRun({ runDir: noGitRunDir, claudeProjectDir: join(noGitRoot, "no-claude") }) as {
+        git: { taskCommits: number };
+        kpis: { mergedTasks: number };
+        writers: { sonnet: number; opusHatch: number; other: number };
+      };
+      expect(fallback.git.taskCommits).toBe(0);
+      expect(fallback.kpis.mergedTasks).toBe(1);
+      expect(fallback.writers.opusHatch).toBe(1);
+    } finally {
+      rmSync(gitRoot, { recursive: true, force: true });
+      rmSync(noGitRoot, { recursive: true, force: true });
+    }
   });
 });

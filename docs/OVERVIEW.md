@@ -12,7 +12,7 @@ This page is the map. It describes the system as built, for humans auditing it. 
 
 | Surface | What it is | What it is trusted with |
 |---|---|---|
-| **Skills** (`skills/`) | Playbooks for initialization, repository policy, exploration, standalone review, and orchestrated implementation on Claude Code or T3 Code. | The agent follows their guidance and honors explicit human approvals. |
+| **Skills** (`skills/`) | Playbooks for initialization, repository policy, exploration, standalone review, run compaction, and orchestrated implementation on Claude Code or T3 Code. | The agent follows their guidance and honors explicit human approvals. |
 | **`archflow-local` CLI** (`src/local/`) | One bundled program with two commands: `review` and `init`. | Reading the repository and its config, running reviewer processes, printing a result. `init` writes only the scaffold files and removes old registrations it can prove it wrote. |
 | **Reviewer CLIs** (`claude`, `codex`, `agy`) | The external model command lines the CLI launches as child processes. | Producing review text. Every output is parsed against a strict schema before it counts. |
 
@@ -79,7 +79,7 @@ If a scaffold file already differs from the shipped one, init refuses with `scaf
 
 ## Installation and shape on disk
 
-`install.sh` copies one bundle, `dist/archflow-local.mjs`, with an `assets/` directory beside it, writes an `archflow-local` launcher, and copies the skills for Claude Code, Codex and Antigravity. It gives each orchestration skill its own copy of the common resources from `skill-resources/arch-plan/`. The CLI finds its assets as siblings of the bundle. From a source checkout it finds `assets/` two levels up. See [DEPENDENCIES.md](DEPENDENCIES.md) for the build.
+`install.sh` copies one bundle, `dist/archflow-local.mjs`, with an `assets/` directory beside it, writes an `archflow-local` launcher, and copies the skills for Claude Code, Codex and Antigravity. It gives `archflow-run`, `archflow-plan-t3`, and `archflow-compact` each their own copy of the common resources from `skill-resources/arch-plan/`. The CLI finds its assets as siblings of the bundle. From a source checkout it finds `assets/` two levels up. See [DEPENDENCIES.md](DEPENDENCIES.md) for the build.
 
 In a repository, ArchFlow owns only `.archflow/config.yaml`, `.archflow/constitution/`, `.archflow/.gitignore` (which ignores `/runtime/`) and, for the orchestrated workflow, `.archflow/runs/<name>/`. There is no database and no workflow state file.
 

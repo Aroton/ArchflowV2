@@ -7,4 +7,6 @@ The owner is the task that must pick the finding up, a milestone whose rows are 
 `grep -n '→ <task id>' DEFERRED.md` gives a task's entries when its packet is written. The file is read whole at each
 milestone's deferral pass, which re-decides every entry, and by the planner that details a milestone.
 
-An entry that closes leaves this file and becomes a `- closed` line in HISTORY.md. None stay open past the final STOP. -->
+A closed entry leaves this file (git holds the commit SHA for fixed items); only a `won't fix` closure appends a
+`- closed` line with the reason to HISTORY.md so the final STOP report can surface it. None stay open past the final
+STOP. -->
