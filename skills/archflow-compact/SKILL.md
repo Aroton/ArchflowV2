@@ -27,7 +27,9 @@ Arguments: `[run-name] [--ship]`
 ## Procedure
 
 1. **Measure before.** Record the current sizes of `PROGRESS.md`, `HISTORY.md`, `DECISIONS.md`, `reviews/`, `packets/`, `milestones/`, and any ownership-verified run agent files in `.claude/agents/`.
-2. **Run preflight** per [shared/COMPACT.md](shared/COMPACT.md): reconcile `git status`, `git worktree list`, `PROGRESS.md`, and `worktrees.tsv`. If uncommitted source changes exist, if uncommitted or untracked edits exist inside `.archflow/runs/<name>/` or the run's `.claude/agents/` files, if `PROGRESS.md` `In flight` names unfinished tasks/worktrees, or if `worktrees.tsv` has any `pending` entry, stop and report what is in flight or unrecorded before making changes.
+2. **Run preflight** per [shared/COMPACT.md](shared/COMPACT.md): reconcile `git status`, `git worktree list`, `PROGRESS.md`, and `worktrees.tsv`.
+   - For **Mode 1**, stop only if uncommitted non-run source changes exist in the main checkout, a live process is actively writing to this checkout, or uncommitted/untracked changes exist in files compaction would delete or discard before Git records them. Do **not** block Mode 1 for an idle in-flight task sitting in a separate linked worktree (such as a session paused by a usage limit): preserve its `In flight` line, `pending` `worktrees.tsv` entry and worktree, and its `packets/<id>*` / `reviews/<id>*` files untouched, and compact settled state around it.
+   - For **Mode 2 (`--ship`)**, stop if any task is `In flight`, any `worktrees.tsv` entry is `pending`, or any uncommitted edit exists.
 3. **Execute the requested mode** per [shared/COMPACT.md](shared/COMPACT.md):
    - **Mode 1:** Prune finished-milestone scaffolding (including gate lens reviews and task artifacts collected from `milestones/M<n>.md`), stale pre-M1 research, embodied ADRs, and finished task-log lines; compact active-milestone `PROGRESS.md` (strictly one compact line per merged task, active-only `Resume here`), `HISTORY.md` (preserving `won't fix` lines and T3 telemetry), and stale merged-task `packets/`; upgrade and trim ownership-verified run agents in `.claude/agents/` against `shared/templates/agents/` while preserving existing command and `wait.sh` paths; reconcile released worktrees per [shared/WORKTREES.md](shared/WORKTREES.md); commit locally (`<name> compact: <short summary>`) when tracked files changed.
    - **Mode 2 (`--ship`):** Extract the compact continuation seed brief for remaining milestones, preview removal with `bash <skill-dir>/shared/scripts/cleanup.sh <repo> <name> --dry-run`, and wait for explicit human confirmation before running `shared/scripts/cleanup.sh` without `--dry-run`.
@@ -38,6 +40,6 @@ Arguments: `[run-name] [--ship]`
 End with a plain-language, conversational summary that stands on its own:
 
 - **Before / after sizes:** `PROGRESS.md`, `HISTORY.md`, `DECISIONS.md`, `reviews/`, `packets/`, `milestones/`, and `.claude/agents/<name>-*.md`.
-- **What changed:** what was pruned or upgraded versus what was kept (including any worktrees removed, reconciled, or left alone).
+- **What changed:** what was pruned or upgraded versus what was kept (including any preserved in-flight tasks, worktrees removed, reconciled, or left untouched).
 - **Conventions to promote:** any durable, task-independent repository conventions removed from `Resume here` that you propose adding to `CLAUDE.md` or `AGENTS.md`.
 - **Commit and recovery:** the local commit summary (noting nothing was pushed) and how to restore any removed tracked file from Git (`git checkout <parent-sha> -- <path>` or `git revert <commit>`).
