@@ -631,6 +631,7 @@
       <aside>
         <div class="card">
           <h2>Workload &amp; Assumptions</h2>
+          <p class="help-note">Usage starts from a 24-hour audit of five concurrent Claude runs. Role costs are projected using benchmark task prices and estimated plan capacity. Runtime checks count toward orchestration. <a href="https://github.com/Aroton/ArchflowV2/blob/main/COST.md">See workload measurements</a>.</p>
           <div class="control-row">
             <div class="control-label">
               <span>Concurrent ArchFlow runs</span>
@@ -829,7 +830,6 @@
         verify: ["Test-backed fix verification", "gpt-6-2-sol-low", 40.55],
         verifyHard: ["Reading-only fix verification", "gpt-6-2-sol-high", 54.84],
         orch: ["Orchestrator fallback", "claude-opus-5-5-medium", 48.26],
-        runtime: ["Runtime and dogfood review", "gpt-6-2-sol-high", 54.84],
       };
 
       let DATA = JSON.parse(document.getElementById("archflow-model-data").textContent || "{}");
@@ -1142,13 +1142,6 @@
         });
         const verifyHardEsc = revFull?.model || null;
 
-        // 8. Dogfood / Runtime gate lenses
-        const gatesRuntime = pickWithTieBreaker(models, {
-          preferredFamily: preferred.gatesRuntime,
-          minAA: t.runtime,
-          optimize: "cheapest",
-        });
-
         return {
           singleFamily,
           orchPick,
@@ -1165,7 +1158,6 @@
           verifyCheap,
           verifyHard,
           verifyHardEsc,
-          gatesRuntime,
         };
       }
 
@@ -1199,7 +1191,7 @@
           [base.planning_first * runScale, roles.planFirst?.model],
           [base.planning_later * runScale, roles.planDetail?.model],
           [base.gates_arch * runScale, roles.planCR?.model],
-          [base.gates_runtime * runScale, roles.gatesRuntime?.model],
+          [base.gates_runtime * runScale, roles.orchPick?.model],
         ];
 
         const dailyApi = { anthropic: 0, openai: 0, google: 0 };
@@ -1380,7 +1372,7 @@
             if (new Set(owned.map((m) => m.family)).size >= 2 &&
                 (!hasPinned || owned.some((m) => m.id === state.orchPolicy))) pools.push(owned);
           }
-          const flexible = ["implDefault", "revFull", "revLight", "planFirst", "planCR", "verifyCheap", "revHatch", "gatesRuntime"];
+          const flexible = ["implDefault", "revFull", "revLight", "planFirst", "planCR", "verifyCheap", "revHatch"];
           for (const pool of pools) {
             let preferred = {};
             let current = pool === models ? baseline : evaluate(pool, preferred);
@@ -1650,7 +1642,7 @@
             role: "Orchestrator",
             pick: roles.orchPick,
             esc: roles.orchEsc ? `→ ${roles.orchEsc.name} (if discipline slips)` : "—",
-            note: "Keep ≤300k context handoff cap.",
+            note: "Includes running the integrated workflow at milestone gates.",
           },
           {
             role: "First Plan & Arch Revisions",
@@ -1706,12 +1698,6 @@
             pick: roles.verifyHard,
             esc: roles.verifyHardEsc && roles.verifyHardEsc.id !== roles.verifyHard?.model?.id ? `→ ${roles.verifyHardEsc.name} (critical / rework)` : "—",
             note: "Matches reviewer family (opposite fixer); replaces separate delta review.",
-          },
-          {
-            role: "Dogfood & Runtime Gates",
-            pick: roles.gatesRuntime,
-            esc: "—",
-            note: "End-to-end runtime probing.",
           },
         ];
 
@@ -1836,7 +1822,7 @@
         const saved = localStorage.getItem(baselineStorage);
         const choices = JSON.parse(saved ?? localStorage.getItem("archflow.calculator.aa-targets") ?? "{}");
         const previousDefaults = { architecture: 59.5, phase: 54.5, writer: 55, hardWriter: 59, review: 54.5,
-          complexReview: 59.5, verify: 40, verifyHard: 54, orch: 48, runtime: 54 };
+          complexReview: 59.5, verify: 40, verifyHard: 54, orch: 48 };
         for (const key of Object.keys(ROLE_BASELINES)) {
           const value = choices?.[key];
           if (saved && typeof value === "string") state.baselines[key] = value;

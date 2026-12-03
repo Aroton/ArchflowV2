@@ -111,3 +111,20 @@ it("takes the writer and review minimums from the selected Opus efforts in the a
   const medium = JSON.parse(snapshot).models.find((m: { id: string }) => m.id === "claude-opus-5-5-medium");
   expect(result).toEqual([52.1, medium.aa_score, 52.1, "openai"]);
 });
+
+it("charges the runtime workload once to the orchestrator without a separate role", () => {
+  const result = runInNewContext(`${routing}
+    DATA = JSON.parse(customData);
+    state.plans = { google: 1, anthropic: 1 };
+    state.orchPolicy = "anthropic";
+    const base = DATA.workload_baseline_5_runs_daily_aa_units;
+    Object.keys(base).forEach(key => base[key] = 0);
+    base.gates_runtime = 6.2;
+    const { roles, workload } = fitSubscriptions(getActiveModels());
+    [Object.hasOwn(roles, "gatesRuntime"), workload.dailyApi];
+  `, {
+    structuredClone, customData: fixture,
+    document: { getElementById: () => ({ textContent: snapshot }) },
+  });
+  expect(result).toEqual([false, { anthropic: 6.2 * 1.1, google: 0, openai: 0 }]);
+});
