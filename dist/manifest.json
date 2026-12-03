@@ -29,7 +29,7 @@
       "role": "manifest"
     },
     {
-      "digest": "f8b43c86d6c315d7edb9292794f92d942235cf49010257b257a8dab858619f7c",
+      "digest": "dc86ab78298cf1e7c6cbd3154260aeee36040c6fc7882071514c873d9bcea535",
       "path": "metafile.json",
       "role": "metafile",
       "size": 138607
@@ -1890,13 +1890,13 @@
     },
     {
       "bytes_in_output": 4365,
-      "digest": "b4dda32f1b9985b108a065d8865a87eefe35b642570cf285f186613b4e4cb57d",
+      "digest": "865699e9c9659e17a3b3e759125c434964178825d29dbddb8b9853d9f545b1f7",
       "key": "src/contracts/config.ts",
       "origin": {
         "kind": "repository",
         "path": "src/contracts/config.ts"
       },
-      "size": 6347
+      "size": 6384
     },
     {
       "bytes_in_output": 3028,
@@ -2787,9 +2787,9 @@
       "size": 10
     },
     {
-      "digest": "0269e47ff29890a905d1b95f058ed8aaf1d292615d957117d516c6a0a76e5ef8",
+      "digest": "9ed43f19e0a59df9e7809dcc73fb9c3af98a056fd1d75c7b26d0c4855f4173d6",
       "path": "assets/config.template.yaml",
-      "size": 3409
+      "size": 2521
     },
     {
       "digest": "eb387255ff8c8c6798a9111a84f21bff957cb7783338a27afecd1c45c0df53bf",
@@ -2989,9 +2989,9 @@
       "size": 10
     },
     {
-      "digest": "0269e47ff29890a905d1b95f058ed8aaf1d292615d957117d516c6a0a76e5ef8",
+      "digest": "9ed43f19e0a59df9e7809dcc73fb9c3af98a056fd1d75c7b26d0c4855f4173d6",
       "path": "assets/config.template.yaml",
-      "size": 3409
+      "size": 2521
     },
     {
       "digest": "eb387255ff8c8c6798a9111a84f21bff957cb7783338a27afecd1c45c0df53bf",

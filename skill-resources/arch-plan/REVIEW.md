@@ -1,6 +1,6 @@
 # Review contract
 
-The approved review depth and findings format apply on both hosts.
+The approved review depth and findings format govern every review in a run.
 
 ## Review depth
 
@@ -9,7 +9,7 @@ Each task row carries a `review` depth, approved with the plan at STOP 0:
 - **`full`**, the default: the task changes behavior. That covers source code, test logic, schemas, build or CI configuration, and anything that touches a path under an approval rule or a kind of change a constitution trigger names.
 - **`light`**: a mistake in the task is cheap and easy to see. Examples include wording, formatting, generated files, or a rename the typecheck verifies.
 
-New T3 plans require an independent cross-family reviewer at either depth. Full tasks also get a parallel second opinion from the implementer's family and a test specialist. Native Claude plans use an in-model reviewer on both depths, additional counter-review for full tasks, and cross-model coverage for light tasks at the milestone. The approved plan's coverage follows the work at handoff.
+Every task gets an in-model review by a fresh agent that did not write the work. `full` tasks also get the cross-model counter-review; `light` tasks get cross-model coverage at the milestone gate.
 
 Depth follows what the diff does, not what the row expected. Raise a task to `full` whenever you judge it needs it, and always when a `light` task's diff turns out to change behavior; its reviewer says so. Lowering a task that changes behavior is the human's to waive. A task you add mid-run takes its depth from the same criteria.
 

@@ -12,7 +12,7 @@ This page is the map. It describes the system as built, for humans auditing it. 
 
 | Surface | What it is | What it is trusted with |
 |---|---|---|
-| **Skills** (`skills/`) | Playbooks for initialization, repository policy, exploration, standalone review, run compaction, and orchestrated implementation on Claude Code or T3 Code. | The agent follows their guidance and honors explicit human approvals. |
+| **Skills** (`skills/`) | Playbooks for initialization, repository policy, exploration, standalone review, run compaction, and orchestrated implementation on Claude Code. | The agent follows their guidance and honors explicit human approvals. |
 | **`archflow-local` CLI** (`src/local/`) | One bundled program with two commands: `review` and `init`. | Reading the repository and its config, running reviewer processes, printing a result. `init` writes only the scaffold files and removes old registrations it can prove it wrote. |
 | **Reviewer CLIs** (`claude`, `codex`, `agy`) | The external model command lines the CLI launches as child processes. | Producing review text. Every output is parsed against a strict schema before it counts. |
 
@@ -78,20 +78,20 @@ If a scaffold file already differs from the shipped one, init refuses with `scaf
 
 ## Installation and shape on disk
 
-`install.sh` copies one bundle, `dist/archflow-local.mjs`, with an `assets/` directory beside it, writes an `archflow-local` launcher, and copies the skills for Claude Code, Codex and Antigravity. It gives `archflow-run`, `archflow-plan-t3`, and `archflow-compact` each their own copy of the common resources from `skill-resources/arch-plan/`. The CLI finds its assets as siblings of the bundle. From a source checkout it finds `assets/` two levels up. See [DEPENDENCIES.md](DEPENDENCIES.md) for the build.
+`install.sh` copies one bundle, `dist/archflow-local.mjs`, with an `assets/` directory beside it, writes an `archflow-local` launcher, and copies the skills for Claude Code, Codex and Antigravity. It gives `archflow-run` and `archflow-compact` each their own copy of the common resources from `skill-resources/arch-plan/`. The CLI finds its assets as siblings of the bundle. From a source checkout it finds `assets/` two levels up. See [DEPENDENCIES.md](DEPENDENCIES.md) for the build.
 
 In a repository, ArchFlow owns only `.archflow/config.yaml`, `.archflow/constitution/`, `.archflow/.gitignore` (which ignores `/runtime/`) and, for the orchestrated workflow, `.archflow/runs/<name>/`. There is no database and no workflow state file.
 
 ## The orchestrated workflow
 
-`archflow-run` orchestrates from Claude Code and calls `archflow-local review` for counter-reviews. `archflow-plan-t3` orchestrates from the T3 model the human selects and delegates design, implementation, and review through T3. A human approves the plan before implementation. New T3 plans require a cross-family reviewer on every task and a parallel second opinion on full tasks. Native Claude plans apply their own review coverage. Both skills use markdown under `.archflow/runs/<name>/` and one commit per task, so they can hand off at a settled checkpoint. See [workflow/SKILLS.md](workflow/SKILLS.md).
+`archflow-run` orchestrates from Claude Code and calls `archflow-local review` for counter-reviews. A human approves the plan before implementation. Every task gets an in-model review and `full` tasks also get the cross-model counter-review; each review writes its own markdown document under `.archflow/runs/<name>/reviews/` and each task lands as one local commit. See [workflow/SKILLS.md](workflow/SKILLS.md).
 
 ## Page map
 
 - [cli/COMMANDS.md](cli/COMMANDS.md): the two commands, flags, input and output.
 - [review/COUNTER-REVIEW.md](review/COUNTER-REVIEW.md): prompts, rubrics, routing, constitution review, result shape.
 - [mcp/DISPATCH.md](mcp/DISPATCH.md): reviewer child processes, adapters, workspace, failure handling.
-- [workflow/SKILLS.md](workflow/SKILLS.md): the skills and their handoff rules.
+- [workflow/SKILLS.md](workflow/SKILLS.md): the six skills and orchestration workflow.
 - [COMPLEXITY.md](COMPLEXITY.md): per-subsystem simplification audit.
 - [PATTERNS.md](PATTERNS.md): code idioms and conventions, with file references.
 - [DEPENDENCIES.md](DEPENDENCIES.md): runtime and toolchain surface, external CLIs, release.

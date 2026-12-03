@@ -3025,7 +3025,7 @@
       ]
     },
     "src/contracts/config.ts": {
-      "bytes": 6347,
+      "bytes": 6384,
       "format": "esm",
       "imports": [
         {

@@ -57,7 +57,7 @@ describe("review documentation", () => {
   });
 
   it("describes no removed command, tool, skill or state file", () => {
-    const removed = /archflow_(?:status|apply|review)\b|\bstate\.json\b|workflow\.yaml|hazards\.yaml|\.archflow\/tasks|automation-status|manual-status|archflow-(?:prd|design|phase-design|phase-impl|status|upgrade|simple)\b/u;
+    const removed = /archflow_(?:status|apply|review)\b|\bstate\.json\b|workflow\.yaml|hazards\.yaml|\.archflow\/tasks|automation-status|manual-status|archflow-(?:prd|design|phase-design|phase-impl|status|upgrade|simple|plan-t3)\b/u;
     // COMMANDS may state, once, that review still rejects `paths` under that directory.
     const allowedTasksStatement = "nothing under `.git` or `.archflow/tasks` (a path there is rejected as `INPUT_INVALID`)";
     for (const path of SURVIVING_PAGES) expect(page(path).replaceAll(allowedTasksStatement, ""), path).not.toMatch(removed);

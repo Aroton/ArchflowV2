@@ -337,6 +337,37 @@ describe("measure-run metrics helpers", () => {
       git("add", "b.ts");
       git("commit", "-m", "demo M1-T2: second task");
 
+      mkdirSync(join(runDir, "packets", "M2-T1-cr1"), { recursive: true });
+      writeFileSync(
+        join(runDir, "packets", "M2-T1-cr1", "result.json"),
+        JSON.stringify({
+          ok: true,
+          exit: 0,
+          review_md: join(runDir, "reviews", "M2-T1-cr1.md"),
+          error: null,
+          failures: [],
+          human_review_reasons: ["SQL change"],
+          reports: [
+            {
+              role: "counter-reviewer",
+              route: { model: "gpt-6.2-sol", effort: "high" },
+              outcome: "issues_found",
+              usage: { input_tokens: 10_000, cache_read_input_tokens: 8_000, output_tokens: 1_000 },
+            },
+          ],
+        }),
+        "utf8",
+      );
+      writeFileSync(
+        join(runDir, "reviews", "gate-M1-cr.md"),
+        "# Counter-review (implementation)\n\n**OK:** true\n",
+        "utf8",
+      );
+      writeFileSync(
+        join(runDir, "reviews", "M2-T1-cr1.md"),
+        "# Counter-review (implementation, counter-reviewer)\n\n- CR1: fix — real edge case\n",
+        "utf8",
+      );
       writeFileSync(
         join(runDir, "PROGRESS.md"),
         `# Demo — progress\n\n**STATUS: IN PROGRESS**\n\n## Task log\n- M2-T1 — abc1234 — full — sonnet — (0/0/1; s 0) 1 fix\n`,
@@ -354,12 +385,24 @@ describe("measure-run metrics helpers", () => {
         kpis: { mergedTasks: number };
         writers: { sonnet: number; opusHatch: number; other: number };
         fixRoundsDist: Record<number | "3+", number>;
+        gates: { files: number };
+        findings: { decisions: { fix: number } };
+        counterReview: { total: number; issuesFound: number; humanReviewReasons: number; usageReports: number; usageTokens: number };
         checks: Array<{ name: string; target: string }>;
       };
       expect(measured.git.taskCommits).toBe(3);
       expect(measured.kpis.mergedTasks).toBe(3);
       expect(measured.writers).toEqual({ sonnet: 1, opusHatch: 0, other: 0 });
       expect(measured.fixRoundsDist).toEqual({ 0: 0, 1: 1, 2: 0, "3+": 0 });
+      expect(measured.gates.files).toBe(0);
+      expect(measured.findings.decisions.fix).toBe(1);
+      expect(measured.counterReview).toMatchObject({
+        total: 1,
+        issuesFound: 1,
+        humanReviewReasons: 1,
+        usageReports: 1,
+        usageTokens: 11_000,
+      });
       const hygieneCheck = measured.checks.find((c) => c.name === "PROGRESS.md live-state hygiene");
       expect(hygieneCheck?.target).toContain("compact finished milestones");
 

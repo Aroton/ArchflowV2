@@ -8,7 +8,7 @@ import { parseSingleYamlDocument } from "./yaml.js";
  * carry keys the standalone review never reads; they parse and are ignored, so those configs keep
  * reviewing unchanged (the parsed value passes through, so their config digest does not move).
  * The shipped template no longer writes them. The legacy allowance:
- * - top level: `implementation`, `repositories`, `max_attempts` accept any value;
+ * - top level: `implementation`, `repositories`, `max_attempts` accept any value, and `run` keeps its route-map shape;
  * - roles: the retired `producer`, `test-reviewer`, and `effort-reviewer` routes keep their route shape;
  * - overrides: `explore`, `prd`, `design` keep the roles shape (review routes only
  *   `phase-design` and `phase-impl`);

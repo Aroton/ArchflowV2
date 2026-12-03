@@ -23,6 +23,7 @@ RETIRED_SKILLS=(
   archflow-status
   archflow-upgrade
   archflow-simple
+  archflow-plan-t3
 )
 
 install_claude=true
@@ -332,9 +333,9 @@ install_skills() {
   installed_manifest="$(mktemp)"
   (
     cd "$SKILLS_SOURCE_DIR"
-    find . \( -path './archflow-run/shared' -o -path './archflow-plan-t3/shared' -o -path './archflow-compact/shared' \) -prune -o -type f -print | sed 's#^./##'
+    find . \( -path './archflow-run/shared' -o -path './archflow-compact/shared' \) -prune -o -type f -print | sed 's#^./##'
     cd "$PLAN_RESOURCE_DIR"
-    for skill in archflow-run archflow-plan-t3 archflow-compact; do
+    for skill in archflow-run archflow-compact; do
       find . -type f -print | sed "s#^./#$skill/shared/#"
     done
   ) > "$next_manifest"
@@ -410,7 +411,7 @@ install_skills() {
       continue
     fi
     case "$relative" in
-      archflow-run/shared/*|archflow-plan-t3/shared/*|archflow-compact/shared/*) source="$PLAN_RESOURCE_DIR/${relative#*/shared/}" ;;
+      archflow-run/shared/*|archflow-compact/shared/*) source="$PLAN_RESOURCE_DIR/${relative#*/shared/}" ;;
       *) source="$SKILLS_SOURCE_DIR/$relative" ;;
     esac
     if [ -f "$destination" ] && ! cmp -s "$source" "$destination" &&
@@ -483,7 +484,6 @@ if [ "$install_claude" = true ]; then
 fi
 if [ "$install_codex" = true ]; then
   echo 'Codex: $archflow-init, $archflow-constitution, $archflow-explore, $archflow-counter-review, $archflow-compact'
-  echo 'T3 Code: $archflow-plan-t3'
   echo "Restart Codex if the skills do not appear immediately."
 fi
 if [ "$install_antigravity" = true ]; then

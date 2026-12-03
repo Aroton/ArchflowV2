@@ -1,6 +1,6 @@
 # Run worktrees
 
-Keep each task's implementation and fixes in isolated Git worktrees. The parent checkout holds the ledger and integrates reviewed work. For delegated jobs ask the host for isolation and record the path it actually returns. Claude Code and T3 can choose their own paths.
+Keep each task's implementation and fixes in isolated Git worktrees. The parent checkout holds the ledger and integrates reviewed work. For delegated jobs ask the host for isolation and record the path it actually returns.
 
 ArchFlow-created review scratch worktrees go under `.archflow/runs/<name>/worktrees/review.XXXXXX/wt` in the parent checkout. The run's `.gitignore` excludes `worktrees/` and `packets/`. Use Git to remove the worktree when its owner has finished and remove any empty scratch parent. A worktree can be nested inside the run checkout even when that checkout is itself a linked worktree.
 

@@ -566,7 +566,13 @@ export function measureRun({
     : [];
   const gateFiles = existsSync(reviewsDir)
     ? readdirSync(reviewsDir)
-        .filter((f) => /^gate-.*\.md$/u.test(f))
+        .filter((f) => /^gate-.*\.md$/u.test(f) && !/-cr\.md$/u.test(f))
+        .filter((f) => !since || (mtimeDate(join(reviewsDir, f)) ?? "") >= since)
+        .sort()
+    : [];
+  const taskCrReviewFiles = existsSync(reviewsDir)
+    ? readdirSync(reviewsDir)
+        .filter((f) => /-cr\d+\.md$/u.test(f) && !/^plan-/u.test(f) && !/^gate-/u.test(f))
         .filter((f) => !since || (mtimeDate(join(reviewsDir, f)) ?? "") >= since)
         .sort()
     : [];
@@ -623,6 +629,11 @@ export function measureRun({
     if (!hasSerious && hasMinor && parsed.hasR2) findings.minorOnlyFixTasks += 1;
   }
 
+  for (const crf of taskCrReviewFiles) {
+    const parsed = parseReviewFile(readFileSync(join(reviewsDir, crf), "utf8"));
+    for (const [k, v] of Object.entries(parsed.decisions)) findings.decisions[k] += v;
+  }
+
   const gates = { files: gateFiles.length, critical: 0, major: 0, minor: 0, note: 0 };
   for (const gf of gateFiles) {
     const gc = parseGateFile(readFileSync(join(reviewsDir, gf), "utf8"));
@@ -632,7 +643,7 @@ export function measureRun({
     gates.note += gc.note;
   }
 
-  // 3. Parse counter-review packets (summary.json + result.json for reviewer usage)
+  // 3. Parse counter-review packets (slim result.json linking to markdown, or legacy summary.json + result.json)
   const packetsDir = join(absRunDir, "packets");
   const counterReview = {
     total: 0,
@@ -651,12 +662,14 @@ export function measureRun({
   if (existsSync(packetsDir)) {
     for (const entry of readdirSync(packetsDir)) {
       if (!/-cr\d+$/u.test(entry)) continue;
+      const rp = join(packetsDir, entry, "result.json");
       const sp = join(packetsDir, entry, "summary.json");
-      if (!existsSync(sp)) continue;
-      if (since && (mtimeDate(sp) ?? "") < since) continue;
+      const primaryPath = existsSync(rp) ? rp : existsSync(sp) ? sp : null;
+      if (!primaryPath) continue;
+      if (since && (mtimeDate(primaryPath) ?? "") < since) continue;
       let d;
       try {
-        d = JSON.parse(readFileSync(sp, "utf8"));
+        d = JSON.parse(readFileSync(primaryPath, "utf8"));
       } catch {
         continue;
       }
@@ -670,35 +683,31 @@ export function measureRun({
       else counterReview.taskR1 += 1;
 
       if (!d.ok) counterReview.failures += 1;
-      counterReview.humanReviewReasons += Array.isArray(d.human_review_reasons) ? d.human_review_reasons.length : 0;
-      const reports = Array.isArray(d.reports) ? d.reports : [];
+      const humanReasons = Array.isArray(d.human_review_reasons)
+        ? d.human_review_reasons
+        : Array.isArray(d?.value?.human_review_reasons)
+          ? d.value.human_review_reasons
+          : [];
+      counterReview.humanReviewReasons += humanReasons.length;
+      const reports = Array.isArray(d.reports) ? d.reports : Array.isArray(d?.value?.reports) ? d.value.reports : [];
       const hadIssues = reports.some((r) => r.outcome === "issues_found");
       if (hadIssues) {
         counterReview.issuesFound += 1;
         if (isDelta) counterReview.deltaIssuesFound += 1;
       }
 
-      const rp = join(packetsDir, entry, "result.json");
-      if (existsSync(rp)) {
-        try {
-          const res = JSON.parse(readFileSync(rp, "utf8"));
-          const fullReports = Array.isArray(res?.value?.reports) ? res.value.reports : [];
-          for (const rep of fullReports) {
-            const u = rep?.usage;
-            if (!u || typeof u !== "object") continue;
-            counterReview.usageReports += 1;
-            const model = rep?.route?.model || "";
-            const inTok = Number(u.input_tokens || 0);
-            const outTok = Number(u.output_tokens || 0);
-            const crTok = Number(u.cache_read_input_tokens || 0);
-            const cwTok = Number(u.cache_creation_input_tokens || 0);
-            const rates = PRICING[model];
-            counterReview.usageTokens += rates?.inputIncludesCached ? inTok + outTok : inTok + crTok + cwTok + outTok;
-            counterReview.usageCostUsd += typeof u.total_cost_usd === "number" ? u.total_cost_usd : calcMessageCostUsd(model, u);
-          }
-        } catch {
-          // ignore malformed result.json
-        }
+      for (const rep of reports) {
+        const u = rep?.usage;
+        if (!u || typeof u !== "object") continue;
+        counterReview.usageReports += 1;
+        const model = rep?.route?.model || "";
+        const inTok = Number(u.input_tokens || 0);
+        const outTok = Number(u.output_tokens || 0);
+        const crTok = Number(u.cache_read_input_tokens || 0);
+        const cwTok = Number(u.cache_creation_input_tokens || 0);
+        const rates = PRICING[model];
+        counterReview.usageTokens += rates?.inputIncludesCached ? inTok + outTok : inTok + crTok + cwTok + outTok;
+        counterReview.usageCostUsd += typeof u.total_cost_usd === "number" ? u.total_cost_usd : calcMessageCostUsd(model, u);
       }
     }
   }

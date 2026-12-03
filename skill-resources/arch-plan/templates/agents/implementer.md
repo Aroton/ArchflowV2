@@ -84,7 +84,7 @@ You work in the implementer's worktree, which your message names. Your shell kee
 directory between commands, so begin every command with `cd <worktree> &&`.
 
 **Read first, and only this:**
-- the review file and finding ids your message names;
+- the review file(s) (`reviews/<id>-r1.md`, and `reviews/<id>-cr<k>.md` if named) and finding ids your message names;
 - the task packet, if named, for the acceptance criteria;
 - the implementer's notes file, if named, for what it says about the work you are fixing;
 - the plan's §3 (invariants) and no other part of `PLAN.md`: `awk '/^## /{p = /^## 3\. /} p' .archflow/runs/{{run}}/PLAN.md`;

@@ -5,9 +5,9 @@ description: Compact an ArchFlow run's ledger, packets, reviews, and generated a
 
 # Compact Run
 
-Compact an existing `.archflow/runs/<name>/` run so long runs stay lean and cheap for every subsequent session and sub-agent. This skill is host-agnostic and runs cleanly from Codex/GPT (`$archflow-compact`), Claude Code (`/archflow-compact`), Antigravity (`/archflow-compact`), or T3 Code: it needs no Claude Code session, no orchestrator model check, and no sub-agent spawns, and works on whatever model and client you invoked it from.
+Compact an existing `.archflow/runs/<name>/` run so long runs stay lean and cheap for every subsequent session and sub-agent. This skill is host-agnostic and runs cleanly from Codex/GPT (`$archflow-compact`), Claude Code (`/archflow-compact`), or Antigravity (`/archflow-compact`): it needs no Claude Code session, no orchestrator model check, and no sub-agent spawns, and works on whatever model and client you invoked it from.
 
-Follow [shared/COMPACT.md](shared/COMPACT.md) as the single source of truth for the compaction rules, alongside [shared/HANDOFF.md](shared/HANDOFF.md), [shared/WORKTREES.md](shared/WORKTREES.md), [shared/REVIEW.md](shared/REVIEW.md), `shared/templates/`, and `shared/scripts/cleanup.sh`.
+Follow [shared/COMPACT.md](shared/COMPACT.md) as the single source of truth for the compaction rules, alongside [shared/WORKTREES.md](shared/WORKTREES.md), [shared/REVIEW.md](shared/REVIEW.md), `shared/templates/`, and `shared/scripts/cleanup.sh`.
 
 ## Arguments and run selection
 
@@ -22,7 +22,7 @@ Arguments: `[run-name] [--ship]`
 
 - **Mode 1 (in-place compaction):** Invoking this skill authorizes scoped in-place compaction of the selected run and its local commit on the run branch without another approval. Stage only the compacted run files and any updated ownership-verified run agents in `.claude/agents/`; preserve all unrelated index and working-tree changes.
 - **Mode 2 (`--ship`):** Preparing the continuation seed brief and running `shared/scripts/cleanup.sh --dry-run` is safe, but running `shared/scripts/cleanup.sh` to delete the old run always requires explicit human confirmation first.
-- **Hard boundaries:** Never change `STATUS`; never clear `Waiting on the human`, `Approvals`, unreported `Decisions to report`, or `Last orchestrator:`; never clobber uncommitted non-run source changes or in-flight task worktrees; never remove `human`-marked ADRs governing remaining work; and never push, deploy, install into machine-global locations, or delete user data.
+- **Hard boundaries:** Never change `STATUS`; never clear `Waiting on the human`, `Approvals`, or unreported `Decisions to report`; never clobber uncommitted non-run source changes or in-flight task worktrees; never remove `human`-marked ADRs governing remaining work; and never push, deploy, install into machine-global locations, or delete user data.
 
 ## Procedure
 
@@ -31,7 +31,7 @@ Arguments: `[run-name] [--ship]`
    - For **Mode 1**, stop only if uncommitted non-run source changes exist in the main checkout, a live process is actively writing to this checkout, or uncommitted/untracked changes exist in files compaction would delete or discard before Git records them. Do **not** block Mode 1 for an idle in-flight task sitting in a separate linked worktree (such as a session paused by a usage limit): preserve its `In flight` line, `pending` `worktrees.tsv` entry and worktree, and its `packets/<id>*` / `reviews/<id>*` files untouched, and compact settled state around it.
    - For **Mode 2 (`--ship`)**, stop if any task is `In flight`, any `worktrees.tsv` entry is `pending`, or any uncommitted edit exists.
 3. **Execute the requested mode** per [shared/COMPACT.md](shared/COMPACT.md):
-   - **Mode 1:** Prune finished-milestone scaffolding (including gate lens reviews and task artifacts collected from `milestones/M<n>.md`), stale pre-M1 research, embodied ADRs, and finished task-log lines; compact active-milestone `PROGRESS.md` (strictly one compact line per merged task, active-only `Resume here`), `HISTORY.md` (preserving `won't fix` lines and T3 telemetry), and stale merged-task `packets/`; upgrade and trim ownership-verified run agents in `.claude/agents/` against `shared/templates/agents/` while preserving existing command and `wait.sh` paths; reconcile released worktrees per [shared/WORKTREES.md](shared/WORKTREES.md); commit locally (`<name> compact: <short summary>`) when tracked files changed.
+   - **Mode 1:** Prune finished-milestone scaffolding (including gate lens reviews, deferral reviews, and task artifacts collected from `milestones/M<n>.md`), stale pre-M1 research, embodied ADRs, and finished task-log lines; compact active-milestone `PROGRESS.md` (strictly one compact line per merged task, active-only `Resume here`), `HISTORY.md` (preserving `won't fix` lines and optional brief milestone summaries), and stale merged-task `packets/`; upgrade and trim ownership-verified run agents in `.claude/agents/` against `shared/templates/agents/` while preserving existing command and `wait.sh` paths; reconcile released worktrees per [shared/WORKTREES.md](shared/WORKTREES.md); commit locally (`<name> compact: <short summary>`) when tracked files changed.
    - **Mode 2 (`--ship`):** Extract the compact continuation seed brief for remaining milestones, preview removal with `bash <skill-dir>/shared/scripts/cleanup.sh <repo> <name> --dry-run`, and wait for explicit human confirmation before running `shared/scripts/cleanup.sh` without `--dry-run`.
 4. **Measure after and report.**
 

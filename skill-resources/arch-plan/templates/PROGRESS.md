@@ -2,7 +2,7 @@
 
 **STATUS: PLANNING**
 
-Resume: <invoke the active host's plan skill with this plan's name and branch>.
+Resume: `/archflow-run <name>` on branch `<run branch>`.
 
 <!-- Strictly live state (typically ≤ 5–10 KB): every session reads this file whole and carries it on every turn, so
      it holds only what a session needs in order to act next. Git history is the permanent record of merged work;
@@ -21,7 +21,7 @@ Resume: <invoke the active host's plan skill with this plan's name and branch>.
      logs or recaps.
 - In flight: <ids, worktrees, or nothing>
 - Environment: <what the next session must know to run things: a local stack, a path that changes per session, or nothing>
-- Carry-overs: <items the next tasks must take that DEFERRED.md does not already hold, plus any `ALREADY-THERE:` structural-debt notes from implementers carried across handoffs until the milestone's architecture gate lens reads them and milestone compaction clears them; or none>
+- Carry-overs: <items the next tasks must take that DEFERRED.md does not already hold; or none>
 - Next: <ordered list> -->
 
 ## Milestone board
@@ -36,13 +36,14 @@ Resume: <invoke the active host's plan skill with this plan's name and branch>.
 ## Task log
 <!-- Active milestone only: one compact line (typically ~100 bytes) per merged task:
 - <id> — <short sha> — <full | light> — <model> — <c/M/m; s> <n fix>
-Review details live in reviews/<id>-r<k>.md, not here. Clear this section when the milestone completes and compacts
+Review details live in reviews/<id>-r1.md and reviews/<id>-cr<k>.md, not here. Clear this section when the milestone completes and compacts
 (git history is the permanent record). -->
 
 ## Decisions to report
-<!-- Calls the orchestrator made on the human's behalf that they have not been told about yet. Reported in full in the
-     next turn-ending message, then cleared from this section.
-- <ADR id or review row>: <what was decided, in plain words> — why: <reason> — undo: <how> -->
+<!-- Material calls the orchestrator made on the human's behalf that they have not been told about yet. Record the full
+     decision once in DECISIONS.md and keep only a one-line pointer here; report in the next turn-ending message, then
+     clear from this section. Routine triage decisions stay in their review file only.
+- ADR-NNN: <what was decided, in plain words> — undo: <how> -->
 
 ## Gate log
 | Gate | Date | Lenses (c/M/m per lens) | Verdict |

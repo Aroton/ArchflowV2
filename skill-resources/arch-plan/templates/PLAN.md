@@ -80,12 +80,10 @@ work, keep only the general pair and give it that guidance.>
 | Implement; fix | the task's implementer agent | `sonnet` / `high` |
 | Task review, `full` or `light`; fix verify of a rework, an `opus` fix, or a critical or major fix with no independent test; verify | the domain's reviewer | `opus` / `high` |
 | Fix verify of test- or reference-backed fixes, or of minor fixes | the domain's reviewer + override | `sonnet` / `high` |
-| Counter-review merge; check of a purely mechanical fix | the domain's reviewer + override | `sonnet` / `medium` |
+| Counter-review merge (only when many points overlap or human-review triggers need diff verification); check of a purely mechanical fix | the domain's reviewer + override | `sonnet` / `medium` |
 | Deferral pass | `<name>-reviewer` | `opus` / `high` |
 | Fidelity and architecture lenses | `<name>-reviewer` + override | `fable` / `high` |
 | Dogfood and runtime lenses | `<name>-reviewer` | `opus` / `high` |
-
-The examples above are for native Claude plans. For T3, fill the worker rows from the repository config and approved plan, including the task reviewer, full-task second opinion, fix verification routes, and specialists. The active T3 session supplies the orchestrator. Keep the Claude orchestrator row for a future Claude handoff.
 
 ### Escape hatches
 Tasks that leave those defaults (see "Escape hatches" in the protocol). Each hatch's reason is on its task row: an
@@ -110,8 +108,6 @@ Sizes: S ≤ ~150 changed lines, M ≤ ~300, L ≤ ~400 (split larger rows befor
 
 Review depth: `full` is the default for tasks that change behavior or fall under an approval rule or constitution trigger.
 `light` is for work whose mistakes are cheap and easy to see, such as wording, formatting, or generated files.
-Record the approved coverage from the active skill and shared review contract. For a new T3 plan, require a
-cross-family review at either depth and a parallel second opinion on full tasks.
 <Name any kind of task in this run that is `light` for a reason not listed here.>
 
 The constitution is judged on the plan and at each milestone gate, not on every task. <Name any rule whose trigger

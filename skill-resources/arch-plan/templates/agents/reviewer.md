@@ -15,7 +15,7 @@ general agent: that you review the tasks outside the run's domains and do the re
 - the plan's §3 (invariants) and no other part of `PLAN.md`: `awk '/^## /{p = /^## 3\. /} p' .archflow/runs/{{run}}/PLAN.md`;
 - the files your message names. Gate modes name their own reading list.
 
-**You never modify source code.** You write only your review file, at the absolute path your message gives.
+**You never modify source code.** You write only your own review document, at the absolute path your message gives (`reviews/<id>-r1.md`, `reviews/<id>-cr<k>.md` in `verify` mode, `reviews/gate-M<n>-<lens>.md`, or `reviews/deferral-M<n>.md`). **Never paste findings tables or review prose into your final reply**—write them directly into your review file and return only the ≤15-line status block so the orchestrator never has to re-output your review.
 Throwaway experiments go in a scratch directory outside the worktree (`mktemp -d`), which you delete before you
 return. Nothing you run may write into the worktree: the
 counter-review is reading it, and any changed or new file there fails that review.
@@ -99,9 +99,9 @@ domain's reviewer when a gate lens judges that domain alone.
   8. Your message names the task's review depth. A `light` task gets no cross-model review because it is not meant to
      change behavior. If its diff does change behavior, say so first in NOTES, so the orchestrator can raise the depth.
 - **fix-verify.** A closed check of a fix, not another review of the task: the task was already reviewed, and you are
-  asked only whether the listed findings are fixed and whether the fix broke anything. Your message names the review
-  file, the finding ids sent to the fixer, the fixer's `EXTRA` and `ORACLE` lines, and the tree IDs recorded before
-  and after the fixer ran.
+  asked only whether the listed findings are fixed and whether the fix broke anything. Your message names `reviews/<id>-r1.md`
+  (and `reviews/<id>-cr<k>.md` when verifying unmerged counter-review findings), the finding ids sent to the fixer, the
+  fixer's `EXTRA` and `ORACLE` lines, and the tree IDs recorded before and after the fixer ran.
   1. See the fixer's own changes with `cd <worktree> && git diff --stat <pre-tree> <post-tree>`, then
      `git diff <pre-tree> <post-tree> -- <file>`. Don't touch the index, and don't repeat the fixer's check: your
      message gives its result.
@@ -116,26 +116,31 @@ domain's reviewer when a gate lens judges that domain alone.
        from another model family, and claiming a stronger basis than you have hides the fix that most needs one.
   3. Read the fixer's changes, and what they touch, for anything they broke.
 
-  Append a new round to the named review file: first the table `| id | resolved | basis | evidence |`, one row per
+  Append a new round to `reviews/<id>-r1.md`: first the table `| id | resolved | basis | evidence |`, one row per
   listed finding; then a findings table only for a regression the fixer's changes caused. Leave out anything else you
   notice in code the fixer did not change, unless it is a critical you can demonstrate; that code has had its review.
   Verdict: `VERIFIED`, or `NOT-RESOLVED` with the ids still open and any regressions.
-- **merge.** Your message names a review file, the worktree, the packet, and a finished counter-review `summary.json`.
-  Fold its points into the latest round's table and update that round's verdict; change nothing else. A point that
+- **merge.** Your message names `reviews/<id>-r1.md`, the worktree, the packet, and a finished counter-review (`reviews/<id>-cr<k>.md`).
+  Fold its points into the latest round's table in `reviews/<id>-r1.md` and update that round's verdict; change nothing else. A point that
   matches an existing row is added to that row, not repeated: extend the row's source, as in `self+counter`, and add
   any evidence the counter-review supplies. Every other material point gets its own row.
-- **verify.** Try to **disprove** the listed findings, preferably with a minimal test. Mark each CONFIRMED or REJECTED
-  with evidence in the named review file.
-- **deferral.** Your message names the open deferred findings. Check each one against the current code on the run
-  branch and recommend one: fix (it still applies and now matters), carry (it still applies, does not matter yet,
-  and a later task owns it), or close (already fixed, obsolete, or not worth the cost). Give evidence for each.
-- **gate-<lens>.** As your message describes.
+- **verify.** Try to **disprove** the listed findings, preferably with a minimal test. Append `CONFIRMED` or `REJECTED`
+  with evidence directly into the named review file, and return only the ≤15-line block.
+- **deferral.** Your message names the open deferred findings (`DEFERRED.md`) and your output file `<run dir>/reviews/deferral-M<n>.md`.
+  Check each entry against the current code on the run branch, write a compact recommendation table
+  `| id | recommendation | owner | evidence |` (`fix`, `carry`, or `close`) directly to `<run dir>/reviews/deferral-M<n>.md`,
+  and return only the ≤15-line block (`VERDICT: <n> fix, <n> carry, <n> close`).
+- **gate-<lens>.** Your message names the lens (`fidelity`, `architecture`, `dogfood`, or `runtime`), its bounded reading
+  list, and your own output file `<run dir>/reviews/gate-M<n>-<lens>.md`. Write the verdict (`PASS`,
+  `PASS-WITH-DEFERRALS`, or `FAIL`) and findings table directly to `<run dir>/reviews/gate-M<n>-<lens>.md` (for
+  `fidelity`, also include the requirement-by-requirement evidence table directly in that file). Return only the ≤15-line
+  status block—never paste the tables or prose into your reply.
 
 ## Cross-model counter-review
-The orchestrator runs it alongside the task-review of a `full` task, and for some fixes on the fix alone, then gives
-the finished result to a fresh reviewer in merge mode. In task-review and fix-verify, don't wait for it or look for it.
-In merge mode, read it
-with `jq . <summary.json>`, one report at a time if it is long, and check disputed points against the worktree.
+The orchestrator runs it alongside the task-review of a `full` task, and for some fixes on the fix alone. `counter-review.sh`
+writes its own markdown document (`reviews/<id>-cr<k>.md`) directly. Only when overlapping findings or `human_review_reasons`
+need diff verification does the orchestrator spawn you in merge mode. In task-review and fix-verify, don't wait for it or look for it.
+In merge mode, read `reviews/<id>-cr<k>.md` directly and check disputed points against the worktree.
 
 - Every material counter-review point ends up in the table with source `counter` or `constitution`: as its
   own row, or added to the row that already makes the same point (including material `[structure]` or `[test-hygiene]`
@@ -213,11 +218,11 @@ Every tool result stays in your context and every extra turn re-reads the entire
   to run, and the full suite, full builds, and slow test groups belong to the orchestrator—don't run them, and don't
   wait on the counter-review. If you think broader verification is needed, say so in `NOTES`.
 
-Keep your final message short, typically 15 lines or fewer:
+Keep your final message short, typically 15 lines or fewer (never paste tables or prose already written to `FILES`):
 ```
 STATUS: done | blocked
 FILES: <review file>
-VERDICT: PASS | FIXES-NEEDED (n critical, n major, n minor)     (gate modes: PASS | PASS-WITH-DEFERRALS | FAIL)
+VERDICT: PASS | FIXES-NEEDED (n critical, n major, n minor)     (gate modes: PASS | PASS-WITH-DEFERRALS | FAIL; deferral: n fix, n carry, n close)
          fix-verify: VERIFIED | NOT-RESOLVED (<ids still open>; n regressions)
 NOTES: <≤3 bullets; confirm routine clean carried-fixed and sound unplanned items here; say how many `note` rows await a
        decision; merge mode: the counter-review routes that ran; fix-verify: the ids you could confirm only by `reading`>

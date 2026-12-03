@@ -1,6 +1,6 @@
 # ArchFlow
 
-A lightweight, human-centered development workflow for Claude Code, T3 Code, Codex, and Google Antigravity. ArchFlow gives an AI coding agent an independent second opinion from a different model family, checked against rules your repository owns, and uses it to run large jobs without a human approving every step.
+A lightweight, human-centered development workflow for Claude Code, Codex, and Google Antigravity. ArchFlow gives an AI coding agent an independent second opinion from a different model family, checked against rules your repository owns, and uses it to run large jobs without a human approving every step.
 
 ## What It Does
 
@@ -10,7 +10,7 @@ ArchFlow has three parts:
 - **`archflow-local init`**: scaffolds what the review reads: `.archflow/config.yaml` (reviewer routing) and `.archflow/constitution/` (repository policy rules).
 - **`/archflow-run`**: the workflow. You plan a large job once and approve it; the orchestrating session then hands each task to a sub-agent in its own worktree, reviews every task (in-model review plus the cross-model counter-review), and keeps its state in markdown and git.
 
-Seven skills put these in front of you:
+Six skills put these in front of you:
 
 | Skill | What it does |
 |-------|--------------|
@@ -19,7 +19,6 @@ Seven skills put these in front of you:
 | `/archflow-explore` | Maps a codebase into a maintained `docs/` set |
 | `/archflow-counter-review [model]` | Runs a standalone counter-review of the current working tree or a plan, optionally targeting a specific model (e.g. `sol-6.2`, `astra-6.2`, `opus`, `fable`, `hydrogen`, `neon`) |
 | `/archflow-run <name> [ask]` | Plans a large job, then orchestrates it across fresh sessions |
-| `$archflow-plan-t3 <name> [ask]` | Designs, reviews and implements a large change using the active T3 session and repo-configured workers |
 | `/archflow-compact [name] [--ship]` | Compacts a run's finished milestones, stale artifacts, and generated agents in place—or prepares a Ship & Continue reset—from any client |
 
 ## Install
@@ -32,7 +31,7 @@ cd ArchflowV2
 
 This verifies the tracked offline payload, installs the bundle under
 `${ARCHFLOW_HOME:-$HOME/.archflow}/bundle/`, creates the `archflow-local` launcher under
-`${ARCHFLOW_BIN:-$HOME/.local/bin}/`, and installs the seven skills:
+`${ARCHFLOW_BIN:-$HOME/.local/bin}/`, and installs the six skills:
 
 - Claude Code skills in `~/.claude/skills/`
 - Codex skills in `~/.agents/skills/`
@@ -44,8 +43,6 @@ The launcher directory must already be on `PATH`; otherwise the installer prints
 are not listed yet. Reviewer CLIs (Claude, Codex, Antigravity) must be installed and authenticated for the clients your routes use.
 
 In Codex, invoke skills with `$` instead of `/`: `$archflow-init`, `$archflow-constitution`, `$archflow-explore`, `$archflow-counter-review`, `$archflow-compact`. `/archflow-run` is installed for every client but currently needs Claude Code as its orchestrator.
-
-In T3 Code, use `$archflow-plan-t3 <name> [ask]`. Pick the orchestrator model in T3. The repo supplies the designer, implementer and review routes. To switch between Claude Code and T3 Code, use the same name and plan branch at a settled checkpoint. [T3 workflow and handoffs](docs/workflow/SKILLS.md#archflow-plan-t3)
 
 ## Usage
 
@@ -109,9 +106,9 @@ flowchart LR
 ```
 
 - **Each part runs on the model it needs.** The orchestrating session is meant to run on Opus at high effort: its context is re-read on every turn, so its model sets most of the cost. Cheap explorers (Haiku at xhigh effort by default) map the repository into notes, and a planner sub-agent on the strongest model (Fable today) always writes the plan from them. Sub-agents write the code on Sonnet and every task is reviewed on Opus; the plan names the few tasks that get a stronger writer or a Fable review, and you approve that list with it. A session started on any other model than the orchestrator's stops and asks before it does anything.
-- **The orchestrator never writes the code itself.** It hands each task to a sub-agent in its own worktree. The plan generates those agents per kind of work, so a physics task, a UI task and a database task each go to an implementer and a reviewer that carry that work's own guidance. The orchestrator runs the opposite-family counter-review (`archflow-local review`) on that worktree while a fresh reviewer checks the work against the task's acceptance criteria in parallel; when both finish, another fresh reviewer merges the counter-review's findings into the same table. A fresh fixer handles the findings worth fixing now, then the work is squash-merged and committed.
+- **The orchestrator never writes the code itself.** It hands each task to a sub-agent in its own worktree. The plan generates those agents per kind of work, so a physics task, a UI task and a database task each go to an implementer and a reviewer that carry that work's own guidance. The orchestrator runs the opposite-family counter-review (`archflow-local review`) on that worktree while a fresh reviewer checks the work against the task's acceptance criteria in parallel; each writes its own review document directly instead of bouncing prose through the orchestrator. A fresh fixer handles the findings worth fixing now, then the work is squash-merged and committed.
 - **Each change is reviewed once; after that only the fix is checked.** A fresh reviewer always finds something, so sending a whole task back for review after every fix loops without converging. Instead a fresh reviewer verifies the fix alone. A fix that cannot be checked against anything independent, such as new math or a reworked approach, also gets a cross-model review of just the fix. The opposite-family counter-reviewer covers code, structure, and tests in one pass on each `full` task; the constitution reviewer runs on the plan and at each milestone gate. Tasks whose mistakes are cheap and visible, such as documentation, are marked `light` in the plan you approve and skip the per-task cross-model review; a whole-milestone counter-review covers them. No sub-agent waits on a review or is resumed later: an idle agent's prompt cache is gone after about five minutes. For the same reason sub-agents run only targeted tests on the files they touched; the orchestrator runs the full suite once per batch.
-- **Everything is tracked in markdown.** Progress, decisions and reviews live in `.archflow/runs/<name>/`. Every few tasks the orchestrator writes a handoff, and you restart it in a fresh session with the same command. The progress file holds only what the next session needs; the record of earlier sessions goes to a history file that a fresh session does not load.
+- **Everything is tracked in markdown.** Progress, decisions and reviews live in `.archflow/runs/<name>/`. Every few tasks the orchestrator writes a handoff, and you restart it in a fresh session with the same command. The progress file holds only what the next session needs; git commits are the permanent record, while `HISTORY.md` stays minimal (won't-fix deferrals and optional brief milestone summaries).
 - **You are involved only when it matters.** That means plan approval, the STOPs you declare, and halts for decisions that are yours: a change to what you get, reversing a decision you made, a risky change the plan does not cover, a kind of change your repository's rules ask a human to see, an unresolved critical finding, or an irreversible action. The orchestrator decides everything else, such as keeping a bug fix a sub-agent made along the way, and reports each of those decisions with how to undo it.
 
 It needs the `archflow-local` launcher and authenticated reviewer CLIs. The run directory and its generated agents (`.claude/agents/`) are working files that do not belong in a PR. When the run completes, the orchestrator offers to remove them and, on your yes, does it in one local commit you can revert.
@@ -156,7 +153,7 @@ Earlier versions of ArchFlow shipped an MCP server (`archflow-mcp`) and a gated 
 **An old install.** Re-running `./install.sh` removes what it provably wrote earlier:
 
 - the `archflow-mcp` launcher in `${ARCHFLOW_BIN:-$HOME/.local/bin}/`, when it is exactly the two-line launcher an earlier install wrote;
-- the retired skills `archflow-phase`, `archflow-prd`, `archflow-design`, `archflow-phase-design`, `archflow-phase-impl`, `archflow-status`, `archflow-upgrade` and `archflow-simple`, from each skill directory it installs into, only when the directory's `SKILL.md` names that skill;
+- the retired skills `archflow-phase`, `archflow-prd`, `archflow-design`, `archflow-phase-design`, `archflow-phase-impl`, `archflow-status`, `archflow-upgrade`, `archflow-simple` and `archflow-plan-t3`, from each skill directory it installs into, only when the directory's `SKILL.md` names that skill;
 - the `archflow` entry in `~/.gemini/config/mcp_config.json`, only when its command is `archflow-mcp` and the Antigravity skills are being installed (the default).
 
 Anything that does not match is kept and reported. If you registered an `archflow` MCP server in a host's own settings, remove that entry by hand.

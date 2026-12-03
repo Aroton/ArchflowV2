@@ -4,8 +4,7 @@
      with `cat >> HISTORY.md <<'EOF'` so the file is not read just to add to it).
 
      Keep this file small: primarily closed `won't fix` deferred findings (so the final STOP report can list them) and
-     brief milestone summaries (or host workflow telemetry such as worker routes, retries, findings, test times, and
-     usage when used by T3). Do not append verbose per-session reports or archived task-log dumps—git commits are the
+     brief milestone summaries if useful. Do not append verbose per-session reports or archived task-log dumps—git commits are the
      permanent record.
 
 Closed `won't fix` deferred finding (one line when closed):
