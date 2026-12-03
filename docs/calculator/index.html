@@ -154,6 +154,9 @@
       font-weight: 600;
     }
 
+    #role-targets input { width: 5em; padding: 4px; font: inherit; }
+    #role-targets label { align-items: center; margin: 8px 0; }
+
     input[type="range"] {
       width: 100%;
       accent-color: var(--accent);
@@ -659,8 +662,8 @@
             <span><strong>Conservative multipliers</strong> — treat preliminary multipliers (e.g. Neon 48×) as plan baseline (34.6×)</span>
           </label>
           <label class="checkbox-row">
-            <input type="checkbox" id="input-sol-max" checked />
-            <span>Allow <strong>intra-model mid-escalation</strong> (e.g. Sol high → Sol max, Neon med → high) before frontier hatches</span>
+            <input type="checkbox" id="input-mid-escalation" checked />
+            <span>Allow <strong>intra-model mid-escalation</strong> (e.g. Neon medium → high) before frontier hatches</span>
           </label>
         </div>
 
@@ -673,6 +676,13 @@
           </label>
           <div id="plan-list"></div>
         </div>
+
+        <details class="card">
+          <summary>Intelligence targets by role</summary>
+          <p class="help-note">Minimum AA scores for routing. Changes are saved in this browser. If a target is out of reach, the table flags the closest available score.</p>
+          <div id="role-targets"></div>
+          <button class="btn-sm" id="reset-targets">Reset targets</button>
+        </details>
 
         <details class="card">
           <summary>Model preferences for close calls</summary>
@@ -803,16 +813,31 @@
         reviewing: ["gemini-4-neon", "gpt-6-2-astra", "gpt-6-2-sol", "claude-opus-5-5", "claude-fable-5-2"],
       };
 
+      const ROLE_TARGETS = {
+        architecture: ["Architecture planning", 59.5],
+        phase: ["Phase planning", 54.5],
+        writer: ["Implementation and fixes", 55],
+        hardWriter: ["Complex implementation", 59],
+        review: ["Standard counter-review", 54.5],
+        complexReview: ["Complex and architecture review", 59.5],
+        verify: ["Test-backed fix verification", 40],
+        verifyHard: ["Reading-only fix verification", 54],
+        orch: ["Orchestrator fallback", 48],
+        runtime: ["Runtime and dogfood review", 54],
+      };
+      const defaultTargets = Object.fromEntries(Object.entries(ROLE_TARGETS).map(([key, [, value]]) => [key, value]));
+
       let DATA = JSON.parse(document.getElementById("archflow-model-data").textContent || "{}");
 
       const state = {
+        targets: { ...defaultTargets },
         suggestPlans: false,
         runs: 5,
         days: 20,
         orchPolicy: "claude-opus-5-5-medium",
         reviewMode: "counter-only",
         conservative: false,
-        allowSolMax: true,
+        allowMidEscalation: true,
         costBand: 1.25,
         scoreBand: 2.0,
         plans: {},
@@ -853,7 +878,7 @@
         const models = [];
         const selected = DATA.plans.filter((p) => planCounts[p.id] > 0);
         for (const m of DATA.models || []) {
-          if (!(m.api_cost_usd > 0) || m.aa_score == null) continue;
+          if (m.effort === "max" || !(m.api_cost_usd > 0) || m.aa_score == null) continue;
           const familyPlans = selected.filter((p) => p.family === m.family);
           const budget = familyPlans.reduce((sum, p) => sum + p.price_usd * planCounts[p.id], 0);
           const modelId = getMypriorsIdForGroup(m.group);
@@ -893,55 +918,41 @@
       function pickWithTieBreaker(models, opts) {
         const {
           minAA = 0,
-          minCode = 0,
           family = null,
           excludeFamily = null,
           rankCategory = null,
-          optimize = "cheapest", // "cheapest" | "frontier-aa" | "frontier-code"
-          maxEffCost = 0.25,
+          optimize = "cheapest",
           preferredFamily,
-          excludeIds = new Set(),
+          preferPlanningEffort = false,
         } = opts;
 
-        let candidates = models.filter((m) => {
-          if (excludeIds.has(m.id)) return false;
-          if (family && m.family !== family) return false;
-          if (excludeFamily && m.family === excludeFamily) return false;
-          if (m.aa_score < minAA) return false;
-          if (m.code_score < minCode) return false;
-          if (optimize !== "cheapest" && m.eff_cost > maxEffCost) return false;
-          return true;
-        });
-
-        // Graceful fallback if strict floor/cap yields no owned model
-        if (candidates.length === 0) {
-          candidates = models.filter((m) => {
-            if (excludeIds.has(m.id)) return false;
-            if (family && m.family !== family) return false;
-            if (excludeFamily && m.family === excludeFamily) return false;
-            return true;
-          });
+        const available = models.filter((m) =>
+          (!family || m.family === family) && m.family !== excludeFamily);
+        if (!available.length) return null;
+        const highest = Math.max(...available.map((m) => m.aa_score));
+        const achievable = Math.min(highest, minAA);
+        let candidates = available.filter((m) => m.aa_score >= achievable);
+        if (preferPlanningEffort) {
+          const usual = candidates.filter((m) => m.effort === "medium" || m.effort === "high");
+          if (usual.length) candidates = usual;
         }
-        if (candidates.length === 0) return null;
 
         // A capacity preference may only choose among models eligible for this role.
         const familyCandidates = candidates.filter((m) => m.family === preferredFamily);
         if (familyCandidates.length) candidates = familyCandidates;
 
-        let dataWinner;
-        if (optimize === "cheapest") {
-          candidates.sort((a, b) => a.eff_cost - b.eff_cost || b.aa_score - a.aa_score);
-          dataWinner = candidates[0];
-        } else if (optimize === "frontier-aa") {
-          const topAA = Math.max(...candidates.map((c) => c.aa_score));
-          const near = candidates.filter((c) => c.aa_score >= topAA - 0.8);
-          near.sort((a, b) => a.eff_cost - b.eff_cost);
-          dataWinner = near[0];
-        } else {
-          const topCode = Math.max(...candidates.map((c) => c.code_score));
-          const near = candidates.filter((c) => c.code_score >= topCode - 1.0);
-          near.sort((a, b) => a.eff_cost - b.eff_cost);
-          dataWinner = near[0];
+        candidates.sort((a, b) => a.eff_cost - b.eff_cost || b.aa_score - a.aa_score);
+        let dataWinner = candidates[0];
+        if (optimize === "fast") {
+          // Pay at most the configured close-call premium for a faster benchmark time.
+          const affordable = candidates.filter((m) => m.eff_cost <= dataWinner.eff_cost * state.costBand);
+          affordable.sort((a, b) => (a.time_per_task_min ?? Infinity) - (b.time_per_task_min ?? Infinity));
+          dataWinner = affordable[0];
+        } else if (optimize === "frontier-code") {
+          const underCap = candidates.filter((m) => m.eff_cost <= 0.25);
+          if (underCap.length) candidates = underCap;
+          const topCode = Math.max(...candidates.map((m) => m.code_score));
+          dataWinner = candidates.find((m) => m.code_score >= topCode - 1);
         }
 
         const rankList = rankCategory ? state.ranks[rankCategory] || [] : [];
@@ -963,7 +974,7 @@
 
         // Pick best-ranked model inside the band (tie-breaking by lowest eff_cost)
         band.sort((a, b) => rankOf(a) - rankOf(b) || a.eff_cost - b.eff_cost);
-        const chosen = band[0] || dataWinner;
+        const chosen = rankList.length ? band[0] || dataWinner : dataWinner;
 
         let tieNote = "";
         let tieApplied = false;
@@ -990,10 +1001,11 @@
           }
         }
 
-        return { model: chosen, dataWinner, tieApplied, tieNote };
+        return { model: chosen, dataWinner, tieApplied, tieNote, target: minAA };
       }
 
       function computeRoles(models, preferred = {}) {
+        const t = state.targets;
         const familiesAvailable = [...new Set(models.map((m) => m.family))];
         const singleFamily = familiesAvailable.length <= 1;
 
@@ -1006,7 +1018,7 @@
           }
         }
         if (!orchPick) {
-          orchPick = pickWithTieBreaker(models, { minAA: 48, optimize: "cheapest", rankCategory: null });
+          orchPick = pickWithTieBreaker(models, { minAA: t.orch });
         }
         const orchEsc =
           orchPick?.model?.id === "claude-opus-5-5-medium"
@@ -1016,14 +1028,14 @@
         // 3. First Plan & Architecture
         const planFirst = pickWithTieBreaker(models, {
           preferredFamily: preferred.planFirst,
-          minAA: 58,
-          optimize: "frontier-aa",
+          minAA: t.architecture,
+          preferPlanningEffort: true,
           rankCategory: "planning",
-          maxEffCost: 0.25,
         });
-        // Milestone detailing: one effort rung down in same family (>=58 AA if possible, else >=54)
+        // Detail phases within the original planner family.
         const planDetail = pickWithTieBreaker(models, {
-          minAA: 58,
+          minAA: t.phase,
+          preferPlanningEffort: true,
           family: planFirst?.model?.family,
           optimize: "cheapest",
           rankCategory: "planning",
@@ -1032,24 +1044,23 @@
         // 4. Plan Counter-Review & Fidelity/Arch Gate Lenses (cross-family from planner!)
         const planCR = pickWithTieBreaker(models, {
           preferredFamily: preferred.planCR,
-          minAA: 58,
+          minAA: t.complexReview,
           excludeFamily: singleFamily ? null : planFirst?.model?.family,
           optimize: "frontier-code",
           rankCategory: "reviewing",
-          maxEffCost: 0.25,
         });
 
-        // 5. Default Implementer & Fixer (>=54.5 AA workhorse)
+        // 5. Default Implementer & Fixer
         const implDefault = pickWithTieBreaker(models, {
           preferredFamily: preferred.implDefault,
-          minAA: 54.5,
+          minAA: t.writer,
           optimize: "cheapest",
           rankCategory: "writing",
         });
 
         // Mid-escalation (intra-model step in same group if higher effort exists with higher AA and <= 2.5x cost)
         let implMid = null;
-        if (state.allowSolMax && implDefault?.model) {
+        if (state.allowMidEscalation && implDefault?.model) {
           const base = implDefault.model;
           const higherEfforts = models
             .filter(
@@ -1064,58 +1075,47 @@
           if (higherEfforts.length > 0) implMid = higherEfforts[0];
         }
 
-        // Hard-to-write frontier hatch (same family preferred for clean routing, or overall best coding frontier)
-        const implHatch =
-          pickWithTieBreaker(models, {
-            minAA: 59,
-            family: implDefault?.model?.family,
-            optimize: "frontier-code",
-            rankCategory: "writing",
-            maxEffCost: 0.25,
-          }) ||
-          pickWithTieBreaker(models, {
-            minAA: 59,
-            optimize: "frontier-code",
-            rankCategory: "writing",
-            maxEffCost: 0.25,
-          });
+        const implHatch = pickWithTieBreaker(models, {
+          minAA: t.hardWriter,
+          family: implDefault?.model?.family,
+          optimize: "frontier-code",
+          rankCategory: "writing",
+        });
 
-        // 6. Counter-Reviewer (MUST be cross-family from implDefault when >=2 families exist, and >= writer intel)
+        // 6. Counter-Reviewer (cross-family when available)
         const revExclude = singleFamily ? null : implDefault?.model?.family;
-        const writerAA = implDefault?.model?.aa_score ?? 54;
         const revFull = pickWithTieBreaker(models, {
           preferredFamily: preferred.revFull,
-          minAA: Math.max(58, writerAA),
+          minAA: t.review,
           excludeFamily: revExclude,
           optimize: "cheapest",
           rankCategory: "reviewing",
         });
         const revLight = pickWithTieBreaker(models, {
           preferredFamily: preferred.revLight,
-          minAA: Math.max(52, writerAA - 1),
+          minAA: t.review,
           excludeFamily: revExclude,
           optimize: "cheapest",
           rankCategory: "reviewing",
         });
         const revHatch = pickWithTieBreaker(models, {
           preferredFamily: preferred.revHatch,
-          minAA: 60,
+          minAA: t.complexReview,
           excludeFamily: revExclude,
           optimize: "frontier-code",
           rankCategory: "reviewing",
-          maxEffCost: 0.25,
         });
 
         // 7. Verifiers
-        // Test/reference-backed: cheapest >= 48 AA (failing->passing test is oracle)
+        // A failing-then-passing test supplies the evidence for routine verification.
         const verifyCheap = pickWithTieBreaker(models, {
           preferredFamily: preferred.verifyCheap,
-          minAA: 48,
-          optimize: "cheapest",
+          minAA: t.verify,
+          optimize: "fast",
         });
         // Reading-only / rework / derived logic: matches REVIEWER family (opposite fixer!)
         const verifyHard = pickWithTieBreaker(models, {
-          minAA: 54,
+          minAA: t.verifyHard,
           family: revFull?.model?.family,
           optimize: "cheapest",
         });
@@ -1124,7 +1124,7 @@
         // 8. Dogfood / Runtime gate lenses
         const gatesRuntime = pickWithTieBreaker(models, {
           preferredFamily: preferred.gatesRuntime,
-          minAA: 54,
+          minAA: t.runtime,
           optimize: "cheapest",
         });
 
@@ -1328,7 +1328,9 @@
           const price = providers.reduce((sum, p) => sum + p.totalPrice, 0);
           // For shopping, first meet the existing headroom target, then minimize the bill.
           // With a fixed inventory, minimize the busiest provider's fraction of capacity.
-          const score = state.suggestPlans ? [Math.max(0, peak - 0.85), price, peak] : [peak];
+          const shortfall = Object.values(roles).reduce((sum, pick) =>
+            sum + (pick?.target != null ? Math.max(0, pick.target - pick.model.aa_score) : 0), 0);
+          const score = state.suggestPlans ? [shortfall, Math.max(0, peak - 0.85), price, peak] : [shortfall, peak];
           return { roles, workload, solved, bundle, score };
         }
 
@@ -1615,6 +1617,10 @@
           `;
         }).join("");
 
+        function belowTarget(pick) {
+          return pick?.model?.aa_score < pick?.target ? `Below AA ${pick.target} target` : "";
+        }
+
         // 4. Role Assignment Table
         const roleRows = [
           {
@@ -1644,6 +1650,7 @@
           {
             role: "Implement & Fix (Default)",
             pick: roles.implDefault,
+            escalation: roles.implHatch,
             esc: [roles.implMid?.name, roles.implHatch?.model?.name]
               .filter((x, i, a) => x && x !== roles.implDefault?.model?.name && a.indexOf(x) === i)
               .map((x) => `→ ${x}`)
@@ -1653,6 +1660,7 @@
           {
             role: "Counter-Reviewer (Full)",
             pick: roles.revFull,
+            escalation: roles.revHatch,
             esc: roles.revHatch && roles.revHatch.model.id !== roles.revFull?.model?.id ? `→ ${roles.revHatch.model.name} (silent-failure / hatch)` : "—",
             note: roles.singleFamily
               ? "Same family (add 2nd provider for cross-family)."
@@ -1684,6 +1692,11 @@
           },
         ];
 
+        for (const row of roleRows) {
+          const warning = belowTarget(row.escalation);
+          if (warning) row.esc += ` (${warning})`;
+        }
+
         let tieCount = 0;
         const tbody = document.getElementById("roles-tbody");
         tbody.innerHTML = roleRows
@@ -1691,7 +1704,9 @@
             const m = row.pick?.model;
             if (!m) return "";
             if (row.pick.tieApplied) tieCount++;
-            const badge = row.pick.capacityFit
+            const badge = belowTarget(row.pick)
+              ? `<span class="badge">${belowTarget(row.pick)}</span>`
+              : row.pick.capacityFit
               ? `<span class="badge data">Capacity fit</span>`
               : row.pick.tieApplied
               ? `<span class="badge tie">Tie-Breaker</span>`
@@ -1728,7 +1743,7 @@
             .filter((r) => r.pick?.model)
             .map((r) => {
               const m = r.pick.model;
-              return `| **${r.role}** | **${m.name}** | ${r.esc} | ${m.aa_score.toFixed(1)} / ${m.code_score.toFixed(1)}% | ${fmtUsd(m.eff_cost, 4)} | ${r.pick.capacityFit ? "Capacity fit" : r.pick.tieApplied ? "Tie-breaker" : "Data"} |`;
+              return `| **${r.role}** | **${m.name}** | ${r.esc} | ${m.aa_score.toFixed(1)} / ${m.code_score.toFixed(1)}% | ${fmtUsd(m.eff_cost, 4)} | ${belowTarget(r.pick) || (r.pick.capacityFit ? "Capacity fit" : r.pick.tieApplied ? "Tie-breaker" : "Data")} |`;
             }),
         ];
         document.getElementById("btn-copy-md").disabled = false;
@@ -1793,6 +1808,53 @@
           .join("");
       }
 
+      const targetStorage = "archflow.calculator.aa-targets";
+      try {
+        const saved = JSON.parse(localStorage.getItem(targetStorage) || "{}");
+        for (const key of Object.keys(defaultTargets)) {
+          const value = saved?.[key];
+          if (Number.isFinite(value) && value >= 0 && value <= 100) state.targets[key] = value;
+        }
+      } catch { /* Storage may be unavailable when opened as a local file. */ }
+
+      function updateTargets() {
+        try { localStorage.setItem(targetStorage, JSON.stringify(state.targets)); } catch {}
+        recalculate();
+      }
+
+      function renderTargets() {
+        const box = document.getElementById("role-targets");
+        box.replaceChildren();
+        for (const [key, [name]] of Object.entries(ROLE_TARGETS)) {
+          const label = document.createElement("label");
+          label.className = "control-label";
+          label.textContent = name;
+          const input = document.createElement("input");
+          input.type = "number";
+          input.min = "0";
+          input.max = "100";
+          input.step = "any";
+          input.id = "target-" + key;
+          input.value = state.targets[key];
+          input.addEventListener("change", () => {
+            if (Number.isFinite(input.valueAsNumber) && input.validity.valid) {
+              state.targets[key] = input.valueAsNumber;
+              updateTargets();
+            } else {
+              input.value = state.targets[key];
+            }
+          });
+          label.appendChild(input);
+          box.appendChild(label);
+        }
+      }
+      document.getElementById("reset-targets").addEventListener("click", () => {
+        state.targets = { ...defaultTargets };
+        renderTargets();
+        updateTargets();
+      });
+      renderTargets();
+
       // Wire events
       document.getElementById("suggest-plans").addEventListener("change", (e) => {
         state.suggestPlans = e.target.checked;
@@ -1826,8 +1888,8 @@
         recalculate();
       });
 
-      document.getElementById("input-sol-max").addEventListener("change", (e) => {
-        state.allowSolMax = e.target.checked;
+      document.getElementById("input-mid-escalation").addEventListener("change", (e) => {
+        state.allowMidEscalation = e.target.checked;
         recalculate();
       });
 

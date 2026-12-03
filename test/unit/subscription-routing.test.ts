@@ -63,3 +63,33 @@ describe("subscription capacity routing", () => {
     expect(result.peak).toBeLessThanOrEqual(0.85);
   });
 });
+
+it("applies edited role targets before capacity and selects the closest score when a target is unreachable", () => {
+  const data = JSON.parse(fixture);
+  const variants = [
+    ["phase", 54.91, "medium", 0.4, 8],
+    ["architecture", 59.82, "high", 0.8, 15],
+    ["above", 61.55, "xhigh", 1.3, 24],
+    ["unused", 70, "max", 0.01, 1],
+    ["cheap", 41, "high", 0.11, 7],
+    ["fast", 42, "high", 0.12, 2],
+  ];
+  data.models = variants.map(([id, aa_score, effort, api_cost_usd, time_per_task_min]) => ({
+    ...models[0], id, aa_score, effort, api_cost_usd, time_per_task_min,
+  }));
+  const result = runInNewContext(`${routing}
+    state.plans = { google: 1 };
+    const active = getActiveModels();
+    const base = fitSubscriptions(active).roles;
+    state.targets.architecture = 99;
+    state.targets.writer = 54;
+    const edited = fitSubscriptions(active).roles;
+    [base.planFirst.model.id, base.planDetail.model.id, base.verifyCheap.model.id,
+     base.implDefault.model.id, base.revFull.model.id, edited.implDefault.model.id,
+     edited.planFirst.model.id, edited.planFirst.target];
+  `, {
+    structuredClone,
+    document: { getElementById: () => ({ textContent: JSON.stringify(data) }) },
+  });
+  expect(result).toEqual(["architecture", "phase", "fast", "architecture", "phase", "phase", "above", 99]);
+});
