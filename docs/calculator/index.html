@@ -94,45 +94,6 @@
 
     .pill strong { color: var(--text); }
 
-    .mode-bar {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-
-    .mode-btn {
-      text-align: left;
-      padding: 14px 18px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-    }
-
-    .mode-btn:hover { border-color: var(--accent); }
-    .mode-btn.active {
-      border-color: var(--accent);
-      background: linear-gradient(180deg, rgba(88, 166, 255, 0.14), rgba(88, 166, 255, 0.04));
-      box-shadow: 0 0 0 1px var(--accent) inset;
-    }
-
-    .mode-btn .mode-title {
-      font-size: 15px;
-      font-weight: 600;
-      margin-bottom: 3px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .mode-btn .mode-desc {
-      font-size: 12px;
-      color: var(--muted);
-    }
-
     .layout {
       display: grid;
       grid-template-columns: 370px minmax(0, 1fr);
@@ -142,7 +103,6 @@
 
     @media (max-width: 980px) {
       .layout { grid-template-columns: 1fr; }
-      .mode-bar { grid-template-columns: 1fr; }
     }
 
     .card {
@@ -220,13 +180,6 @@
     }
 
     .checkbox-row input { margin-top: 2px; accent-color: var(--accent); }
-
-    .preset-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
 
     .btn-sm {
       background: var(--surface-2);
@@ -652,7 +605,7 @@
       <div>
         <h1>ArchFlow Model Routing &amp; Subscription Calculator</h1>
         <p class="subtitle">
-          Live Artificial Analysis intelligence, coding (TB 4.1 &amp; FC 2.0), and cost-per-task normalized by
+          Artificial Analysis intelligence, coding (TB 4.1 &amp; FC 2.0), and cost-per-task normalized by
           <a href="https://mypriors.com/subsidies" target="_blank" rel="noopener">mypriors.com/subsidies</a> multipliers.
         </p>
       </div>
@@ -666,17 +619,6 @@
         </label>
       </div>
     </header>
-
-    <div class="mode-bar">
-      <button class="mode-btn active" id="mode-buy" data-mode="buy">
-        <div class="mode-title">1. Tell Me What to Buy</div>
-        <div class="mode-desc">Enter your run volume (and any plans you're already locked into); get the cheapest optimal subscription stack and ArchFlow role map.</div>
-      </button>
-      <button class="mode-btn" id="mode-have" data-mode="have">
-        <div class="mode-title">2. Use What I Have</div>
-        <div class="mode-desc">Pick the exact subscriptions you currently own; assigns every ArchFlow role using your real plan multipliers and rebalances around quota caps.</div>
-      </button>
-    </div>
 
     <div class="layout">
       <!-- LEFT SIDEBAR: Controls -->
@@ -722,41 +664,20 @@
           </label>
         </div>
 
-        <!-- Mode 1 Panel: Locked-in plans -->
-        <div class="card" id="panel-buy">
-          <h2>Already Committed Plans (Optional)</h2>
-          <p class="help-note" style="margin-top:0;margin-bottom:10px;">
-            Lock in any plan you're buying anyway (e.g. ChatGPT Pro 500 for org image credits); Mode 1 fills only the remaining capacity you need.
-          </p>
-          <div class="preset-row">
-            <button class="btn-sm" data-buy-preset="none">None (Pure Optimal)</button>
-            <button class="btn-sm" data-buy-preset="gpt500">Locked: GPT Pro $500</button>
-            <button class="btn-sm" data-buy-preset="gpt500-claude200">Locked: GPT $500 + 1× Claude Ultra</button>
-          </div>
-          <div id="buy-locked-list"></div>
-        </div>
-
-        <!-- Mode 2 Panel: Owned inventory -->
-        <div class="card" id="panel-have" style="display:none;">
-          <h2>Your Current Subscriptions</h2>
-          <div class="preset-row">
-            <button class="btn-sm" data-have-preset="current-3claude">3× Claude Ultra</button>
-            <button class="btn-sm" data-have-preset="planned-full">1× Claude Ultra + GPT $500 + Google 20x</button>
-            <button class="btn-sm" data-have-preset="planned-lean">1× Claude Max 5x + GPT $500 + Google 20x</button>
-            <button class="btn-sm" data-have-preset="claude-gpt">1× Claude Ultra + GPT $500 (No Google)</button>
-          </div>
-          <div id="have-plan-list"></div>
-        </div>
-
-        <!-- Personal Stack Ranking (Tie-Breaker Only) -->
         <div class="card">
-          <h2>
-            <span>Personal Stack Ranking</span>
-            <button class="btn-sm" id="btn-reset-ranks">Reset</button>
-          </h2>
-          <p class="help-note" style="margin-top:0;margin-bottom:10px;">
-            <strong>Tie-breaker only — never overwrites data.</strong> Only applies when two candidates are within the similarity band below.
-          </p>
+          <h2>Your subscriptions</h2>
+          <p class="help-note">Select the plans you already have or intend to keep.</p>
+          <label class="checkbox-row">
+            <input type="checkbox" id="suggest-plans" />
+            <span>Suggest additional plans to cover my workload</span>
+          </label>
+          <div id="plan-list"></div>
+        </div>
+
+        <details class="card">
+          <summary>Model preferences for close calls</summary>
+          <p class="help-note">Your ranking breaks ties when models fall within both limits.</p>
+          <button class="btn-sm" id="btn-reset-ranks">Reset preferences</button>
           <div class="control-row">
             <div class="control-label">
               <span>Max cost gap for a tie</span>
@@ -772,7 +693,7 @@
             <input type="range" id="input-score-band" min="0.5" max="4.0" step="0.5" value="2.0" />
           </div>
           <div id="rank-groups"></div>
-        </div>
+        </details>
       </aside>
 
       <!-- MAIN RESULTS -->
@@ -780,7 +701,6 @@
         <div class="kpi-grid" id="kpi-grid"></div>
         <div id="alerts-box"></div>
 
-        <!-- Mode 1 Shopping List / Mode 2 Upgrade Hint -->
         <div class="card" id="portfolio-card">
           <h2 id="portfolio-title">Recommended Subscription Portfolio</h2>
           <div class="shopping-list" id="shopping-list"></div>
@@ -813,7 +733,7 @@
         <!-- Collapsible Full Catalog Explorer -->
         <div class="card">
           <details>
-            <summary>Explore All <span id="catalog-count">53</span> Live Model Variants (Sorted by Effective Subscription Cost)</summary>
+            <summary>Compare model variants (<span id="catalog-count">0</span>)</summary>
             <div class="filter-bar">
               <select id="filter-family">
                 <option value="all">All Families</option>
@@ -861,8 +781,7 @@
 {"snapshot_date":"2026-12-03","source_notes":"Live-synced on 2026-12-03 from Artificial Analysis (/models/<slug>) and https://mypriors.com/subsidies. Reference plans: Anthropic=Claude Ultra, OpenAI=ChatGPT Pro 500, Google=Google AI Ultra 20x. Conservative column replaces preliminary multipliers with the same plan's lowest confirmed non-preliminary multiple.","assumptions":{"active_days_per_month":20,"heavy_days_per_month":25,"fix_and_hatch_scale_from_sonnet41_to_intel55":0.65,"full_review_share":0.6,"task_weights":{"impl":1,"fix":0.4,"review":0.55,"verify":0.25}},"tracked_releases":[{"family":"anthropic","aa_slug":"claude-fable-5-2","mypriors_id":"claude-fable-5.2","display_name":"Claude Fable 5.2"},{"family":"anthropic","aa_slug":"claude-opus-5-5","mypriors_id":"claude-opus-5.5","display_name":"Claude Opus 5.5"},{"family":"anthropic","aa_slug":"claude-sonnet-5-5","mypriors_id":"claude-sonnet-5.5","display_name":"Claude Sonnet 5.5"},{"family":"anthropic","aa_slug":"claude-haiku-5-5","mypriors_id":"claude-haiku-5.5","display_name":"Claude Haiku 5.5"},{"family":"openai","aa_slug":"gpt-6-2-astra","mypriors_id":"gpt-6.2-astra","display_name":"GPT-6.2 Astra"},{"family":"openai","aa_slug":"gpt-6-2-sol","mypriors_id":"gpt-6.2-sol","display_name":"GPT-6.2 Sol"},{"family":"openai","aa_slug":"gpt-6-1-terra","mypriors_id":"gpt-6.1-terra","display_name":"GPT-6.1 Terra"},{"family":"openai","aa_slug":"gpt-6-luna","mypriors_id":"gpt-6-luna","display_name":"GPT-6 Luna"},{"family":"google","aa_slug":"gemini-4-neon","mypriors_id":"gemini-4-neon","display_name":"Gemini 4 Neon"},{"family":"google","aa_slug":"gemini-4-carbon","mypriors_id":"gemini-4-carbon","display_name":"Gemini 4 Carbon"},{"family":"google","aa_slug":"gemini-4-hydrogen","mypriors_id":"gemini-4-hydrogen","display_name":"Gemini 4 Hydrogen"},{"family":"google","aa_slug":"gemini-4-argon","mypriors_id":"gemini-4","display_name":"Gemini 4 Argon"}],"workload_baseline_5_runs_daily_aa_units":{"orchestrator":91.7,"impl_default":155.5,"impl_hatch":46.6,"fix_default":90.2,"fix_hatch":23.1,"review_std":86.9,"review_hatch":4.4,"fix_verify_std":25.4,"fix_verify_hard":18,"planning_first":6.6,"planning_later":7.5,"gates_arch":12.4,"gates_runtime":6.2},"plans":[{"id":"anthropic-claude-ultra","family":"anthropic","name":"Claude Ultra","price_usd":200,"default_mult":60.15,"models":{"claude-opus-5.5":{"name":"Opus 5.5","multiple":66.07,"preliminary":null,"assumed":false},"claude-sonnet-5.5":{"name":"Sonnet 5.5","multiple":66.07,"preliminary":null,"assumed":false},"claude-opus-5":{"name":"Opus 5","multiple":60.15,"preliminary":null,"assumed":false},"claude-sonnet-5":{"name":"Sonnet 5","multiple":60.15,"preliminary":null,"assumed":false},"claude-opus-4.8":{"name":"Opus 4.8","multiple":60.15,"preliminary":null,"assumed":false},"claude-haiku-5.5":{"name":"Haiku 5.5","multiple":47.19,"preliminary":null,"assumed":false},"claude-fable-5.2":{"name":"Fable 5.2","multiple":27.23,"preliminary":null,"assumed":false},"claude-fable-5":{"name":"Fable 5","multiple":8.88,"preliminary":null,"assumed":false},"claude-fable-5.1":{"name":"Fable 5.1","multiple":6.42,"preliminary":null,"assumed":false}},"notes":"Opus 5.5 66.1×, Sonnet 5.5 66.1×, Opus 5 60.2×, Sonnet 5 60.2×, Opus 4.8 60.2×"},{"id":"anthropic-claude-max-5x","family":"anthropic","name":"Claude Max 5x","price_usd":100,"default_mult":60.15,"models":{"claude-opus-5.5":{"name":"Opus 5.5","multiple":76.82,"preliminary":null,"assumed":false},"claude-sonnet-5.5":{"name":"Sonnet 5.5","multiple":76.82,"preliminary":null,"assumed":false},"claude-opus-5":{"name":"Opus 5","multiple":60.15,"preliminary":null,"assumed":false},"claude-sonnet-5":{"name":"Sonnet 5","multiple":60.15,"preliminary":null,"assumed":false},"claude-haiku-5.5":{"name":"Haiku 5.5","multiple":54.87,"preliminary":null,"assumed":false},"claude-fable-5":{"name":"Fable 5","multiple":13.58,"preliminary":null,"assumed":false},"claude-fable-5.1":{"name":"Fable 5.1","multiple":6.41,"preliminary":null,"assumed":false}},"notes":"Opus 5.5 76.8×, Sonnet 5.5 76.8×, Opus 5 60.2×, Sonnet 5 60.2×, Haiku 5.5 54.9×"},{"id":"anthropic-claude-pro","family":"anthropic","name":"Claude Pro","price_usd":20,"default_mult":99.19,"models":{"claude-opus-5":{"name":"Opus 5","multiple":99.19,"preliminary":null,"assumed":false},"claude-sonnet-5":{"name":"Sonnet 5","multiple":99.19,"preliminary":null,"assumed":false},"claude-opus-4.8":{"name":"Opus 4.8","multiple":99.19,"preliminary":null,"assumed":false},"claude-sonnet-5.5":{"name":"Sonnet 5.5","multiple":63.98,"preliminary":null,"assumed":false},"claude-opus-5.5":{"name":"Opus 5.5","multiple":63.81,"preliminary":null,"assumed":false},"claude-haiku-5.5":{"name":"Haiku 5.5","multiple":45.7,"preliminary":null,"assumed":false}},"notes":"Opus 5 99.2×, Sonnet 5 99.2×, Opus 4.8 99.2×, Sonnet 5.5 64.0×, Opus 5.5 63.8×"},{"id":"openai-chatgpt-pro-500","family":"openai","name":"ChatGPT Pro 500","price_usd":500,"default_mult":23.37,"models":{"gpt-5.6-sol":{"name":"GPT-5.6 Sol","multiple":36.22,"preliminary":null,"assumed":false},"gpt-5.6-terra":{"name":"GPT-5.6 Terra","multiple":36.22,"preliminary":null,"assumed":false},"gpt-5.5":{"name":"GPT-5.5","multiple":36.22,"preliminary":null,"assumed":false},"gpt-6-sol":{"name":"GPT-6 Sol","multiple":32.34,"preliminary":null,"assumed":false},"gpt-6.1-sol":{"name":"GPT-6.1 Sol","multiple":29.87,"preliminary":null,"assumed":false},"gpt-6-astra":{"name":"GPT-6 Astra","multiple":23.37,"preliminary":null,"assumed":false},"gpt-5.6-luna":{"name":"GPT-5.6 Luna","multiple":21.46,"preliminary":null,"assumed":false},"gpt-6.1-terra":{"name":"GPT-6.1 Terra","multiple":21.22,"preliminary":null,"assumed":true},"gpt-6.2-sol":{"name":"GPT-6.2 Sol","multiple":19.42,"preliminary":null,"assumed":false},"gpt-6.2-astra":{"name":"GPT-6.2 Astra","multiple":15.31,"preliminary":null,"assumed":false},"gpt-6-luna":{"name":"GPT-6 Luna","multiple":13.53,"preliminary":null,"assumed":false}},"notes":"GPT-5.6 Sol 36.2×, GPT-5.6 Terra 36.2×, GPT-5.5 36.2×, GPT-6 Sol 32.3×, GPT-6.1 Sol 29.9×"},{"id":"openai-chatgpt-pro-20x","family":"openai","name":"ChatGPT Pro 20x","price_usd":200,"default_mult":28.02,"models":{"gpt-5.6-sol":{"name":"GPT-5.6 Sol","multiple":37.93,"preliminary":null,"assumed":false},"gpt-5.6-terra":{"name":"GPT-5.6 Terra","multiple":37.93,"preliminary":null,"assumed":false},"gpt-5.5":{"name":"GPT-5.5","multiple":37.93,"preliminary":null,"assumed":false},"gpt-6-sol":{"name":"GPT-6 Sol","multiple":32.34,"preliminary":null,"assumed":false},"gpt-6.1-sol":{"name":"GPT-6.1 Sol","multiple":29.87,"preliminary":null,"assumed":false},"gpt-6-astra":{"name":"GPT-6 Astra","multiple":28.02,"preliminary":null,"assumed":false},"gpt-6.1-terra":{"name":"GPT-6.1 Terra","multiple":22.94,"preliminary":null,"assumed":true},"gpt-5.6-luna":{"name":"GPT-5.6 Luna","multiple":21.46,"preliminary":null,"assumed":false},"gpt-6.2-sol":{"name":"GPT-6.2 Sol","multiple":19.42,"preliminary":null,"assumed":false},"gpt-6.2-astra":{"name":"GPT-6.2 Astra","multiple":15.31,"preliminary":null,"assumed":false},"gpt-6-luna":{"name":"GPT-6 Luna","multiple":13.53,"preliminary":null,"assumed":false}},"notes":"GPT-5.6 Sol 37.9×, GPT-5.6 Terra 37.9×, GPT-5.5 37.9×, GPT-6 Sol 32.3×, GPT-6.1 Sol 29.9×"},{"id":"openai-chatgpt-pro-10x","family":"openai","name":"ChatGPT Pro 10x","price_usd":100,"default_mult":23.37,"models":{"gpt-5.6-sol":{"name":"GPT-5.6 Sol","multiple":36.22,"preliminary":null,"assumed":false},"gpt-5.5":{"name":"GPT-5.5","multiple":36.22,"preliminary":null,"assumed":false},"gpt-5.6-terra":{"name":"GPT-5.6 Terra","multiple":36.22,"preliminary":null,"assumed":false},"gpt-6-sol":{"name":"GPT-6 Sol","multiple":32.34,"preliminary":null,"assumed":false},"gpt-6.1-sol":{"name":"GPT-6.1 Sol","multiple":29.87,"preliminary":null,"assumed":false},"gpt-6-astra":{"name":"GPT-6 Astra","multiple":23.37,"preliminary":null,"assumed":false},"gpt-5.6-luna":{"name":"GPT-5.6 Luna","multiple":21.46,"preliminary":null,"assumed":false},"gpt-6.1-terra":{"name":"GPT-6.1 Terra","multiple":21.22,"preliminary":null,"assumed":true},"gpt-6.2-sol":{"name":"GPT-6.2 Sol","multiple":19.42,"preliminary":null,"assumed":false},"gpt-6.2-astra":{"name":"GPT-6.2 Astra","multiple":15.31,"preliminary":null,"assumed":false},"gpt-6-luna":{"name":"GPT-6 Luna","multiple":13.53,"preliminary":null,"assumed":false}},"notes":"GPT-5.6 Sol 36.2×, GPT-5.5 36.2×, GPT-5.6 Terra 36.2×, GPT-6 Sol 32.3×, GPT-6.1 Sol 29.9×"},{"id":"openai-chatgpt-plus","family":"openai","name":"ChatGPT Plus","price_usd":20,"default_mult":11.69,"models":{"gpt-5.6-terra":{"name":"GPT-5.6 Terra","multiple":18.11,"preliminary":null,"assumed":false},"gpt-5.5":{"name":"GPT-5.5","multiple":18.11,"preliminary":null,"assumed":false},"gpt-5.6-sol":{"name":"GPT-5.6 Sol","multiple":18.11,"preliminary":null,"assumed":false},"gpt-6-sol":{"name":"GPT-6 Sol","multiple":16.17,"preliminary":null,"assumed":false},"gpt-6.1-sol":{"name":"GPT-6.1 Sol","multiple":14.93,"preliminary":null,"assumed":false},"gpt-6-astra":{"name":"GPT-6 Astra","multiple":11.69,"preliminary":null,"assumed":false},"gpt-5.6-luna":{"name":"GPT-5.6 Luna","multiple":10.73,"preliminary":null,"assumed":false},"gpt-6.1-terra":{"name":"GPT-6.1 Terra","multiple":10.61,"preliminary":null,"assumed":true},"gpt-6.2-sol":{"name":"GPT-6.2 Sol","multiple":9.71,"preliminary":null,"assumed":false},"gpt-6.2-astra":{"name":"GPT-6.2 Astra","multiple":7.66,"preliminary":null,"assumed":false},"gpt-6-luna":{"name":"GPT-6 Luna","multiple":6.76,"preliminary":null,"assumed":false}},"notes":"GPT-5.6 Terra 18.1×, GPT-5.5 18.1×, GPT-5.6 Sol 18.1×, GPT-6 Sol 16.2×, GPT-6.1 Sol 14.9×"},{"id":"google-google-ai-ultra-20x","family":"google","name":"Google AI Ultra 20x","price_usd":199.99,"default_mult":34.55,"models":{"gemini-4-neon":{"name":"Gemini 4 Neon","multiple":48.04,"preliminary":"Preliminary, 1 user","assumed":false},"gemini-4-carbon":{"name":"Gemini 4 Carbon","multiple":34.55,"preliminary":null,"assumed":true},"gemini-4-hydrogen":{"name":"Gemini 4 Hydrogen","multiple":34.55,"preliminary":null,"assumed":false},"gemini-4":{"name":"Gemini 4 Argon","multiple":34.55,"preliminary":null,"assumed":true},"gemini-3.8-flash":{"name":"Gemini 3.8 Flash","multiple":34.55,"preliminary":null,"assumed":false}},"notes":"Gemini 4 Neon 48.0× (prelim), Gemini 4 Carbon 34.6× (assumed), Gemini 4 Hydrogen 34.6×, Gemini 4 Argon 34.6× (assumed), Gemini 3.8 Flash 34.6×"},{"id":"google-google-ai-ultra-5x","family":"google","name":"Google AI Ultra 5x","price_usd":99.99,"default_mult":17.28,"models":{"gemini-4-neon":{"name":"Gemini 4 Neon","multiple":24.02,"preliminary":"Extrapolated from 20x plan","assumed":false},"gemini-4-carbon":{"name":"Gemini 4 Carbon","multiple":17.28,"preliminary":null,"assumed":true},"gemini-4-hydrogen":{"name":"Gemini 4 Hydrogen","multiple":17.28,"preliminary":null,"assumed":false},"gemini-4":{"name":"Gemini 4 Argon","multiple":17.28,"preliminary":null,"assumed":true},"gemini-3.8-flash":{"name":"Gemini 3.8 Flash","multiple":17.28,"preliminary":null,"assumed":false}},"notes":"Gemini 4 Neon 24.0× (prelim), Gemini 4 Carbon 17.3× (assumed), Gemini 4 Hydrogen 17.3×, Gemini 4 Argon 17.3× (assumed), Gemini 3.8 Flash 17.3×"},{"id":"google-google-ai-pro","family":"google","name":"Google AI Pro","price_usd":19.99,"default_mult":17.28,"models":{"gemini-3.6-flash":{"name":"Gemini 3.6 Flash","multiple":31.75,"preliminary":null,"assumed":false},"gemini-4-neon":{"name":"Gemini 4 Neon","multiple":20.78,"preliminary":"Preliminary, 2 users","assumed":false},"gemini-4-carbon":{"name":"Gemini 4 Carbon","multiple":17.28,"preliminary":null,"assumed":true},"gemini-4-hydrogen":{"name":"Gemini 4 Hydrogen","multiple":17.28,"preliminary":null,"assumed":false},"gemini-4":{"name":"Gemini 4 Argon","multiple":17.28,"preliminary":null,"assumed":true},"gemini-3.8-flash":{"name":"Gemini 3.8 Flash","multiple":17.28,"preliminary":null,"assumed":false}},"notes":"Gemini 3.6 Flash 31.8×, Gemini 4 Neon 20.8× (prelim), Gemini 4 Carbon 17.3× (assumed), Gemini 4 Hydrogen 17.3×, Gemini 4 Argon 17.3× (assumed)"}],"models":[{"id":"claude-fable-5-2-low","aa_slug":"claude-fable-5-2-low","name":"Claude Fable 5.2 (low)","family":"anthropic","group":"claude-fable-5-2","effort":"low","aa_score":53.89,"aa_score_rounded":54,"terminal_bench_41":54.5,"frontier_code_20":38.4,"api_cost_usd":3.0972,"cost_breakdown":{"cache_read":0.6325,"cache_write":0.9695,"reasoning":0.6537,"answer":0.7704},"time_per_task_min":5.48,"price_1m_in":8,"price_1m_out":40,"cache_hit_price":0.2,"sub_mult":27.23,"sub_mult_conservative":27.23,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-fable-5-2-medium","aa_slug":"claude-fable-5-2-medium","name":"Claude Fable 5.2 (medium)","family":"anthropic","group":"claude-fable-5-2","effort":"medium","aa_score":56.32,"aa_score_rounded":56,"terminal_bench_41":54.5,"frontier_code_20":41.3,"api_cost_usd":3.8026,"cost_breakdown":{"cache_read":0.8643,"cache_write":1.1569,"reasoning":0.817,"answer":0.8932},"time_per_task_min":6.59,"price_1m_in":8,"price_1m_out":40,"cache_hit_price":0.2,"sub_mult":27.23,"sub_mult_conservative":27.23,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-fable-5-2-high","aa_slug":"claude-fable-5-2-high","name":"Claude Fable 5.2 (high)","family":"anthropic","group":"claude-fable-5-2","effort":"high","aa_score":61.87,"aa_score_rounded":62,"terminal_bench_41":60.1,"frontier_code_20":49.1,"api_cost_usd":9.0784,"cost_breakdown":{"cache_read":2.597,"cache_write":2.522,"reasoning":2.3148,"answer":1.5735},"time_per_task_min":14.89,"price_1m_in":8,"price_1m_out":40,"cache_hit_price":0.2,"sub_mult":27.23,"sub_mult_conservative":27.23,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-fable-5-2-xhigh","aa_slug":"claude-fable-5-2-xhigh","name":"Claude Fable 5.2 (xhigh)","family":"anthropic","group":"claude-fable-5-2","effort":"xhigh","aa_score":62.22,"aa_score_rounded":62,"terminal_bench_41":61.6,"frontier_code_20":47.6,"api_cost_usd":14.8286,"cost_breakdown":{"cache_read":4.3831,"cache_write":3.9436,"reasoning":4.2227,"answer":2.208},"time_per_task_min":25.1,"price_1m_in":8,"price_1m_out":40,"cache_hit_price":0.2,"sub_mult":27.23,"sub_mult_conservative":27.23,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-fable-5-2-max","aa_slug":"claude-fable-5-2","name":"Claude Fable 5.2 (max)","family":"anthropic","group":"claude-fable-5-2","effort":"max","aa_score":64.77,"aa_score_rounded":65,"terminal_bench_41":61.6,"frontier_code_20":48.8,"api_cost_usd":26.5386,"cost_breakdown":{"cache_read":8.5254,"cache_write":7.0503,"reasoning":7.6666,"answer":3.2252},"time_per_task_min":41.54,"price_1m_in":8,"price_1m_out":40,"cache_hit_price":0.2,"sub_mult":27.23,"sub_mult_conservative":27.23,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-haiku-5-5-low","aa_slug":"claude-haiku-5-5-low","name":"Claude Haiku 5.5 (low)","family":"anthropic","group":"claude-haiku-5-5","effort":"low","aa_score":18.62,"aa_score_rounded":19,"terminal_bench_41":12.6,"frontier_code_20":8,"api_cost_usd":0.0438,"cost_breakdown":{"cache_read":0.02,"cache_write":0.0088,"reasoning":0.0076,"answer":0.0064},"time_per_task_min":2.24,"price_1m_in":0.1,"price_1m_out":0.5,"cache_hit_price":0.01,"sub_mult":47.19,"sub_mult_conservative":47.19,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-haiku-5-5-medium","aa_slug":"claude-haiku-5-5-medium","name":"Claude Haiku 5.5 (medium)","family":"anthropic","group":"claude-haiku-5-5","effort":"medium","aa_score":24.6,"aa_score_rounded":25,"terminal_bench_41":15.2,"frontier_code_20":16.1,"api_cost_usd":0.0918,"cost_breakdown":{"cache_read":0.0473,"cache_write":0.0169,"reasoning":0.016,"answer":0.0106},"time_per_task_min":4.13,"price_1m_in":0.1,"price_1m_out":0.5,"cache_hit_price":0.01,"sub_mult":47.19,"sub_mult_conservative":47.19,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-haiku-5-5-high","aa_slug":"claude-haiku-5-5-high","name":"Claude Haiku 5.5 (high)","family":"anthropic","group":"claude-haiku-5-5","effort":"high","aa_score":29.98,"aa_score_rounded":30,"terminal_bench_41":22.7,"frontier_code_20":23.2,"api_cost_usd":0.1586,"cost_breakdown":{"cache_read":0.0864,"cache_write":0.0273,"reasoning":0.0288,"answer":0.0153},"time_per_task_min":6.76,"price_1m_in":0.1,"price_1m_out":0.5,"cache_hit_price":0.01,"sub_mult":47.19,"sub_mult_conservative":47.19,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-haiku-5-5-xhigh","aa_slug":"claude-haiku-5-5-xhigh","name":"Claude Haiku 5.5 (xhigh)","family":"anthropic","group":"claude-haiku-5-5","effort":"xhigh","aa_score":34.59,"aa_score_rounded":35,"terminal_bench_41":28.8,"frontier_code_20":29.9,"api_cost_usd":0.2484,"cost_breakdown":{"cache_read":0.1385,"cache_write":0.0409,"reasoning":0.0486,"answer":0.0195},"time_per_task_min":9.9,"price_1m_in":0.1,"price_1m_out":0.5,"cache_hit_price":0.01,"sub_mult":47.19,"sub_mult_conservative":47.19,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-haiku-5-5-max","aa_slug":"claude-haiku-5-5","name":"Claude Haiku 5.5 (max)","family":"anthropic","group":"claude-haiku-5-5","effort":"max","aa_score":36.54,"aa_score_rounded":37,"terminal_bench_41":33.3,"frontier_code_20":34.9,"api_cost_usd":0.411,"cost_breakdown":{"cache_read":0.2325,"cache_write":0.0646,"reasoning":0.0864,"answer":0.0266},"time_per_task_min":15.06,"price_1m_in":0.1,"price_1m_out":0.5,"cache_hit_price":0.01,"sub_mult":47.19,"sub_mult_conservative":47.19,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-opus-5-5-low","aa_slug":"claude-opus-5-5-low","name":"Claude Opus 5.5 (low)","family":"anthropic","group":"claude-opus-5-5","effort":"low","aa_score":34.75,"aa_score_rounded":35,"terminal_bench_41":31.3,"frontier_code_20":15.8,"api_cost_usd":0.9755,"cost_breakdown":{"cache_read":0.326,"cache_write":0.2326,"reasoning":0.1373,"answer":0.2439},"time_per_task_min":2.97,"price_1m_in":4,"price_1m_out":20,"cache_hit_price":0.2,"sub_mult":66.07,"sub_mult_conservative":66.07,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-opus-5-5-medium","aa_slug":"claude-opus-5-5-medium","name":"Claude Opus 5.5 (medium)","family":"anthropic","group":"claude-opus-5-5","effort":"medium","aa_score":48.26,"aa_score_rounded":48,"terminal_bench_41":53,"frontier_code_20":33.1,"api_cost_usd":2.4511,"cost_breakdown":{"cache_read":0.9999,"cache_write":0.5391,"reasoning":0.4136,"answer":0.4628},"time_per_task_min":6.86,"price_1m_in":4,"price_1m_out":20,"cache_hit_price":0.2,"sub_mult":66.07,"sub_mult_conservative":66.07,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-opus-5-5-high","aa_slug":"claude-opus-5-5-high","name":"Claude Opus 5.5 (high)","family":"anthropic","group":"claude-opus-5-5","effort":"high","aa_score":51.79,"aa_score_rounded":52,"terminal_bench_41":56.1,"frontier_code_20":35.9,"api_cost_usd":3.4647,"cost_breakdown":{"cache_read":1.5114,"cache_write":0.716,"reasoning":0.6313,"answer":0.5702},"time_per_task_min":9.47,"price_1m_in":4,"price_1m_out":20,"cache_hit_price":0.2,"sub_mult":66.07,"sub_mult_conservative":66.07,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-opus-5-5-xhigh","aa_slug":"claude-opus-5-5-xhigh","name":"Claude Opus 5.5 (xhigh)","family":"anthropic","group":"claude-opus-5-5","effort":"xhigh","aa_score":57.52,"aa_score_rounded":58,"terminal_bench_41":59.6,"frontier_code_20":44.2,"api_cost_usd":6.0472,"cost_breakdown":{"cache_read":2.7927,"cache_write":1.1507,"reasoning":1.2754,"answer":0.7927},"time_per_task_min":15.94,"price_1m_in":4,"price_1m_out":20,"cache_hit_price":0.2,"sub_mult":66.07,"sub_mult_conservative":66.07,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-opus-5-5-max","aa_slug":"claude-opus-5-5","name":"Claude Opus 5.5 (max)","family":"anthropic","group":"claude-opus-5-5","effort":"max","aa_score":59.12,"aa_score_rounded":59,"terminal_bench_41":59.1,"frontier_code_20":46.9,"api_cost_usd":10.0364,"cost_breakdown":{"cache_read":4.7384,"cache_write":1.7959,"reasoning":2.4094,"answer":1.0571},"time_per_task_min":25.24,"price_1m_in":4,"price_1m_out":20,"cache_hit_price":0.2,"sub_mult":66.07,"sub_mult_conservative":66.07,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-sonnet-5-5-low","aa_slug":"claude-sonnet-5-5-low","name":"Claude Sonnet 5.5 (low)","family":"anthropic","group":"claude-sonnet-5-5","effort":"low","aa_score":25.6,"aa_score_rounded":26,"terminal_bench_41":20.2,"frontier_code_20":7.1,"api_cost_usd":0.5113,"cost_breakdown":{"cache_read":0.1478,"cache_write":0.1371,"reasoning":0.0856,"answer":0.123},"time_per_task_min":2.56,"price_1m_in":2,"price_1m_out":10,"cache_hit_price":0.1,"sub_mult":66.07,"sub_mult_conservative":66.07,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-sonnet-5-5-medium","aa_slug":"claude-sonnet-5-5-medium","name":"Claude Sonnet 5.5 (medium)","family":"anthropic","group":"claude-sonnet-5-5","effort":"medium","aa_score":30.87,"aa_score_rounded":31,"terminal_bench_41":30.3,"frontier_code_20":11,"api_cost_usd":0.7807,"cost_breakdown":{"cache_read":0.2502,"cache_write":0.2051,"reasoning":0.1437,"answer":0.1638},"time_per_task_min":3.74,"price_1m_in":2,"price_1m_out":10,"cache_hit_price":0.1,"sub_mult":66.07,"sub_mult_conservative":66.07,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-sonnet-5-5-high","aa_slug":"claude-sonnet-5-5-high","name":"Claude Sonnet 5.5 (high)","family":"anthropic","group":"claude-sonnet-5-5","effort":"high","aa_score":41.48,"aa_score_rounded":41,"terminal_bench_41":43.9,"frontier_code_20":25.5,"api_cost_usd":1.6361,"cost_breakdown":{"cache_read":0.6227,"cache_write":0.4114,"reasoning":0.3174,"answer":0.2668},"time_per_task_min":7.1,"price_1m_in":2,"price_1m_out":10,"cache_hit_price":0.1,"sub_mult":66.07,"sub_mult_conservative":66.07,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-sonnet-5-5-xhigh","aa_slug":"claude-sonnet-5-5-xhigh","name":"Claude Sonnet 5.5 (xhigh)","family":"anthropic","group":"claude-sonnet-5-5","effort":"xhigh","aa_score":49.87,"aa_score_rounded":50,"terminal_bench_41":56.6,"frontier_code_20":35.6,"api_cost_usd":4.092,"cost_breakdown":{"cache_read":1.8957,"cache_write":0.9564,"reasoning":0.79,"answer":0.4321},"time_per_task_min":14.4,"price_1m_in":2,"price_1m_out":10,"cache_hit_price":0.1,"sub_mult":66.07,"sub_mult_conservative":66.07,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"claude-sonnet-5-5-max","aa_slug":"claude-sonnet-5-5","name":"Claude Sonnet 5.5 (max)","family":"anthropic","group":"claude-sonnet-5-5","effort":"max","aa_score":54.73,"aa_score_rounded":55,"terminal_bench_41":65.2,"frontier_code_20":41.9,"api_cost_usd":10.0206,"cost_breakdown":{"cache_read":4.879,"cache_write":2.2699,"reasoning":2.0636,"answer":0.7903},"time_per_task_min":31.38,"price_1m_in":2,"price_1m_out":10,"cache_hit_price":0.1,"sub_mult":66.07,"sub_mult_conservative":66.07,"sub_plan":"Claude Ultra","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gemini-4-argon-medium","aa_slug":"gemini-4-argon-medium","name":"Gemini 4 Argon (medium)","family":"google","group":"gemini-4-argon","effort":"medium","aa_score":47.71,"aa_score_rounded":48,"terminal_bench_41":56.1,"frontier_code_20":25,"api_cost_usd":8.6292,"cost_breakdown":{"cache_read":1.6879,"cache_write":4.9156,"reasoning":1.1013,"answer":0.9068},"time_per_task_min":22.82,"price_1m_in":4,"price_1m_out":20,"cache_hit_price":0.2,"sub_mult":34.55,"sub_mult_conservative":34.55,"sub_plan":"Google AI Ultra 20x","sub_preliminary":null,"sub_assumed":true,"source":"aa+mypriors-2026-12-03"},{"id":"gemini-4-argon-high","aa_slug":"gemini-4-argon","name":"Gemini 4 Argon (high)","family":"google","group":"gemini-4-argon","effort":"high","aa_score":50.51,"aa_score_rounded":51,"terminal_bench_41":58.1,"frontier_code_20":25.7,"api_cost_usd":7.0616,"cost_breakdown":{"cache_read":2.1041,"cache_write":2.6056,"reasoning":1.366,"answer":0.9613},"time_per_task_min":24.79,"price_1m_in":4,"price_1m_out":20,"cache_hit_price":0.2,"sub_mult":34.55,"sub_mult_conservative":34.55,"sub_plan":"Google AI Ultra 20x","sub_preliminary":null,"sub_assumed":true,"source":"aa+mypriors-2026-12-03"},{"id":"gemini-4-carbon-low","aa_slug":"gemini-4-carbon-low","name":"Gemini 4 Carbon (low)","family":"google","group":"gemini-4-carbon","effort":"low","aa_score":54.17,"aa_score_rounded":54,"terminal_bench_41":62.1,"frontier_code_20":29.6,"api_cost_usd":7.1866,"cost_breakdown":{"cache_read":2.1788,"cache_write":3.2562,"reasoning":0.6479,"answer":1.0754},"time_per_task_min":29.46,"price_1m_in":4,"price_1m_out":20,"cache_hit_price":0.2,"sub_mult":34.55,"sub_mult_conservative":34.55,"sub_plan":"Google AI Ultra 20x","sub_preliminary":null,"sub_assumed":true,"source":"aa+mypriors-2026-12-03"},{"id":"gemini-4-carbon-medium","aa_slug":"gemini-4-carbon-medium","name":"Gemini 4 Carbon (medium)","family":"google","group":"gemini-4-carbon","effort":"medium","aa_score":58.36,"aa_score_rounded":58,"terminal_bench_41":61.6,"frontier_code_20":39.5,"api_cost_usd":6.5858,"cost_breakdown":{"cache_read":1.7275,"cache_write":2.7695,"reasoning":1.1241,"answer":0.9362},"time_per_task_min":29.28,"price_1m_in":4,"price_1m_out":20,"cache_hit_price":0.2,"sub_mult":34.55,"sub_mult_conservative":34.55,"sub_plan":"Google AI Ultra 20x","sub_preliminary":null,"sub_assumed":true,"source":"aa+mypriors-2026-12-03"},{"id":"gemini-4-carbon-high","aa_slug":"gemini-4-carbon","name":"Gemini 4 Carbon (high)","family":"google","group":"gemini-4-carbon","effort":"high","aa_score":60.13,"aa_score_rounded":60,"terminal_bench_41":66.2,"frontier_code_20":40.6,"api_cost_usd":7.7555,"cost_breakdown":{"cache_read":2.0391,"cache_write":3.214,"reasoning":1.4436,"answer":1.0118},"time_per_task_min":35.52,"price_1m_in":4,"price_1m_out":20,"cache_hit_price":0.2,"sub_mult":34.55,"sub_mult_conservative":34.55,"sub_plan":"Google AI Ultra 20x","sub_preliminary":null,"sub_assumed":true,"source":"aa+mypriors-2026-12-03"},{"id":"gemini-4-hydrogen-low","aa_slug":"gemini-4-hydrogen-low","name":"Gemini 4 Hydrogen (low)","family":"google","group":"gemini-4-hydrogen","effort":"low","aa_score":26.89,"aa_score_rounded":27,"terminal_bench_41":6.6,"frontier_code_20":9.3,"api_cost_usd":0.3674,"cost_breakdown":{"cache_read":0.0453,"cache_write":0.2099,"reasoning":0.0458,"answer":0.0598},"time_per_task_min":1.53,"price_1m_in":1.5,"price_1m_out":7.5,"cache_hit_price":0.075,"sub_mult":34.55,"sub_mult_conservative":34.55,"sub_plan":"Google AI Ultra 20x","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gemini-4-hydrogen-medium","aa_slug":"gemini-4-hydrogen-medium","name":"Gemini 4 Hydrogen (medium)","family":"google","group":"gemini-4-hydrogen","effort":"medium","aa_score":41.13,"aa_score_rounded":41,"terminal_bench_41":28.3,"frontier_code_20":31.5,"api_cost_usd":0.798,"cost_breakdown":{"cache_read":0.2153,"cache_write":0.2799,"reasoning":0.1544,"answer":0.1407},"time_per_task_min":4.06,"price_1m_in":1.5,"price_1m_out":7.5,"cache_hit_price":0.075,"sub_mult":34.55,"sub_mult_conservative":34.55,"sub_plan":"Google AI Ultra 20x","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gemini-4-hydrogen-high","aa_slug":"gemini-4-hydrogen-high","name":"Gemini 4 Hydrogen (high)","family":"google","group":"gemini-4-hydrogen","effort":"high","aa_score":50.99,"aa_score_rounded":51,"terminal_bench_41":56.1,"frontier_code_20":36.3,"api_cost_usd":1.8733,"cost_breakdown":{"cache_read":0.5724,"cache_write":0.6502,"reasoning":0.3563,"answer":0.281},"time_per_task_min":8.51,"price_1m_in":1.5,"price_1m_out":7.5,"cache_hit_price":0.075,"sub_mult":34.55,"sub_mult_conservative":34.55,"sub_plan":"Google AI Ultra 20x","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gemini-4-hydrogen-xhigh","aa_slug":"gemini-4-hydrogen","name":"Gemini 4 Hydrogen (xhigh)","family":"google","group":"gemini-4-hydrogen","effort":"xhigh","aa_score":54.07,"aa_score_rounded":54,"terminal_bench_41":55.1,"frontier_code_20":39,"api_cost_usd":3.1602,"cost_breakdown":{"cache_read":1.2079,"cache_write":0.7484,"reasoning":0.7268,"answer":0.4313},"time_per_task_min":15.74,"price_1m_in":1.5,"price_1m_out":7.5,"cache_hit_price":0.075,"sub_mult":34.55,"sub_mult_conservative":34.55,"sub_plan":"Google AI Ultra 20x","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gemini-4-neon-low","aa_slug":"gemini-4-neon-low","name":"Gemini 4 Neon (low)","family":"google","group":"gemini-4-neon","effort":"low","aa_score":44.08,"aa_score_rounded":44,"terminal_bench_41":32.8,"frontier_code_20":26.9,"api_cost_usd":0.8819,"cost_breakdown":{"cache_read":0.1218,"cache_write":0.4209,"reasoning":0.1336,"answer":0.1923},"time_per_task_min":3.82,"price_1m_in":3,"price_1m_out":15,"cache_hit_price":0.15,"sub_mult":48.04,"sub_mult_conservative":34.55,"sub_plan":"Google AI Ultra 20x","sub_preliminary":"Preliminary, 1 user","sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gemini-4-neon-medium","aa_slug":"gemini-4-neon-medium","name":"Gemini 4 Neon (medium)","family":"google","group":"gemini-4-neon","effort":"medium","aa_score":54.91,"aa_score_rounded":55,"terminal_bench_41":55.1,"frontier_code_20":36.9,"api_cost_usd":1.9046,"cost_breakdown":{"cache_read":0.4036,"cache_write":0.7364,"reasoning":0.3584,"answer":0.3916},"time_per_task_min":8.55,"price_1m_in":3,"price_1m_out":15,"cache_hit_price":0.15,"sub_mult":48.04,"sub_mult_conservative":34.55,"sub_plan":"Google AI Ultra 20x","sub_preliminary":"Preliminary, 1 user","sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gemini-4-neon-high","aa_slug":"gemini-4-neon-high","name":"Gemini 4 Neon (high)","family":"google","group":"gemini-4-neon","effort":"high","aa_score":59.82,"aa_score_rounded":60,"terminal_bench_41":63.6,"frontier_code_20":43.3,"api_cost_usd":3.7427,"cost_breakdown":{"cache_read":0.8845,"cache_write":1.4827,"reasoning":0.6942,"answer":0.6586},"time_per_task_min":15.17,"price_1m_in":3,"price_1m_out":15,"cache_hit_price":0.15,"sub_mult":48.04,"sub_mult_conservative":34.55,"sub_plan":"Google AI Ultra 20x","sub_preliminary":"Preliminary, 1 user","sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gemini-4-neon-xhigh","aa_slug":"gemini-4-neon","name":"Gemini 4 Neon (xhigh)","family":"google","group":"gemini-4-neon","effort":"xhigh","aa_score":61.55,"aa_score_rounded":62,"terminal_bench_41":65.2,"frontier_code_20":44.4,"api_cost_usd":6.4448,"cost_breakdown":{"cache_read":1.6613,"cache_write":2.5946,"reasoning":1.2076,"answer":0.9169},"time_per_task_min":24.4,"price_1m_in":3,"price_1m_out":15,"cache_hit_price":0.15,"sub_mult":48.04,"sub_mult_conservative":34.55,"sub_plan":"Google AI Ultra 20x","sub_preliminary":"Preliminary, 1 user","sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-1-terra-low","aa_slug":"gpt-6-1-terra-low","name":"GPT-6.1 Terra (low)","family":"openai","group":"gpt-6-1-terra","effort":"low","aa_score":29.42,"aa_score_rounded":29,"terminal_bench_41":15.2,"frontier_code_20":24.5,"api_cost_usd":0.0713,"cost_breakdown":{"cache_read":0.015,"cache_write":0.0261,"reasoning":0.0048,"answer":0.0174},"time_per_task_min":1.35,"price_1m_in":1,"price_1m_out":5,"cache_hit_price":0.05,"sub_mult":21.22,"sub_mult_conservative":21.22,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":true,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-1-terra-medium","aa_slug":"gpt-6-1-terra-medium","name":"GPT-6.1 Terra (medium)","family":"openai","group":"gpt-6-1-terra","effort":"medium","aa_score":38.11,"aa_score_rounded":38,"terminal_bench_41":31.8,"frontier_code_20":34.5,"api_cost_usd":0.1688,"cost_breakdown":{"cache_read":0.0515,"cache_write":0.0548,"reasoning":0.0203,"answer":0.0341},"time_per_task_min":3.16,"price_1m_in":1,"price_1m_out":5,"cache_hit_price":0.05,"sub_mult":21.22,"sub_mult_conservative":21.22,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":true,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-1-terra-high","aa_slug":"gpt-6-1-terra-high","name":"GPT-6.1 Terra (high)","family":"openai","group":"gpt-6-1-terra","effort":"high","aa_score":42.54,"aa_score_rounded":43,"terminal_bench_41":42.9,"frontier_code_20":37.5,"api_cost_usd":0.2593,"cost_breakdown":{"cache_read":0.0883,"cache_write":0.0791,"reasoning":0.0381,"answer":0.0456},"time_per_task_min":5.11,"price_1m_in":1,"price_1m_out":5,"cache_hit_price":0.05,"sub_mult":21.22,"sub_mult_conservative":21.22,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":true,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-1-terra-xhigh","aa_slug":"gpt-6-1-terra-xhigh","name":"GPT-6.1 Terra (xhigh)","family":"openai","group":"gpt-6-1-terra","effort":"xhigh","aa_score":45.25,"aa_score_rounded":45,"terminal_bench_41":46.5,"frontier_code_20":36.9,"api_cost_usd":0.4007,"cost_breakdown":{"cache_read":0.1486,"cache_write":0.1129,"reasoning":0.071,"answer":0.06},"time_per_task_min":7.68,"price_1m_in":1,"price_1m_out":5,"cache_hit_price":0.05,"sub_mult":21.22,"sub_mult_conservative":21.22,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":true,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-1-terra-max","aa_slug":"gpt-6-1-terra","name":"GPT-6.1 Terra (max)","family":"openai","group":"gpt-6-1-terra","effort":"max","aa_score":51.39,"aa_score_rounded":51,"terminal_bench_41":56.6,"frontier_code_20":42.1,"api_cost_usd":0.9611,"cost_breakdown":{"cache_read":0.4264,"cache_write":0.2271,"reasoning":0.1968,"answer":0.1026},"time_per_task_min":17.49,"price_1m_in":1,"price_1m_out":5,"cache_hit_price":0.05,"sub_mult":21.22,"sub_mult_conservative":21.22,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":true,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-2-astra-low","aa_slug":"gpt-6-2-astra-low","name":"GPT-6.2 Astra (low)","family":"openai","group":"gpt-6-2-astra","effort":"low","aa_score":45.65,"aa_score_rounded":46,"terminal_bench_41":51,"frontier_code_20":32.7,"api_cost_usd":0.6617,"cost_breakdown":{"cache_read":0.1763,"cache_write":0.2116,"reasoning":0.059,"answer":0.1496},"time_per_task_min":2.39,"price_1m_in":8,"price_1m_out":40,"cache_hit_price":0.4,"sub_mult":15.31,"sub_mult_conservative":15.31,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-2-astra-medium","aa_slug":"gpt-6-2-astra-medium","name":"GPT-6.2 Astra (medium)","family":"openai","group":"gpt-6-2-astra","effort":"medium","aa_score":57.05,"aa_score_rounded":57,"terminal_bench_41":59.1,"frontier_code_20":46.6,"api_cost_usd":1.6177,"cost_breakdown":{"cache_read":0.5345,"cache_write":0.4914,"reasoning":0.2219,"answer":0.3047},"time_per_task_min":5.54,"price_1m_in":8,"price_1m_out":40,"cache_hit_price":0.4,"sub_mult":15.31,"sub_mult_conservative":15.31,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-2-astra-high","aa_slug":"gpt-6-2-astra-high","name":"GPT-6.2 Astra (high)","family":"openai","group":"gpt-6-2-astra","effort":"high","aa_score":60.29,"aa_score_rounded":60,"terminal_bench_41":62.1,"frontier_code_20":47.1,"api_cost_usd":2.0739,"cost_breakdown":{"cache_read":0.6345,"cache_write":0.6611,"reasoning":0.3173,"answer":0.3959},"time_per_task_min":7.9,"price_1m_in":8,"price_1m_out":40,"cache_hit_price":0.4,"sub_mult":15.31,"sub_mult_conservative":15.31,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-2-astra-xhigh","aa_slug":"gpt-6-2-astra-xhigh","name":"GPT-6.2 Astra (xhigh)","family":"openai","group":"gpt-6-2-astra","effort":"xhigh","aa_score":61.76,"aa_score_rounded":62,"terminal_bench_41":66.2,"frontier_code_20":49,"api_cost_usd":2.5211,"cost_breakdown":{"cache_read":0.7879,"cache_write":0.7785,"reasoning":0.4438,"answer":0.4457},"time_per_task_min":10.01,"price_1m_in":8,"price_1m_out":40,"cache_hit_price":0.4,"sub_mult":15.31,"sub_mult_conservative":15.31,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-2-astra-max","aa_slug":"gpt-6-2-astra","name":"GPT-6.2 Astra (max)","family":"openai","group":"gpt-6-2-astra","effort":"max","aa_score":62.19,"aa_score_rounded":62,"terminal_bench_41":64.6,"frontier_code_20":45.4,"api_cost_usd":3.9979,"cost_breakdown":{"cache_read":1.1946,"cache_write":1.0969,"reasoning":1.046,"answer":0.5952},"time_per_task_min":17.75,"price_1m_in":8,"price_1m_out":40,"cache_hit_price":0.4,"sub_mult":15.31,"sub_mult_conservative":15.31,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-2-sol-low","aa_slug":"gpt-6-2-sol-low","name":"GPT-6.2 Sol (low)","family":"openai","group":"gpt-6-2-sol","effort":"low","aa_score":40.55,"aa_score_rounded":41,"terminal_bench_41":37.9,"frontier_code_20":31.4,"api_cost_usd":0.1836,"cost_breakdown":{"cache_read":0.045,"cache_write":0.0625,"reasoning":0.0131,"answer":0.0467},"time_per_task_min":1.84,"price_1m_in":2,"price_1m_out":10,"cache_hit_price":0.1,"sub_mult":19.42,"sub_mult_conservative":19.42,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-2-sol-medium","aa_slug":"gpt-6-2-sol-medium","name":"GPT-6.2 Sol (medium)","family":"openai","group":"gpt-6-2-sol","effort":"medium","aa_score":52.43,"aa_score_rounded":52,"terminal_bench_41":53.5,"frontier_code_20":41.4,"api_cost_usd":0.4061,"cost_breakdown":{"cache_read":0.1174,"cache_write":0.1359,"reasoning":0.044,"answer":0.0925},"time_per_task_min":3.86,"price_1m_in":2,"price_1m_out":10,"cache_hit_price":0.1,"sub_mult":19.42,"sub_mult_conservative":19.42,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-2-sol-high","aa_slug":"gpt-6-2-sol-high","name":"GPT-6.2 Sol (high)","family":"openai","group":"gpt-6-2-sol","effort":"high","aa_score":54.84,"aa_score_rounded":55,"terminal_bench_41":58.1,"frontier_code_20":40.2,"api_cost_usd":0.5636,"cost_breakdown":{"cache_read":0.1644,"cache_write":0.1814,"reasoning":0.0812,"answer":0.1204},"time_per_task_min":5.98,"price_1m_in":2,"price_1m_out":10,"cache_hit_price":0.1,"sub_mult":19.42,"sub_mult_conservative":19.42,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-2-sol-xhigh","aa_slug":"gpt-6-2-sol-xhigh","name":"GPT-6.2 Sol (xhigh)","family":"openai","group":"gpt-6-2-sol","effort":"xhigh","aa_score":55.63,"aa_score_rounded":56,"terminal_bench_41":55.1,"frontier_code_20":42.8,"api_cost_usd":0.648,"cost_breakdown":{"cache_read":0.1826,"cache_write":0.2058,"reasoning":0.1105,"answer":0.1327},"time_per_task_min":6.92,"price_1m_in":2,"price_1m_out":10,"cache_hit_price":0.1,"sub_mult":19.42,"sub_mult_conservative":19.42,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-2-sol-max","aa_slug":"gpt-6-2-sol","name":"GPT-6.2 Sol (max)","family":"openai","group":"gpt-6-2-sol","effort":"max","aa_score":57.26,"aa_score_rounded":57,"terminal_bench_41":60.1,"frontier_code_20":44.4,"api_cost_usd":1.0144,"cost_breakdown":{"cache_read":0.3011,"cache_write":0.2933,"reasoning":0.228,"answer":0.1756},"time_per_task_min":11.18,"price_1m_in":2,"price_1m_out":10,"cache_hit_price":0.1,"sub_mult":19.42,"sub_mult_conservative":19.42,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-luna-low","aa_slug":"gpt-6-luna-low","name":"GPT-6 Luna (low)","family":"openai","group":"gpt-6-luna","effort":"low","aa_score":9.67,"aa_score_rounded":10,"terminal_bench_41":0,"frontier_code_20":2.2,"api_cost_usd":0.0051,"cost_breakdown":{"cache_read":0.0011,"cache_write":0.0015,"reasoning":0.0004,"answer":0.0013},"time_per_task_min":0.5,"price_1m_in":0.1,"price_1m_out":0.5,"cache_hit_price":0.01,"sub_mult":13.53,"sub_mult_conservative":13.53,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-luna-medium","aa_slug":"gpt-6-luna-medium","name":"GPT-6 Luna (medium)","family":"openai","group":"gpt-6-luna","effort":"medium","aa_score":18.45,"aa_score_rounded":18,"terminal_bench_41":2.5,"frontier_code_20":12.8,"api_cost_usd":0.0422,"cost_breakdown":{"cache_read":0.0236,"cache_write":0.0079,"reasoning":0.0055,"answer":0.0044},"time_per_task_min":2.61,"price_1m_in":0.1,"price_1m_out":0.5,"cache_hit_price":0.01,"sub_mult":13.53,"sub_mult_conservative":13.53,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-luna-high","aa_slug":"gpt-6-luna-high","name":"GPT-6 Luna (high)","family":"openai","group":"gpt-6-luna","effort":"high","aa_score":21.48,"aa_score_rounded":21,"terminal_bench_41":5.1,"frontier_code_20":18.6,"api_cost_usd":0.0729,"cost_breakdown":{"cache_read":0.0433,"cache_write":0.0124,"reasoning":0.0108,"answer":0.0056},"time_per_task_min":4.37,"price_1m_in":0.1,"price_1m_out":0.5,"cache_hit_price":0.01,"sub_mult":13.53,"sub_mult_conservative":13.53,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-luna-xhigh","aa_slug":"gpt-6-luna-xhigh","name":"GPT-6 Luna (xhigh)","family":"openai","group":"gpt-6-luna","effort":"xhigh","aa_score":23.45,"aa_score_rounded":23,"terminal_bench_41":8.1,"frontier_code_20":18.4,"api_cost_usd":0.1041,"cost_breakdown":{"cache_read":0.0651,"cache_write":0.0162,"reasoning":0.015,"answer":0.0069},"time_per_task_min":5.56,"price_1m_in":0.1,"price_1m_out":0.5,"cache_hit_price":0.01,"sub_mult":13.53,"sub_mult_conservative":13.53,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"},{"id":"gpt-6-luna-max","aa_slug":"gpt-6-luna","name":"GPT-6 Luna (max)","family":"openai","group":"gpt-6-luna","effort":"max","aa_score":27.86,"aa_score_rounded":28,"terminal_bench_41":12.6,"frontier_code_20":25.2,"api_cost_usd":0.152,"cost_breakdown":{"cache_read":0.0896,"cache_write":0.0239,"reasoning":0.0288,"answer":0.0089},"time_per_task_min":8.79,"price_1m_in":0.1,"price_1m_out":0.5,"cache_hit_price":0.01,"sub_mult":13.53,"sub_mult_conservative":13.53,"sub_plan":"ChatGPT Pro 500","sub_preliminary":null,"sub_assumed":false,"source":"aa+mypriors-2026-12-03"}]}
   </script>
 
-  <script>
-    (() => {
+  <script id="subscription-routing">
       const EFFORT_ORDER = { low: 1, medium: 2, high: 3, xhigh: 4, max: 5 };
       const FAMILIES = ["anthropic", "openai", "google"];
       const FAMILY_LABELS = { anthropic: "Anthropic", openai: "OpenAI", google: "Google" };
@@ -887,7 +806,7 @@
       let DATA = JSON.parse(document.getElementById("archflow-model-data").textContent || "{}");
 
       const state = {
-        mode: "buy", // "buy" | "have"
+        suggestPlans: false,
         runs: 5,
         days: 20,
         orchPolicy: "claude-opus-5-5-medium",
@@ -896,12 +815,7 @@
         allowSolMax: true,
         costBand: 1.25,
         scoreBand: 2.0,
-        lockedPlans: { "openai-chatgpt-pro-500": 1 }, // Mode 1 default: user planning $500 GPT org plan
-        ownedPlans: {
-          "anthropic-claude-ultra": 1,
-          "openai-chatgpt-pro-500": 1,
-          "google-google-ai-ultra-20x": 1,
-        },
+        plans: {},
         ranks: structuredClone(DEFAULT_RANKS),
       };
 
@@ -920,52 +834,14 @@
         return out;
       }
 
-      // Compute effective multiplier for a model given a set of owned plans (Mode 2) or reference plans (Mode 1)
-      function getFamilyActiveMultipliers(planCounts, conservative) {
-        const planById = new Map((DATA.plans || []).map((p) => [p.id, p]));
-        const familyBudget = { anthropic: 0, openai: 0, google: 0 };
-        const familyModelMult = { anthropic: {}, openai: {}, google: {} };
-        const familyPlanList = { anthropic: [], openai: [], google: [] };
-
-        for (const [planId, qty] of Object.entries(planCounts)) {
-          if (!qty || qty <= 0) continue;
-          const p = planById.get(planId);
-          if (!p) continue;
-          familyBudget[p.family] += p.price_usd * qty;
-          familyPlanList[p.family].push({ plan: p, qty });
-        }
-
-        for (const fam of FAMILIES) {
-          const list = familyPlanList[fam];
-          if (list.length === 0) continue;
-          // Weighted average multiplier per mypriors model id by subscription dollars
-          const totalDollars = familyBudget[fam];
-          const allModelIds = new Set();
-          for (const { plan } of list) {
-            for (const mid of Object.keys(plan.models || {})) allModelIds.add(mid);
-          }
-          for (const mid of allModelIds) {
-            let apiCapacity = 0;
-            for (const { plan, qty } of list) {
-              const info = plan.models?.[mid];
-              if (!info) continue;
-              let mult = info.multiple;
-              if (conservative && info.preliminary) {
-                const nonPrelim = Object.values(plan.models)
-                  .filter((x) => !x.preliminary && !x.assumed && x.multiple > 0)
-                  .map((x) => x.multiple);
-                const floor = nonPrelim.length ? Math.min(...nonPrelim) : mult;
-                mult = Math.min(mult, floor);
-              }
-              apiCapacity += plan.price_usd * qty * mult;
-            }
-            if (apiCapacity > 0 && totalDollars > 0) {
-              familyModelMult[fam][mid] = apiCapacity / totalDollars;
-            }
-          }
-        }
-
-        return { familyBudget, familyModelMult, familyPlanList };
+      function planMultiplier(plan, modelId, conservative) {
+        const entry = plan.models?.[modelId];
+        if (!(entry?.multiple > 0)) return 0;
+        if (!conservative || !entry.preliminary) return entry.multiple;
+        const confirmed = Object.values(plan.models)
+          .filter((m) => !m.preliminary && !m.assumed && m.multiple > 0)
+          .map((m) => m.multiple);
+        return Math.min(entry.multiple, ...confirmed);
       }
 
       function getMypriorsIdForGroup(group) {
@@ -973,27 +849,18 @@
         return rel ? rel.mypriors_id : group;
       }
 
-      // Build model list with active effective cost under current mode's multipliers
-      function getActiveModels(activeMults) {
+      function getActiveModels(planCounts = state.plans, includeUnowned = state.suggestPlans) {
         const models = [];
+        const selected = DATA.plans.filter((p) => planCounts[p.id] > 0);
         for (const m of DATA.models || []) {
-          if (m.api_cost_usd == null || m.aa_score == null) continue;
-          let mult = state.conservative ? m.sub_mult_conservative : m.sub_mult;
-          if (activeMults) {
-            const mpId = getMypriorsIdForGroup(m.group);
-            const famMults = activeMults.familyModelMult[m.family];
-            if (!famMults || activeMults.familyBudget[m.family] <= 0) {
-              continue; // User does not own this provider in Mode 2
-            }
-            if (famMults[mpId]) {
-              mult = famMults[mpId];
-            } else {
-              // Fallback to median multiplier of owned plans in that family
-              const vals = Object.values(famMults);
-              if (!vals.length) continue;
-              mult = vals.sort((a, b) => a - b)[Math.floor(vals.length / 2)];
-            }
-          }
+          if (!(m.api_cost_usd > 0) || m.aa_score == null) continue;
+          const familyPlans = selected.filter((p) => p.family === m.family);
+          const budget = familyPlans.reduce((sum, p) => sum + p.price_usd * planCounts[p.id], 0);
+          const modelId = getMypriorsIdForGroup(m.group);
+          const capacity = familyPlans.reduce((sum, p) =>
+            sum + p.price_usd * planCounts[p.id] * planMultiplier(p, modelId, state.conservative), 0);
+          let mult = budget ? capacity / budget : 0;
+          if (!mult && includeUnowned) mult = state.conservative ? m.sub_mult_conservative : m.sub_mult;
           if (!mult || mult <= 0) continue;
           models.push({
             ...m,
@@ -1032,6 +899,7 @@
           rankCategory = null,
           optimize = "cheapest", // "cheapest" | "frontier-aa" | "frontier-code"
           maxEffCost = 0.25,
+          preferredFamily,
           excludeIds = new Set(),
         } = opts;
 
@@ -1055,6 +923,10 @@
           });
         }
         if (candidates.length === 0) return null;
+
+        // A capacity preference may only choose among models eligible for this role.
+        const familyCandidates = candidates.filter((m) => m.family === preferredFamily);
+        if (familyCandidates.length) candidates = familyCandidates;
 
         let dataWinner;
         if (optimize === "cheapest") {
@@ -1121,7 +993,7 @@
         return { model: chosen, dataWinner, tieApplied, tieNote };
       }
 
-      function computeRoles(models) {
+      function computeRoles(models, preferred = {}) {
         const familiesAvailable = [...new Set(models.map((m) => m.family))];
         const singleFamily = familiesAvailable.length <= 1;
 
@@ -1141,14 +1013,9 @@
             ? models.find((m) => m.id === "claude-opus-5-5-high") || null
             : null;
 
-        // 2. Exploration
-        const haiku = models.find((m) => m.id === "claude-haiku-5-5-xhigh");
-        const explorePick = haiku
-          ? { model: haiku, dataWinner: haiku, tieApplied: false, tieNote: "Near-free Claude Code explorer (47×+)." }
-          : pickWithTieBreaker(models, { minAA: 28, optimize: "cheapest" });
-
         // 3. First Plan & Architecture
         const planFirst = pickWithTieBreaker(models, {
+          preferredFamily: preferred.planFirst,
           minAA: 58,
           optimize: "frontier-aa",
           rankCategory: "planning",
@@ -1164,6 +1031,7 @@
 
         // 4. Plan Counter-Review & Fidelity/Arch Gate Lenses (cross-family from planner!)
         const planCR = pickWithTieBreaker(models, {
+          preferredFamily: preferred.planCR,
           minAA: 58,
           excludeFamily: singleFamily ? null : planFirst?.model?.family,
           optimize: "frontier-code",
@@ -1173,6 +1041,7 @@
 
         // 5. Default Implementer & Fixer (>=54.5 AA workhorse)
         const implDefault = pickWithTieBreaker(models, {
+          preferredFamily: preferred.implDefault,
           minAA: 54.5,
           optimize: "cheapest",
           rankCategory: "writing",
@@ -1215,18 +1084,21 @@
         const revExclude = singleFamily ? null : implDefault?.model?.family;
         const writerAA = implDefault?.model?.aa_score ?? 54;
         const revFull = pickWithTieBreaker(models, {
+          preferredFamily: preferred.revFull,
           minAA: Math.max(58, writerAA),
           excludeFamily: revExclude,
           optimize: "cheapest",
           rankCategory: "reviewing",
         });
         const revLight = pickWithTieBreaker(models, {
+          preferredFamily: preferred.revLight,
           minAA: Math.max(52, writerAA - 1),
           excludeFamily: revExclude,
           optimize: "cheapest",
           rankCategory: "reviewing",
         });
         const revHatch = pickWithTieBreaker(models, {
+          preferredFamily: preferred.revHatch,
           minAA: 60,
           excludeFamily: revExclude,
           optimize: "frontier-code",
@@ -1237,6 +1109,7 @@
         // 7. Verifiers
         // Test/reference-backed: cheapest >= 48 AA (failing->passing test is oracle)
         const verifyCheap = pickWithTieBreaker(models, {
+          preferredFamily: preferred.verifyCheap,
           minAA: 48,
           optimize: "cheapest",
         });
@@ -1250,6 +1123,7 @@
 
         // 8. Dogfood / Runtime gate lenses
         const gatesRuntime = pickWithTieBreaker(models, {
+          preferredFamily: preferred.gatesRuntime,
           minAA: 54,
           optimize: "cheapest",
         });
@@ -1258,7 +1132,6 @@
           singleFamily,
           orchPick,
           orchEsc,
-          explorePick,
           planFirst,
           planDetail,
           planCR,
@@ -1309,19 +1182,17 @@
         ];
 
         const dailyApi = { anthropic: 0, openai: 0, google: 0 };
-        const monthlySubNeed = { anthropic: 0, openai: 0, google: 0 };
         const monthlyApiByModel = { anthropic: {}, openai: {}, google: {} };
 
         for (const [units, m] of items) {
           if (!m || !units) continue;
           const dApi = units * m.api_cost_usd;
           dailyApi[m.family] += dApi;
-          monthlySubNeed[m.family] += (dApi / m.active_mult) * state.days;
           const mpId = getMypriorsIdForGroup(m.group);
           monthlyApiByModel[m.family][mpId] = (monthlyApiByModel[m.family][mpId] || 0) + dApi * state.days;
         }
 
-        return { dailyApi, monthlySubNeed, monthlyApiByModel };
+        return { dailyApi, monthlyApiByModel };
       }
 
       // Compute exact capacity utilization of a plan bundle against monthlyApiByModel
@@ -1351,19 +1222,13 @@
             for (const [mpId, apiNeeded] of Object.entries(demandMap)) {
               let capForModel = 0;
               for (const { plan, qty } of famPlans) {
-                const info = plan.models?.[mpId];
-                let mult = info ? info.multiple : plan.default_mult;
-                if (conservative && info?.preliminary) {
-                  const nonPrelim = Object.values(plan.models || {})
-                    .filter((x) => !x.preliminary && !x.assumed && x.multiple > 0)
-                    .map((x) => x.multiple);
-                  if (nonPrelim.length) mult = Math.min(mult, Math.min(...nonPrelim));
-                }
-                capForModel += plan.price_usd * qty * mult;
+                capForModel += plan.price_usd * qty * planMultiplier(plan, mpId, conservative);
               }
-              utilization += capForModel > 0 ? apiNeeded / capForModel : 99;
+              utilization += capForModel > 0 ? apiNeeded / capForModel : Infinity;
             }
             effPoolApi = utilization > 0 ? totalMonthlyApi / utilization : 0;
+          } else if (totalMonthlyApi > 0) {
+            utilization = Infinity;
           } else if (famPlans.length > 0) {
             effPoolApi = famPlans.reduce((a, { plan, qty }) => a + plan.price_usd * qty * plan.default_mult, 0);
           }
@@ -1379,7 +1244,7 @@
         return result;
       }
 
-      // Mode 1 solver: given monthlyApiByModel + lockedPlans, find the cheapest discrete plan combination per family
+      // Given monthlyApiByModel + lockedPlans, find the cheapest discrete plan combination per family
       // that keeps utilization <= 0.85 (15% burst headroom)
       function solveOptimalPlans(monthlyApiByModel, lockedPlans, conservative) {
         const plansByFam = getPlansByFamily();
@@ -1389,7 +1254,7 @@
         for (const fam of FAMILIES) {
           const demandMap = monthlyApiByModel[fam] || {};
           const totalDemand = Object.values(demandMap).reduce((a, b) => a + b, 0);
-          if (totalDemand <= 1) continue;
+          if (totalDemand <= 0) continue;
 
           // Check if locked plans already cover <= 0.85 utilization
           const currentEval = evaluatePlanBundle(chosen, monthlyApiByModel, conservative)[fam];
@@ -1448,9 +1313,88 @@
         return { planCounts: chosen, warnings };
       }
 
+      // Compare whole assignments so a writer change includes its fixes, hatches and reviewers.
+      function fitSubscriptions(models) {
+        const families = [...new Set(models.map((m) => m.family))];
+        function evaluate(pool, preferred) {
+          const roles = computeRoles(pool, preferred);
+          const workload = computeWorkloadLoad(roles);
+          const solved = state.suggestPlans
+            ? solveOptimalPlans(workload.monthlyApiByModel, state.plans, state.conservative)
+            : { planCounts: state.plans, warnings: [] };
+          const bundle = evaluatePlanBundle(solved.planCounts, workload.monthlyApiByModel, state.conservative);
+          const providers = Object.values(bundle);
+          const peak = Math.max(...providers.map((p) => p.utilization));
+          const price = providers.reduce((sum, p) => sum + p.totalPrice, 0);
+          // For shopping, first meet the existing headroom target, then minimize the bill.
+          // With a fixed inventory, minimize the busiest provider's fraction of capacity.
+          const score = state.suggestPlans ? [Math.max(0, peak - 0.85), price, peak] : [peak];
+          return { roles, workload, solved, bundle, score };
+        }
+
+        function improves(candidate, current) {
+          const i = candidate.score.findIndex((value, index) => value !== current.score[index]);
+          return i >= 0 && candidate.score[i] < current.score[i];
+        }
+
+        const baseline = evaluate(models, {});
+        let best = baseline;
+        if (Object.values(state.plans).some((qty) => qty > 0) && families.length > 1) {
+          const pools = [models];
+          // Test two-provider routes as well. Moving one role at a time can keep an
+          // unnecessary subscription alive when several roles share that provider.
+          if (state.suggestPlans && families.length > 2) {
+            const pinned = models.find((m) => m.id === state.orchPolicy);
+            for (const family of families) {
+              if (family !== pinned?.family) pools.push(models.filter((m) => m.family !== family));
+            }
+          }
+          if (state.suggestPlans) {
+            const owned = getActiveModels(state.plans, false);
+            const hasPinned = models.some((m) => m.id === state.orchPolicy);
+            if (new Set(owned.map((m) => m.family)).size >= 2 &&
+                (!hasPinned || owned.some((m) => m.id === state.orchPolicy))) pools.push(owned);
+          }
+          const flexible = ["implDefault", "revFull", "revLight", "planFirst", "planCR", "verifyCheap", "revHatch", "gatesRuntime"];
+          for (const pool of pools) {
+            let preferred = {};
+            let current = pool === models ? baseline : evaluate(pool, preferred);
+            const available = [...new Set(pool.map((m) => m.family))];
+            let changed;
+            do {
+              changed = false;
+              for (const role of flexible) {
+                const previous = preferred;
+                for (const family of available) {
+                  if (family === current.roles[role]?.model?.family) continue;
+                  const trial = { ...previous, [role]: family };
+                  const candidate = evaluate(pool, trial);
+                  if (improves(candidate, current)) {
+                    current = candidate;
+                    preferred = trial;
+                    changed = true;
+                  }
+                }
+              }
+            } while (changed);
+            if (improves(current, best)) best = current;
+          }
+        }
+        for (const role of Object.keys(best.roles)) {
+          const pick = best.roles[role];
+          if (pick?.model && pick.model.id !== baseline.roles[role]?.model?.id) {
+            pick.capacityFit = true;
+          }
+        }
+        return best;
+      }
+
+  </script>
+  <script>
+    (() => {
       // Render sidebar controls
-      function renderPlanSteppers(containerId, countsObj, onChange) {
-        const container = document.getElementById(containerId);
+      function renderPlanSteppers() {
+        const container = document.getElementById("plan-list");
         const byFam = getPlansByFamily();
         container.innerHTML = "";
 
@@ -1461,7 +1405,7 @@
           container.appendChild(title);
 
           for (const p of byFam[fam]) {
-            const qty = countsObj[p.id] || 0;
+            const qty = state.plans[p.id] || 0;
             const row = document.createElement("div");
             row.className = "plan-row" + (qty > 0 ? " has-qty" : "");
             row.innerHTML = `
@@ -1478,10 +1422,11 @@
             row.querySelectorAll("button").forEach((btn) => {
               btn.addEventListener("click", () => {
                 const delta = Number(btn.dataset.delta);
-                const next = Math.max(0, (countsObj[p.id] || 0) + delta);
-                if (next === 0) delete countsObj[p.id];
-                else countsObj[p.id] = next;
-                onChange();
+                const next = Math.max(0, (state.plans[p.id] || 0) + delta);
+                if (next === 0) delete state.plans[p.id];
+                else state.plans[p.id] = next;
+                renderPlanSteppers();
+                recalculate();
               });
             });
             container.appendChild(row);
@@ -1536,37 +1481,25 @@
       function recalculate() {
         document.getElementById("meta-date").textContent = DATA.snapshot_date || "—";
         document.getElementById("meta-count").textContent = `${(DATA.models || []).length} models`;
-        document.getElementById("catalog-count").textContent = `${(DATA.models || []).length}`;
 
         const alerts = [];
-        let activePlanCounts;
-        let activeMults = null;
-        let models;
-        let roles;
-        let workload;
-        let bundleEval;
-
-        if (state.mode === "buy") {
-          models = getActiveModels(null);
-          roles = computeRoles(models);
-          workload = computeWorkloadLoad(roles);
-          const solved = solveOptimalPlans(workload.monthlyApiByModel, state.lockedPlans, state.conservative);
-          activePlanCounts = solved.planCounts;
-          bundleEval = evaluatePlanBundle(activePlanCounts, workload.monthlyApiByModel, state.conservative);
-          for (const w of solved.warnings) alerts.push({ level: "warn", text: w });
-        } else {
-          activePlanCounts = state.ownedPlans;
-          activeMults = getFamilyActiveMultipliers(activePlanCounts, state.conservative);
-          models = getActiveModels(activeMults);
-          if (models.length === 0) {
-            renderEmptyState();
-            return;
+        let models = getActiveModels();
+        if (!models.length) {
+          renderEmptyState();
+          return;
+        }
+        const { roles, workload, solved, bundle: bundleEval } = fitSubscriptions(models);
+        const activePlanCounts = solved.planCounts;
+        if (state.suggestPlans) {
+          // Price the displayed assignments against the actual recommended bundle.
+          models = getActiveModels(activePlanCounts, false);
+          const byId = new Map(models.map((m) => [m.id, m]));
+          for (const pick of Object.values(roles)) {
+            if (pick?.model && byId.has(pick.model.id)) pick.model = byId.get(pick.model.id);
           }
-          roles = computeRoles(models);
-          workload = computeWorkloadLoad(roles);
-          bundleEval = evaluatePlanBundle(activePlanCounts, workload.monthlyApiByModel, state.conservative);
-
-          // Check capacity warnings in Mode 2
+        }
+        for (const w of solved.warnings) alerts.push({ level: "warn", text: w });
+        if (!state.suggestPlans) {
           for (const fam of FAMILIES) {
             const ev = bundleEval[fam];
             if (ev.utilization > 1.0) {
@@ -1587,7 +1520,7 @@
               text: `Only one model family is owned — cross-family counter-review is disabled until a second provider subscription is added.`,
             });
           }
-          if (state.orchPolicy !== "any" && activeMults.familyBudget.anthropic <= 0) {
+          if (state.orchPolicy !== "any" && !models.some((m) => m.family === "anthropic")) {
             alerts.push({
               level: "warn",
               text: `Claude Code orchestrator was selected, but you have no Anthropic plan in your inventory — fell back to ${roles.orchPick?.model?.name}.`,
@@ -1603,13 +1536,13 @@
 
         const totalSubCost = FAMILIES.reduce((s, f) => s + bundleEval[f].totalPrice, 0);
         const totalDailyApi = FAMILIES.reduce((s, f) => s + workload.dailyApi[f], 0);
-        const totalSubNeed = FAMILIES.reduce((s, f) => s + workload.monthlySubNeed[f], 0);
+        const totalSubNeed = FAMILIES.reduce((s, f) => s + bundleEval[f].totalPrice * bundleEval[f].utilization, 0);
         const maxUtil = Math.max(...FAMILIES.map((f) => bundleEval[f].utilization));
 
         // 1. KPI strip
         document.getElementById("kpi-grid").innerHTML = `
           <div class="kpi">
-            <div class="kpi-label">${state.mode === "buy" ? "Recommended Monthly Spend" : "Your Monthly Spend"}</div>
+            <div class="kpi-label">${state.suggestPlans ? "Recommended Monthly Spend" : "Your Monthly Spend"}</div>
             <div class="kpi-value">${fmtUsd(totalSubCost, 0)}/mo</div>
             <div class="kpi-sub">Effective load: ${fmtUsd(totalSubNeed, 0)}/mo</div>
           </div>
@@ -1636,7 +1569,7 @@
 
         // 3. Portfolio & Utilization
         document.getElementById("portfolio-title").textContent =
-          state.mode === "buy" ? "Recommended Subscription Shopping List & Headroom" : "Your Owned Subscriptions & Projected Utilization";
+          state.suggestPlans ? "Recommended Subscription Shopping List & Headroom" : "Your Owned Subscriptions & Projected Utilization";
 
         const shopList = document.getElementById("shopping-list");
         const chips = [];
@@ -1645,7 +1578,7 @@
           if (!qty || qty <= 0) continue;
           const p = planById.get(pid);
           if (!p) continue;
-          const isLocked = state.mode === "buy" && (state.lockedPlans[pid] || 0) > 0;
+          const isLocked = state.suggestPlans && (state.plans[pid] || 0) > 0;
           chips.push(`
             <div class="shop-chip">
               <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -1689,12 +1622,6 @@
             pick: roles.orchPick,
             esc: roles.orchEsc ? `→ ${roles.orchEsc.name} (if discipline slips)` : "—",
             note: "Keep ≤300k context handoff cap.",
-          },
-          {
-            role: "Exploration",
-            pick: roles.explorePick,
-            esc: "—",
-            note: "Codebase mapping & lookups.",
           },
           {
             role: "First Plan & Arch Revisions",
@@ -1764,10 +1691,12 @@
             const m = row.pick?.model;
             if (!m) return "";
             if (row.pick.tieApplied) tieCount++;
-            const badge = row.pick.tieApplied
+            const badge = row.pick.capacityFit
+              ? `<span class="badge data">Capacity fit</span>`
+              : row.pick.tieApplied
               ? `<span class="badge tie">Tie-Breaker</span>`
               : `<span class="badge data">Data Optimal</span>`;
-            const detail = row.pick.tieNote || row.note;
+            const detail = row.pick.capacityFit ? "Assigned to fit the workload to your subscriptions." : row.pick.tieNote || row.note;
             return `
               <tr>
                 <td><strong>${row.role}</strong></td>
@@ -1791,7 +1720,7 @@
 
         // Prepare Markdown export
         const mdLines = [
-          `## ArchFlow Model Routing (${state.mode === "buy" ? "Recommended Stack" : "Owned Stack"} · ${DATA.snapshot_date})`,
+          `## ArchFlow Model Routing (${state.suggestPlans ? "Recommended Stack" : "Owned Stack"} · ${DATA.snapshot_date})`,
           "",
           "| Role | Default | Escalation | AA / Code | Eff Sub $/Task | Basis |",
           "|---|---|---|---:|---:|---|",
@@ -1799,24 +1728,31 @@
             .filter((r) => r.pick?.model)
             .map((r) => {
               const m = r.pick.model;
-              return `| **${r.role}** | **${m.name}** | ${r.esc} | ${m.aa_score.toFixed(1)} / ${m.code_score.toFixed(1)}% | ${fmtUsd(m.eff_cost, 4)} | ${r.pick.tieApplied ? "Tie-breaker" : "Data"} |`;
+              return `| **${r.role}** | **${m.name}** | ${r.esc} | ${m.aa_score.toFixed(1)} / ${m.code_score.toFixed(1)}% | ${fmtUsd(m.eff_cost, 4)} | ${r.pick.capacityFit ? "Capacity fit" : r.pick.tieApplied ? "Tie-breaker" : "Data"} |`;
             }),
         ];
+        document.getElementById("btn-copy-md").disabled = false;
         lastMarkdownExport = mdLines.join("\n");
 
         renderCatalog(models);
       }
 
       function renderEmptyState() {
+        lastMarkdownExport = "";
+        document.getElementById("btn-copy-md").disabled = true;
+        document.getElementById("tie-summary").textContent = "";
+        document.getElementById("portfolio-title").textContent = "Subscriptions";
+        renderCatalog([]);
         document.getElementById("kpi-grid").innerHTML = "";
         document.getElementById("alerts-box").innerHTML =
-          `<div class="banner warn">Add at least one subscription on the left to compute your ArchFlow role assignments.</div>`;
+          `<div class="banner warn">Select your subscriptions or enable additional plan suggestions to see role assignments.</div>`;
         document.getElementById("shopping-list").innerHTML = "";
         document.getElementById("util-grid").innerHTML = "";
         document.getElementById("roles-tbody").innerHTML = "";
       }
 
       function renderCatalog(models) {
+        document.getElementById("catalog-count").textContent = models.length;
         const famFilter = document.getElementById("filter-family").value;
         const frontierFilter = document.getElementById("filter-frontier").value;
         const sortBy = document.getElementById("filter-sort").value;
@@ -1858,14 +1794,9 @@
       }
 
       // Wire events
-      document.querySelectorAll(".mode-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.mode = btn.dataset.mode;
-          document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
-          document.getElementById("panel-buy").style.display = state.mode === "buy" ? "" : "none";
-          document.getElementById("panel-have").style.display = state.mode === "have" ? "" : "none";
-          recalculate();
-        });
+      document.getElementById("suggest-plans").addEventListener("change", (e) => {
+        state.suggestPlans = e.target.checked;
+        recalculate();
       });
 
       document.getElementById("input-runs").addEventListener("input", (e) => {
@@ -1918,29 +1849,6 @@
         recalculate();
       });
 
-      document.querySelectorAll("[data-buy-preset]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const p = btn.dataset.buyPreset;
-          if (p === "none") state.lockedPlans = {};
-          else if (p === "gpt500") state.lockedPlans = { "openai-chatgpt-pro-500": 1 };
-          else if (p === "gpt500-claude200") state.lockedPlans = { "openai-chatgpt-pro-500": 1, "anthropic-claude-ultra": 1 };
-          refreshBuySteppers();
-          recalculate();
-        });
-      });
-
-      document.querySelectorAll("[data-have-preset]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const p = btn.dataset.havePreset;
-          if (p === "current-3claude") state.ownedPlans = { "anthropic-claude-ultra": 3 };
-          else if (p === "planned-full") state.ownedPlans = { "anthropic-claude-ultra": 1, "openai-chatgpt-pro-500": 1, "google-google-ai-ultra-20x": 1 };
-          else if (p === "planned-lean") state.ownedPlans = { "anthropic-claude-max-5x": 1, "openai-chatgpt-pro-500": 1, "google-google-ai-ultra-20x": 1 };
-          else if (p === "claude-gpt") state.ownedPlans = { "anthropic-claude-ultra": 1, "openai-chatgpt-pro-500": 1 };
-          refreshHaveSteppers();
-          recalculate();
-        });
-      });
-
       for (const id of ["filter-family", "filter-frontier", "filter-sort"]) {
         document.getElementById(id).addEventListener("change", () => recalculate());
       }
@@ -1963,8 +1871,7 @@
         reader.onload = () => {
           try {
             DATA = JSON.parse(String(reader.result));
-            refreshBuySteppers();
-            refreshHaveSteppers();
+            renderPlanSteppers();
             recalculate();
           } catch (err) {
             alert("Invalid models.json file: " + err.message);
@@ -1973,22 +1880,7 @@
         reader.readAsText(file);
       });
 
-      function refreshBuySteppers() {
-        renderPlanSteppers("buy-locked-list", state.lockedPlans, () => {
-          refreshBuySteppers();
-          recalculate();
-        });
-      }
-
-      function refreshHaveSteppers() {
-        renderPlanSteppers("have-plan-list", state.ownedPlans, () => {
-          refreshHaveSteppers();
-          recalculate();
-        });
-      }
-
-      refreshBuySteppers();
-      refreshHaveSteppers();
+      renderPlanSteppers();
       renderRankControls();
       recalculate();
     })();
