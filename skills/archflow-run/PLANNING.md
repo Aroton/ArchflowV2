@@ -32,7 +32,7 @@ An explorer describes what is there. It does not propose a design, and it says s
 - the commands, in the three tiers of "Where tests run": the task check that agents run on a task's own test files, the merge check, and full validation, with how long the full suite takes today;
 - the run's test policy, from the defaults under "What tests to write";
 - the agent roster, with what each agent covers and why it is its own agent (see "Run agents");
-- model and effort routing, from the defaults under "Model routing", and the escape hatches: which rows get an `opus` implementer or a `fable` reviewer, each with its reason on the row, and their total;
+- model and effort routing, from the defaults under "Model routing" (including the rule to never use `sonnet` for prompting work—editing an AI prompt or anything that goes into an AI prompt—and always route it to `opus` at `high`, via a prompting domain agent's default or per-row `opus/high`), and the escape hatches: which rows get an `opus` implementer or a `fable` reviewer, each with its reason on the row, and their total;
 - milestones, each with its gate lenses. The last milestone's always include fidelity and runtime (see "Milestones and gates");
 - declared STOPs.
 

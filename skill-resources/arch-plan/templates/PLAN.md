@@ -57,12 +57,12 @@ manages CPU, RAM, and slot concurrency across all worktrees so parallel tasks us
 validation uses `wait.sh run --full` between batches to run exclusively across all usable CPUs.
 
 ## 6. Agents and routing (shared)
-The agent follows the kind of work. The model follows the run's routing: implementers write on the cheaper model, reviewers judge on the stronger one, and a task leaves that only through a hatch named below.
+The agent follows the kind of work. The model follows the run's routing: implementers write ordinary code on the cheaper model, prompting work (editing an AI prompt or anything that goes into an AI prompt) always runs on `opus` (Opus 5.5) at `high` and never `sonnet`, reviewers judge on the stronger one, and other tasks leave those defaults only through a hatch named below.
 
 ### Agents
 | Agent (`subagent_type`) | Covers | Why it is its own agent | Default model / effort |
 |---|---|---|---|
-| `<name>-<domain>-implementer` | <the domain and its paths> | <what its guidance holds that the rest of the run does not: its reference, how it is validated, how it goes wrong> | `sonnet` / `high` |
+| `<name>-<domain>-implementer` | <the domain and its paths> | <what its guidance holds that the rest of the run does not: its reference, how it is validated, how it goes wrong> | `sonnet` / `high` (or `opus` / `high` for a prompting domain) |
 | `<name>-<domain>-reviewer` | task-review, merge, fix-verify and verify for that domain's tasks | <the lenses that work is reviewed through> | `opus` / `high` |
 | `<name>-implementer` | tasks outside every domain | general; the packet carries what a task needs | `sonnet` / `high` |
 | `<name>-reviewer` | reviews of those tasks; deferral, gate lenses | general | `opus` / `high` |
@@ -77,7 +77,8 @@ work, keep only the general pair and give it that guidance.>
 | Explore during planning | general-purpose + override | `haiku` / `xhigh` |
 | Write the first plan; a human's revision of the requirements, architecture or invariants | general-purpose + override | `fable` / `high` (always the strongest model) |
 | Detail a later milestone; every other revision, including every revision from a review | general-purpose + override | `opus` / `high` (`fable` when the milestone is marked so, or on escalation) |
-| Implement; fix | the task's implementer agent | `sonnet` / `high` |
+| Implement; fix (ordinary code) | the task's implementer agent | `sonnet` / `high` |
+| Implement; fix (prompting work: editing an AI prompt or anything that goes into an AI prompt) | the task's implementer agent (override if default is `sonnet`) | `opus` / `high` (Opus 5.5 — never `sonnet`) |
 | Task review, `full` or `light`; fix verify of a rework, an `opus` fix, or a critical or major fix with no independent test; verify | the domain's reviewer | `opus` / `high` |
 | Fix verify of test- or reference-backed fixes, or of minor fixes | the domain's reviewer + override | `sonnet` / `high` |
 | Counter-review merge (only when many points overlap or human-review triggers need diff verification); check of a purely mechanical fix | the domain's reviewer + override | `sonnet` / `medium` |
@@ -86,7 +87,7 @@ work, keep only the general pair and give it that guidance.>
 | Dogfood and runtime lenses | `<name>-reviewer` | `opus` / `high` |
 
 ### Escape hatches
-Tasks that leave those defaults (see "Escape hatches" in the protocol). Each hatch's reason is on its task row: an
+Tasks that leave those defaults (see "Escape hatches" in the protocol); prompting work always runs on `opus/high` by default routing rather than as an optional hatch. Each hatch's reason is on its task row: an
 `opus/high` implementer for a task that is hard to write, a `fable` review for one whose errors would hide. At run time
 the orchestrator opens others on what a review shows, and reports them at each handoff.
 
