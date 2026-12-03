@@ -1,7 +1,7 @@
 {
   "inputs": {
     "assets/review-inputs.yaml": {
-      "bytes": 7767,
+      "bytes": 8234,
       "imports": []
     },
     "node_modules/yaml/dist/compose/compose-collection.js": {
@@ -3923,7 +3923,7 @@
       ]
     },
     "src/review/rubrics.ts": {
-      "bytes": 5974,
+      "bytes": 5986,
       "format": "esm",
       "imports": [
         {
@@ -4118,7 +4118,7 @@
   },
   "outputs": {
     "archflow-local.mjs": {
-      "bytes": 989944,
+      "bytes": 990411,
       "entryPoint": "src/local/main.ts",
       "exports": [],
       "imports": [
@@ -4370,7 +4370,7 @@
       ],
       "inputs": {
         "assets/review-inputs.yaml": {
-          "bytesInOutput": 7870
+          "bytesInOutput": 8337
         },
         "node_modules/yaml/dist/compose/compose-collection.js": {
           "bytesInOutput": 3237

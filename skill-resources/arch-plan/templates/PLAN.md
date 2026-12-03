@@ -22,7 +22,8 @@ otherwise. The architecture is the approved means of meeting the requirements: t
 the code shows to be wrong, updates this section, and reports it.>
 
 **Code shape.** <Where the run's new code goes: the units it adds and the one job of each, the existing units it
-extends, and the existing patterns it follows. Name any pattern in the touched code that new work must not copy, and
+extends, and the existing patterns it follows. Keep the design proportional—no speculative abstractions, excessive code,
+or defensive scaffolding for unlikely edge cases. Name any pattern in the touched code that new work must not copy, and
 what to do instead. A line per unit is enough. Packets carry the entries for a task's files, and the structure review
 and the architecture lens judge against them.>
 
@@ -35,9 +36,10 @@ against it: golden tests, probes, docs to diff. When the run has several domains
 validation. Generated agents carry this, and a short version in `BRIEF.md` goes to every cross-model counter-review.>
 
 **Test policy.** <What a test in this run should cost as well as cover, using the active skill's guidance:
-the layer each kind of behavior is tested at, which boundaries get a real integration test and how few, what makes a
-test slow here and which group slow tests join, and how long the full suite takes today. Agents and `BRIEF.md` carry
-it too.>
+the layer each kind of behavior is tested at, which changed external boundaries get a real integration test and how few,
+independent oracles (never derived from the implementation), avoiding useless/over-mocked/edge-case-padded tests, what
+makes a test slow here and which group slow tests join, and how long the full suite takes today. Agents and `BRIEF.md`
+carry it too.>
 
 ## 5. Commands (shared)
 | Purpose | Command |

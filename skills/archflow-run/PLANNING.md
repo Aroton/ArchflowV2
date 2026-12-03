@@ -27,7 +27,7 @@ An explorer describes what is there. It does not propose a design, and it says s
 `PLAN.md` holds the whole run. The template marks the headings of its shared sections with `(shared)`: the agents that execute the run select those sections by that mark and read no other part of the file, so keep the marks, and put nothing an executing agent needs only in an unmarked section. It holds:
 
 - requirements, as the brief settled them, numbered so that each gate and STOP report can account for them one by one;
-- the architecture decisions tasks depend on, and the code shape: where the run's new code goes, the one job of each unit it adds, and any existing pattern in the touched code that new work must not copy, with what to do instead. Agents copy the shape they find, so a shape nobody chose is still a decision, made by whichever task got there first;
+- the architecture decisions tasks depend on, and the code shape: where the run's new code goes, the one job of each unit it adds, and any existing pattern in the touched code that new work must not copy, with what to do instead. Keep the design proportional to the ask—choose the simplest clean approach without speculative abstractions, excessive planned code, or defensive scaffolding for unlikely edge cases, and keep persisted-state compatibility and step ordering safe so the repository stays working mid-plan. Agents copy the shape they find, so a shape nobody chose is still a decision, made by whichever task got there first;
 - invariants every agent follows;
 - the commands, in the three tiers of "Where tests run": the task check that agents run on a task's own test files, the merge check, and full validation, with how long the full suite takes today;
 - the run's test policy, from the defaults under "What tests to write";
@@ -98,10 +98,11 @@ A task's row names its implementer agent. Its fixes go to that agent, and its re
 
 Every test a task adds is run again by everything after it, for as long as the code lives. A suite that gains one slow test per task ends up setting how long every later task takes, so the run decides what a test costs as deliberately as what it covers. The planner writes the run's test policy into the plan's §4 and into `BRIEF.md`, starting from these defaults:
 
-- **A test earns its place by a failure no other test would catch.** Coverage is the distinct failures the suite catches, not the number of tests or of lines run.
-- **Test at the lowest layer where the failure can happen.** Logic is tested in-process, with its cases in a table. A real boundary (a spawned process, git, a database, the network, a browser) gets the few tests that prove the wiring works, not one per case.
+- **A test earns its place by a real failure no other test would catch.** Coverage is the distinct failures the suite catches, not the number of tests or lines run. Test core behavior, invariants, bug fixes, and real boundaries—skip redundant duplicates, tests of mocks or language/framework behavior, and defensive matrices for unlikely edge cases.
+- **Test at the lowest layer where the failure can happen.** Logic is tested in-process, with its cases in a table. A changed external boundary (DB, CLI, filesystem, network, concurrency, a browser) gets the few targeted tests that prove the wiring works when an in-process check is not credible, not one per case.
+- **Use independent oracles and test real behavior.** Take expected values from the specification or reference, never copied or derived from the implementation under test. Do not over-mock away the boundary under test, couple assertions to private internals/call order, or weaken/delete pre-existing regression tests to hide regressions.
 - **A criterion needs evidence, which is not always a new test.** Extend an existing test or add a case to its table when that covers it.
 - **A fix's regression test is the cheapest test that fails without the fix,** usually one more case beside the ones already there.
-- **Keep setup cheap.** Build an expensive fixture once per file, and wait on a condition or a fake clock instead of a real delay.
+- **Keep setup cheap and tests deterministic.** Build an expensive fixture once per file, wait on a condition or a fake clock instead of a real delay, and never leak persistent state across runs.
 - **A new test belongs to the fast tier,** the one the task check runs. A test that has to be slow says, in the test, what it proves that a fast one cannot, and joins the slow group that only full validation runs.
 - **Replace instead of adding.** When a new test covers what an older one did, remove the older one in the same task.

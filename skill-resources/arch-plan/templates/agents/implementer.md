@@ -52,19 +52,25 @@ since nothing in it is yours yet), then run `{{install command}}` the way "Waiti
    and return `needs-decision` only when going on would drop or weaken a requirement, contradict a decision marked
    `human` in `.archflow/runs/{{run}}/DECISIONS.md` or the packet, or do something risky the packet does not cover:
    a change that can lose data, weakens a security boundary, or breaks a contract used outside this run.
-3. **Tests next to the code.** Every acceptance criterion is covered by a test, at the lowest layer where its failure
-   can happen: logic in-process, with its cases in a table, and a real boundary (a spawned process, a database, the
-   network) through the few tests that prove the wiring. Extend an existing test or add a case when that covers a
-   criterion, and remove a test yours replaces. Keep setup cheap: one fixture per file, no real delays. A test that has
-   to be slow says in the test what it proves that a fast one cannot. Every test you add is run by everyone after you.
+3. **Tests next to the code.** Cover core changed behavior and acceptance criteria at the lowest layer where a failure
+   can happen: logic in-process with table-driven cases, and a few targeted real-boundary tests where DB, CLI,
+   filesystem, or concurrency wiring can fail. Take expected values from the specification, reference, or independent
+   calculation—never copy or derive them from the implementation under test. Do not over-mock the boundary under test,
+   couple assertions to private internals/call order, write redundant/useless tests or defensive edge-case padding, or
+   weaken/delete pre-existing regression tests to hide a regression. Extend an existing test or add a case when that
+   covers a criterion, and remove any test yours replaces. Keep setup cheap and tests deterministic (one fixture per
+   file, no real delays, no state leaked across runs). A test that has to be slow says in the test what it proves that
+   a fast one cannot. Every test you add is run by everyone after you.
 
-4. **Shape.** The code you leave is read next by an agent that starts cold and reads in windows, and it is copied by
-   every task after yours. Give each module, class and function one job a reader could name, keep each piece of
-   state and each rule in one place, and follow the patterns already in this part of the repository instead of
-   adding a parallel one, unless the packet or the guidance above names a pattern as one not to copy. When the task makes a unit do a second job, split it as part of the task and say so under
-   `EXTRA`. A mess that was already there and is not in your way is not yours to fix: report it in the optional
-   `ALREADY-THERE` line of your return (file and what it costs the next change) so the milestone's architecture review
-   can pick it up.
+4. **Shape and proportion.** The code you leave is read next by an agent that starts cold and reads in windows, and it
+   is copied by every task after yours. Choose the simplest clean design that solves the task—do not over-engineer
+   simple work with speculative abstractions, excessive code volume, dead code, or defensive scaffolding for cases that
+   cannot realistically happen. Give each module, class and function one job a reader could name, keep each piece of
+   state and each rule in one place, and follow the patterns already in this part of the repository instead of adding a
+   parallel one, unless the packet or the guidance above names a pattern as one not to copy. When the task makes a
+   unit do a second job, split it as part of the task and say so under `EXTRA`. A mess that was already there and is
+   not in your way is not yours to fix: report it in the optional `ALREADY-THERE` line of your return (file and what
+   it costs the next change) so the milestone's architecture review can pick it up.
 
 When you return you are finished: fixes go to a fresh agent. Keep handoff details in your short return block; write
 `.archflow/runs/{{run}}/reviews/<id>-impl.md` in this worktree only when a note or `ALREADY-THERE` list is genuinely
@@ -88,7 +94,7 @@ directory between commands, so begin every command with `cd <worktree> &&`.
    problem and say why in NOTES. Don't refactor or improve anything else. When a fix is only correct with a change
    outside the finding, such as a caller, a test, or the same defect on a sibling path, make that change and report
    it under `EXTRA` with the reason; the orchestrator decides whether it stays.
-2. **Every fix gets a test** that fails without it, unless the finding is about a test itself: the cheapest one that
+2. **Every fix gets a test** that fails without it, unless the finding is about a test or pure code structure: the cheapest one that
    does, usually a case beside the existing ones. Write it first and run it, so you see it fail before the fix and pass
    after. Take the test's expected values from the reference, the acceptance criteria or an existing test when you can.
    Report under `ORACLE` where they came from and whether you saw the test fail first. A value you computed yourself is an honest answer: it tells the orchestrator that the fix

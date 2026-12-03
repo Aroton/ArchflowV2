@@ -53,7 +53,7 @@ The prompt each reviewer receives is built from `assets/review-inputs.yaml` and 
 
 | Role | Runs | Judges |
 |---|---|---|
-| `counter-reviewer` | always (one per configured route) | the full stage rubric: correctness, architecture/structure (`structure`), verification evidence (`verification-evidence`), and test quality/strategy (`test-quality` / `test-strategy`) |
+| `counter-reviewer` | always (one per configured route) | the full stage rubric: correctness/security, interfaces/compatibility, architecture/structure (`structure`), verification evidence (`verification-evidence`), and test correctness/hygiene or strategy (`test-correctness`, `test-hygiene` / `test-strategy`) |
 | `adjudicator` (the *constitution reviewer*) | when active constitution rules exist | each rule: compliance, and whether its `review_trigger` matched |
 
 Each role's routes come from `.archflow/config.yaml`, most specific first: `producers.<producer>`, then `overrides.phase-design` (plan) or `overrides.phase-impl` (implementation), then `roles` (legacy `roles.test-reviewer` entries, like `roles.effort-reviewer`, are silently ignored for compatibility). A payload may also carry a per-call `review_routes` entry, which replaces the configured routes for that role. A route can name a cc-switch `provider`, which launches the claude CLI through cc-switch so non-Claude models can run behind it.

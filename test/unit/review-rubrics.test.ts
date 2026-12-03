@@ -13,8 +13,8 @@ import { loadTestRubric } from "../helpers/rubrics.js";
 // deliberately, never casually: a changed digest is changed review policy for every
 // installed bundle.
 const PINNED_RUBRIC_DIGESTS = Object.freeze({
-  "simple-plan-v1": "483bc874f984df35e2920ecfe93e8297d7ac2baf7036fd876ec4f9e5a908ec67",
-  "implementation-v1": "7057b638128221de8c0d68f91347c0a27217de9266c9f1c3a52c949a0b95ebf6",
+  "simple-plan-v1": "65e331495a7b9adc2ce7ae44acea23cb4d0133c9dcf40bbbc671e5e745c2a50c",
+  "implementation-v1": "2ac81dfdd0fbf2dcddec1b112a0d30574f81b4387d8b7fd4117e2d16a4381474",
 } satisfies Record<CanonicalRubricId, string>);
 
 const roots: string[] = [];
@@ -94,19 +94,19 @@ describe("canonical counter-review rubrics", () => {
     expect(general.criterion_ids).not.toContain("predecessor-guarantees");
   });
 
-  it("pins the shape of the quality, shortcut, structure, and confidence criteria", async () => {
+  it("pins the shape of the test, shortcut, structure, and suppressor criteria", async () => {
     const plan = await loadTestRubric("phase-design");
     const implementation = await loadTestRubric("phase-impl");
     const byId = new Map(implementation.rubric.criteria.map((criterion) => [criterion.id, criterion]));
-    expect(byId.get("test-quality")?.blocking).toBe(true);
+    expect(byId.get("test-correctness")?.blocking).toBe(true);
+    expect(byId.get("test-hygiene")?.blocking).toBe(false);
     expect(byId.get("anti-shortcut")?.blocking).toBe(true);
     for (const rubric of [plan, implementation]) {
       const structure = rubric.rubric.criteria.find((criterion) => criterion.id === "structure");
       expect(structure?.blocking).toBe(false);
       const last = rubric.rubric.criteria[rubric.rubric.criteria.length - 1];
       expect(last?.id).toBe("advisory-observations");
-      const confidence = rubric.rubric.criteria.find((criterion) => criterion.id === "reviewer-confidence");
-      expect(confidence?.blocking).toBe(false);
+      expect(last?.blocking).toBe(false);
     }
   });
 
@@ -124,10 +124,10 @@ describe("canonical counter-review rubrics", () => {
       expect(text).not.toMatch(/prior-triage|challenge a prior disposition|accepted revision intent/iu);
     }
     const implementation = await loadTestRubric("phase-impl");
-    const substantive = implementation.rubric.criteria.find((criterion) => criterion.id === "substantive-correctness")?.text ?? "";
-    expect(substantive).toContain("declared implementation outputs");
-    expect(substantive).toContain("introduced, exposed, or materially worsened");
-    expect(substantive).toContain("pre-existing unrelated defects");
+    const correctness = implementation.rubric.criteria.find((criterion) => criterion.id === "correctness-and-reliability")?.text ?? "";
+    expect(correctness).toContain("declared implementation outputs");
+    expect(correctness).toContain("introduced, exposed, or materially worsened");
+    expect(correctness).toContain("pre-existing unrelated defects");
   });
 
   it("assigns the full stage rubric to the counter-reviewer without duplicating criteria", async () => {
@@ -138,13 +138,14 @@ describe("canonical counter-review rubrics", () => {
 
     expect(planGeneral.criterion_ids).toEqual(plan.rubric.criteria.map((criterion) => criterion.id));
     expect(planGeneral.criterion_ids).toContain("decision-readiness");
-    expect(planGeneral.criterion_ids).toContain("interface-reality");
+    expect(planGeneral.criterion_ids).toContain("interfaces-and-compatibility");
     expect(planGeneral.criterion_ids).toContain("test-strategy");
     expect(planGeneral.criterion_ids).toContain("structure");
 
     expect(implementationGeneral.criterion_ids).toEqual(implementation.rubric.criteria.map((criterion) => criterion.id));
     expect(implementationGeneral.criterion_ids).toContain("verification-evidence");
-    expect(implementationGeneral.criterion_ids).toContain("test-quality");
+    expect(implementationGeneral.criterion_ids).toContain("test-correctness");
+    expect(implementationGeneral.criterion_ids).toContain("test-hygiene");
     expect(implementationGeneral.criterion_ids).toContain("structure");
 
     for (const assignment of [planGeneral, implementationGeneral]) {
@@ -158,20 +159,22 @@ describe("canonical counter-review rubrics", () => {
     expect(() => reviewAssignment("general", "general", "phase-design", empty)).toThrow(/not applicable/iu);
   });
 
-  it("asks the counter-reviewer for economical distinct coverage without nitpicking, not raw test volume", async () => {
+  it("asks the counter-reviewer for real regression protection without useless or slow tests", async () => {
     const plan = await loadTestRubric("phase-design");
     const implementation = await loadTestRubric("phase-impl");
     const policy = [
       plan.rubric.criteria.find((criterion) => criterion.id === "test-strategy")?.text,
-      implementation.rubric.criteria.find((criterion) => criterion.id === "test-quality")?.text,
+      implementation.rubric.criteria.find((criterion) => criterion.id === "test-correctness")?.text,
+      implementation.rubric.criteria.find((criterion) => criterion.id === "test-hygiene")?.text,
     ].join("\n");
     expect(policy).toMatch(/distinct regression protection/iu);
-    expect(policy).toMatch(/cheapest/iu);
-    // Cost is weighed with coverage: a slow or repeated check is answered with its cheaper equivalent.
-    expect(policy).toMatch(/slower than what it proves requires/iu);
-    expect(policy).toMatch(/repeats the protection of another test/iu);
-    expect(policy).toMatch(/name the cheaper/iu);
-    expect(policy).toMatch(/do not request extra assertions or coverage padding/iu);
+    expect(policy).toMatch(/circular expected values/iu);
+    expect(policy).toMatch(/over-mocking/iu);
+    expect(policy).toMatch(/weakened or deleted pre-existing regression tests/iu);
+    expect(policy).toMatch(/slower than what they prove requires/iu);
+    expect(policy).toMatch(/useless tests/iu);
+    expect(policy).toMatch(/Name the test to remove or the cheaper/iu);
+    expect(policy).toMatch(/coverage padding/iu);
     expect(policy).toMatch(/raw coverage/iu);
   });
 

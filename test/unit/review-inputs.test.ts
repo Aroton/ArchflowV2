@@ -38,7 +38,8 @@ describe("bundled review recipes", () => {
         expect(criteria).toContain("test-strategy");
       } else {
         expect(criteria).toContain("verification-evidence");
-        expect(criteria).toContain("test-quality");
+        expect(criteria).toContain("test-correctness");
+        expect(criteria).toContain("test-hygiene");
       }
     }
   });

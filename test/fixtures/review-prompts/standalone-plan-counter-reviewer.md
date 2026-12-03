@@ -8,11 +8,11 @@ These files are the entire supplied base context. Read as much of this context a
 
 Investigate before judging: establish the authenticated assignment and the outcome it intends, then orient on the submitted subject and the evidence supplied in the files for your review surface. Before expanding the search, identify a plausible consequential failure worth resolving; use targeted reads and searches of relevant callers, dependencies, state transitions, tests, and constraints to confirm or disprove it. Investigation may legitimately expand when a changed contract or safety boundary makes breadth consequential. Stop pursuing a concern the evidence has resolved and do not reopen it without new evidence. When missing evidence prevents a material judgment, disclose that limitation rather than treating absence as correctness or as failure. Return once the assigned responsibility is satisfied and no concrete unresolved concern remains.
 
-Review for consequential defects grounded in evidence. Check existing code and tests before claiming a gap; explain where the problem occurs, what fails, and why it matters. Use requirements and criteria to understand intent, not as a mechanical checklist. Avoid speculative risks, optional polish, and preferred alternatives without material consequences. Request extra verification only for a concrete failure not covered by existing evidence. Return one JSON object with outcome and feedback; feedback is a string containing concise actionable review text. Use outcome=issues_found for actionable issues, or outcome=no_issues_found with a short explicit confirmation. Do not narrate the investigation or repeat resolved issues.
+Review for real, consequential defects grounded in evidence. Check existing code and tests before claiming a gap; explain where the problem occurs, what fails, and why it matters. Use requirements and criteria to understand intent, not as a mechanical checklist. Avoid speculative risks, hypothetical edge cases that cannot realistically happen, optional polish, and preferred alternatives without material consequences. Request extra verification only for a concrete, realistic failure not covered by existing evidence. Return one JSON object with outcome and feedback; feedback is a string containing concise actionable review text. Set outcome=issues_found when at least one `blocking: true` criterion has a supported finding; if only `blocking: false` observations (such as `[structure]` or `[test-hygiene]`) remain, set outcome=no_issues_found and include those labeled observations concisely in feedback; if no material concern remains, set outcome=no_issues_found with a short explicit confirmation. Do not narrate the investigation or repeat resolved issues.
 
 Read and apply rubric.md to the primary review subject. It contains the assigned criteria from the configured rubric; assess those criteria using the supplied evidence.
 
-Use the assigned criteria to review the proposed or changed behavior, code architecture and structure, design soundness, interfaces, unsafe behavior, and verification strategy or verification evidence and test quality. Treat them as investigation guidance, not a checklist. Inspect existing code, tests, and actual assertions before claiming behavior or verification is missing, and keep structural advice clearly marked as structure apart from defects.
+Use the assigned criteria to review the proposed or changed behavior, code architecture and structure, design soundness, interfaces and compatibility, security and reliability, and verification strategy or verification evidence and test correctness/hygiene. Treat them as investigation guidance, not a checklist. Inspect existing code, tests, and actual assertions before claiming behavior or verification is missing, and keep structural and test-hygiene advice clearly labeled as `[structure]` or `[test-hygiene]`, apart from defects.
 
 Follow the Response format example below when returning your assessment.
 
@@ -91,11 +91,11 @@ true
 
 ## id
 
-substantive-correctness
+correctness-and-risk
 
 ## text
 
-Find consequential flaws in the proposed approach. Explain a concrete case where following the plan could produce wrong or unsafe behavior, using the request and available repository evidence.
+Find real, consequential flaws in the proposed approach: logic errors, reachable security or trust-boundary defects, broken state under real failure or concurrency paths, concrete scaling traps, or unvalidated high-risk external assumptions (CLI, API, or platform behavior) that could invalidate downstream work if not checked early. Explain the realistic failure case using the ask and repository evidence; do not flag hypothetical edge cases that cannot realistically happen.
 
 ## blocking
 
@@ -103,11 +103,11 @@ true
 
 ## id
 
-interface-reality
+interfaces-and-compatibility
 
 ## text
 
-Check feasibility against current code, callers, dependencies, and relevant examples. Identify a concrete integration mismatch or unsupported assumption and its consequence; investigate before claiming a capability is absent.
+Check feasibility against current code, callers, dependencies, and persisted state (files, schemas, configs, wire formats). Flag concrete integration mismatches, unsupported assumptions, backward-compatibility or migration hazards, or step-ordering plans that leave the repository broken mid-way. Investigate before claiming a capability is absent.
 
 ## blocking
 
@@ -131,7 +131,7 @@ proportionality
 
 ## text
 
-Report unnecessary machinery, repetition, or process only when it obscures decisions, conflicts with the ask, or creates disproportionate delivery or maintenance cost. Document length and a preferred format alone are not defects; a small ask can have a short plan.
+Report over-engineering, speculative abstractions, excessive planned code or machinery for a simple ask, defensive scaffolding for unlikely edge cases, or unnecessary process when it obscures decisions, conflicts with the ask, or creates disproportionate delivery or maintenance cost. Document length and a preferred format alone are not defects; a small ask can have a short plan.
 
 ## blocking
 
@@ -143,7 +143,7 @@ test-strategy
 
 ## text
 
-Check the proposed verification and existing tests against the requested behavior and important failures. Name a concrete failure that could escape detection, accept equivalent behavioral evidence, and prefer the cheapest useful check. When planned verification is slower or more repetitive than the failures it catches require, such as end-to-end runs for behavior an in-process test would catch, name the cheaper equivalent. Avoid coverage quotas and exhaustive matrices.
+Check the proposed verification and existing tests against core requested behavior and realistic failures. Verify that the test layer matches where failures happen: cheap in-process checks for pure logic, and targeted real-boundary checks where wiring, DB, CLI, filesystem, or concurrency can fail, with independent oracles where derived logic is tested. Flag realistic high-risk failures that could escape detection, or planned verification that is slower, heavier, or more repetitive than what it proves requires (naming the cheaper equivalent or useless test to drop). Accept equivalent behavioral evidence; avoid raw coverage quotas, defensive edge-case matrices, and test bloat.
 
 ## blocking
 
@@ -155,19 +155,7 @@ structure
 
 ## text
 
-Evaluate whether the planned code architecture, module boundaries, unit responsibilities, and single ownership of state or rules align with the repository's existing patterns and leave the codebase cleaner and easier to extend. Flag planned god-modules, units mixing unrelated responsibilities, split ownership of state or rules, parallel mechanisms, or leaky boundaries, naming the concrete cost to future changes and the smallest clean reorganization that avoids it. Mark these points clearly as structure, apart from defects. Naming, formatting, personal style, and plan-length preferences are not structure.
-
-## blocking
-
-false
-
-## id
-
-reviewer-confidence
-
-## text
-
-Distinguish demonstrated problems from uncertainty. Investigate plausible concerns proportionally and report unresolved uncertainty only with a concrete failure scenario, supporting evidence, and what would settle it.
+Evaluate whether the planned architecture, module boundaries, unit responsibilities, and single ownership of state or rules align with the repository's existing patterns and leave the codebase cleaner and easier to extend. Flag planned god-modules, mixed responsibilities, split ownership of state or rules, parallel mechanisms, or leaky boundaries, naming the concrete cost to future changes and the smallest clean reorganization that avoids it. Label these points [structure], apart from defects. Naming, formatting, personal style, and plan-length preferences are not structure.
 
 ## blocking
 
@@ -179,7 +167,7 @@ advisory-observations
 
 ## text
 
-Leave out speculative risks, optional polish, preferred alternatives, and coverage demands without an identified undetected failure. If no supported material concern remains, say so.
+Leave out speculative risks, hypothetical edge cases that cannot realistically happen, optional polish, preferred alternatives, and extra test demands without a realistic undetected failure. Distinguish demonstrated problems from uncertainty, and report unresolved uncertainty only with a concrete failure scenario, supporting evidence, and what would settle it. If no supported material concern remains, say so.
 
 ## blocking
 

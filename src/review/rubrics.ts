@@ -32,7 +32,7 @@ export function reviewCriterionIds(
 ): readonly string[] {
   // Scope is a property of the authenticated assignment and rubric, never of route availability:
   // `counter-reviewer` ("general") owns every criterion in the stage rubric (including
-  // verification evidence, test quality, and structure).
+  // verification evidence, test correctness/hygiene, and structure).
   return Object.freeze(rubric.criteria.map((criterion) => criterion.id));
 }
 

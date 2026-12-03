@@ -34,7 +34,7 @@ Pass any full model ID (`gpt-*`, `claude-*`, `gemini-*`, or a model paired with 
 ### Roles and efforts when a model is named
 
 - When the user **names a specific model** without explicitly naming roles:
-  - Set `roles` to `["counter-reviewer"]` and `review_routes` for `counter-reviewer` to `{ "model": "<id>", "effort": "<requested effort or high>" }`, because `counter-reviewer` already covers code, architecture/structure, verification evidence, and test quality in one pass.
+  - Set `roles` to `["counter-reviewer"]` and `review_routes` for `counter-reviewer` to `{ "model": "<id>", "effort": "<requested effort or high>" }`, because `counter-reviewer` already covers code, architecture/structure, verification evidence, and test correctness/hygiene in one pass.
   - Include `adjudicator` as well when the user asks for constitution review or a full review.
 - When the user **does not name a model**: omit `review_routes` and `roles` so all applicable roles (`counter-reviewer` and, when active constitution rules exist, `adjudicator`) run under `.archflow/config.yaml` (or shipped defaults).
 
@@ -50,7 +50,7 @@ Pass any full model ID (`gpt-*`, `claude-*`, `gemini-*`, or a model paired with 
    - `paths`: unique repository-relative file paths (no directories, nothing under `.git` or `.archflow/tasks`). For `implementation`, gather every changed file against `HEAD` and every non-ignored untracked file (`git diff HEAD --name-only` and `git ls-files --others --exclude-standard`), excluding any nested repository directories. For `plan`, list the files the plan intends to add, change, or delete.
    - `ask`: what the human asked for, including any focus notes from this invocation.
    - `plan`: concise summary of the plan or approach followed (nonblank).
-   - `verification` (required for `implementation`): exact checks run and their results, or plainly state what has not been run yet — never fabricate test results.
+   - `verification` (required for `implementation`): exact checks run, their results, and durations when available, or plainly state what has not been run yet — never fabricate test results.
    - `review_routes` and `roles`: included as determined above.
 6. Run the review with the active client as `--producer` (`claude`, `codex`, or `antigravity`):
 
@@ -63,7 +63,7 @@ archflow-local review --producer <claude|codex|antigravity> --input <tmp>/payloa
 Translate the result into a concise, conversational summary for the human — keep raw JSON, digests, internal paths, and protocol codes out of the response unless asked for diagnostics:
 
 - State which reviewer roles and models actually ran and their outcomes.
-- List every concrete finding clearly (location, issue, and why it matters) along with your honest assessment of which ones are real bugs to fix versus points you would push back on and why.
+- List every concrete finding clearly (location, issue, and why it matters) along with your honest assessment of which ones are real bugs to fix versus points you would push back on and why. Read `feedback` even when `outcome` is `no_issues_found`, and surface any non-blocking `[structure]` or `[test-hygiene]` observations separately from blocking defects.
 - **Honor every `human_review_reasons` entry:** present each one plainly so the human can decide before accepting the work.
 - If the review failed (`ok: false` or a failed role), report any partial findings that arrived together with why the missing role failed — never substitute your own review for a failed counter-review.
 - Invoking this skill authorizes running the review only: do not edit repository files or commit unless the human asks you to apply the fixes. Offer to fix the valid findings and let them choose.

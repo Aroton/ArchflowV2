@@ -7,7 +7,7 @@
 #
 # [roles] is a comma-separated subset of counter-reviewer and adjudicator (the constitution reviewer). Omit it to run
 # all applicable roles (counter-reviewer — covering behavior, code architecture/structure, verification evidence, and
-# test quality in one pass — and, when active rules exist, adjudicator), as plan reviews and milestone gates do. Name
+# test correctness/hygiene in one pass — and, when active rules exist, adjudicator), as plan reviews and milestone gates do. Name
 # counter-reviewer alone for a task's first review or delta review of a fix, or one failed role to retry.
 #
 # <out-dir> must hold ask.txt and plan.txt, plus verification.txt for an implementation review. The script writes

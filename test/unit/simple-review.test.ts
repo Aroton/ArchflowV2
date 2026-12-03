@@ -101,7 +101,8 @@ describe("standalone simple review", () => {
     expect(calls[2]!.envelope.rubric).toEqual(implementationRubric.value.rubric);
     expect(calls[2]!.envelope.assignment.criterion_ids).toEqual(implementationRubric.value.rubric.criteria.map((criterion) => criterion.id));
     expect(calls[2]!.envelope.assignment.criterion_ids).toContain("verification-evidence");
-    expect(calls[2]!.envelope.assignment.criterion_ids).toContain("test-quality");
+    expect(calls[2]!.envelope.assignment.criterion_ids).toContain("test-correctness");
+    expect(calls[2]!.envelope.assignment.criterion_ids).toContain("test-hygiene");
     expect(calls[2]!.envelope.assignment.criterion_ids).toContain("structure");
     expect(await readdir(root)).not.toContain(".archflow");
     expect(JSON.stringify(implementation)).not.toMatch(/next_action|implementation_recommendation|task_id|phase_instance/);
@@ -140,12 +141,13 @@ describe("standalone simple review", () => {
     expect(text(implAdjudicator)).toContain("Judge every supplied rule");
     expect(text(planAdjudicator)).toContain("exactly one judgment per supplied rule slot");
     expect(text(planAdjudicator)).toContain("trigger must report not-matched");
-    // The unified counter-reviewer covers behavior, architecture/structure, and verification/test quality.
+    // The unified counter-reviewer covers behavior, architecture/structure, and verification/test correctness & hygiene.
     for (const instruction of [planGeneral, implGeneral]) {
       expect(text(instruction)).toContain("code architecture and structure");
-      expect(text(instruction)).toContain("verification evidence and test quality");
+      expect(text(instruction)).toContain("verification evidence and test correctness/hygiene");
       expect(text(instruction)).toContain("actual assertions");
-      expect(text(instruction)).toContain("marked as structure apart from defects");
+      expect(text(instruction)).toContain("clearly labeled as `[structure]` or `[test-hygiene]`, apart from defects");
+      expect(text(instruction)).toContain("`blocking: true`");
     }
     // Standalone delivery never promises workflow patches, diff files, or task artifacts. Rule
     // text is subject evidence and may name policy paths, so only instructions and scope bind.
