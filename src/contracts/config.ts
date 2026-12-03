@@ -9,7 +9,7 @@ import { parseSingleYamlDocument } from "./yaml.js";
  * reviewing unchanged (the parsed value passes through, so their config digest does not move).
  * The shipped template no longer writes them. The legacy allowance:
  * - top level: `implementation`, `repositories`, `max_attempts` accept any value;
- * - roles: the retired `producer` and `effort-reviewer` routes keep their route shape;
+ * - roles: the retired `producer`, `test-reviewer`, and `effort-reviewer` routes keep their route shape;
  * - overrides: `explore`, `prd`, `design` keep the roles shape (review routes only
  *   `phase-design` and `phase-impl`);
  * - `approval_rules.subjects`: `prd` and `design` are accepted and never match, because a plan
@@ -17,7 +17,7 @@ import { parseSingleYamlDocument } from "./yaml.js";
  */
 
 // The producer is the connected host, never a config role.
-export const ROUTING_ROLES = ["counter-reviewer", "test-reviewer", "adjudicator"] as const;
+export const ROUTING_ROLES = ["counter-reviewer", "adjudicator"] as const;
 const REASONING_EFFORTS = ["low", "medium", "high", "xhigh", "max", "ultra"] as const;
 export const WORKFLOW_SUBJECTS = ["prd", "design", "phase-design", "phase-impl"] as const;
 export type WorkflowSubject = (typeof WORKFLOW_SUBJECTS)[number];
@@ -40,8 +40,8 @@ export const configRolesSchema = z.object({
   producer: configRouteSchema.optional(),
   "counter-reviewer": singleOrArrayRoutesSchema.optional(),
   "counter-reviewers": z.array(configRouteSchema).min(1).optional(),
-  "test-reviewer": configRouteSchema.optional(),
   // Legacy, accepted and ignored (see above).
+  "test-reviewer": configRouteSchema.optional(),
   "effort-reviewer": configRouteSchema.optional(),
   adjudicator: configRouteSchema.optional(),
 }).strict();

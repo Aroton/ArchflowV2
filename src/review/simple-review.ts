@@ -48,14 +48,14 @@ export async function runSimpleReview(raw: SimpleReviewInput, context: SimpleRev
     const captured = await captureSimpleContext(context.working_directory, input, context.signal);
     const { policy } = captured;
     const host = context.host;
-    // Reuse existing configured routing, approval rules, and specialist partition only.
+    // Reuse existing configured routing, approval rules, and role recipes.
     const policyPhaseKind = input.stage === "plan" ? "phase-design" : "phase-impl";
     const rubricResult = await loadCanonicalRubricForSimpleStage(input.stage);
     if (!rubricResult.ok) return failure("CONFIG_INVALID", "The installed review rubric is missing or invalid.");
     const rubric = rubricResult.value.rubric;
-    const applicable: Array<"counter-reviewer" | "test-reviewer" | "adjudicator"> = ["counter-reviewer", "test-reviewer"];
+    const applicable: Array<"counter-reviewer" | "adjudicator"> = ["counter-reviewer"];
     if (policy.rules.length > 0) applicable.push("adjudicator");
-    // A caller may name a subset: a follow-up pass re-checks one concern without repeating the others.
+    // Only dispatch roles the caller asked for, or every applicable role when omitted.
     const roles = input.roles === undefined ? applicable : applicable.filter((role) => input.roles!.includes(role));
     if (roles.length === 0) throw new SimpleReviewError("INPUT_INVALID", "Review input is invalid: roles: none of the requested roles applies here (the constitution reviewer needs at least one active rule).");
     const constitutionRequested = roles.includes("adjudicator");
@@ -89,8 +89,7 @@ export async function runSimpleReview(raw: SimpleReviewInput, context: SimpleRev
     const outcomes = await serializeDispatchAll(selected.map((selection) => async () => {
       const { role, reviewer_id, route } = selection;
       try {
-        const assignment = role === "adjudicator" ? undefined : reviewAssignment(reviewer_id,
-          role === "test-reviewer" ? "tests" : "general", policyPhaseKind, rubric);
+        const assignment = role === "adjudicator" ? undefined : reviewAssignment(reviewer_id, "general", policyPhaseKind, rubric);
         const request = role === "adjudicator"
           ? envelope("adjudication", { ...common,
             rules: policy.rules.map((rule, index) => ({ slot: slots[index]!.slot, text: rule.text,

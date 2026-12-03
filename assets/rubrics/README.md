@@ -26,13 +26,13 @@ no finding taxonomy, special IDs, or agreement on every suggestion. The producer
 resolves supported material concerns and finishes when none remain.
 
 Plan review judges what makes a good plan: fidelity to the ask, feasibility in
-current code, consequential decisions, proportional scope, and useful
-verification. A finding names the missing decision or failure and its
-consequence; plan length, a preferred representation, or a model recommendation
-alone is not a defect. Its test reviewer assesses whether the planned
-verification would expose important failures. Implementation review judges
-actual behavior and the supplied verification evidence; implementation notes and
-raw logs are supporting evidence when provided.
+current code, consequential decisions, proportional scope, planned code
+architecture and structure, and useful verification. A finding names the
+missing decision or failure and its consequence; plan length, a preferred
+representation, or a model recommendation alone is not a defect. Implementation
+review judges actual behavior, code architecture and structure, and the
+supplied verification evidence and test quality; implementation notes and raw
+logs are supporting evidence when provided.
 
 The shared reviewer prompt carries this standard to every assigned role. The
 criterion IDs and `blocking` fields remain part of the existing rubric format;
@@ -50,11 +50,9 @@ rubric fields into finding-level verdicts or completion authority.
 - Criterion order is significant. The rubric digest and the review contract
   both depend on it; keep `schema_version` quoted (`"1"`) so YAML parses it as
   a string.
-- Plan and implementation review partition their ordered criteria between
-  general reviewers and a dedicated `test-reviewer`. The specialist owns
-  `test-strategy` for plans, and `verification-evidence` plus `test-quality` for
-  implementation. Older configurations with no explicit route use the shipped
-  test-reviewer default; general review never inherits the test-owned criteria.
+- `counter-reviewer` receives every criterion in the stage rubric — including
+  `test-strategy` and `structure` for plans, and `verification-evidence`,
+  `test-quality`, and `structure` for implementation.
 - A missing or invalid file fails the review closed with `CONFIG_INVALID`,
   naming the file — there is no silent fallback to a previous rubric.
 - These files ship in the install bundle and are never scaffolded into target

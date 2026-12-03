@@ -20,10 +20,9 @@ export const simpleReviewInputSchema = z.object({
   verification: text.optional(),
   review_routes: z.object({
     "counter-reviewer": configRouteSchema.optional(),
-    "test-reviewer": configRouteSchema.optional(),
     adjudicator: configRouteSchema.optional(),
   }).strict().optional(),
-  roles: z.array(z.enum(["counter-reviewer", "test-reviewer", "adjudicator"])).min(1)
+  roles: z.array(z.enum(["counter-reviewer", "adjudicator"])).min(1)
     .refine((roles) => new Set(roles).size === roles.length, "roles must be unique").optional()
     .describe("Reviewer roles to dispatch in this pass. Omit to run every applicable role; name a subset to re-check one concern or retry one failed role."),
   expected_policy_digest: digest.optional().describe("For implementation, carry the policy_digest returned by plan review to detect policy drift before dispatch."),
@@ -32,10 +31,10 @@ export const simpleReviewInputSchema = z.object({
     ctx.addIssue({ code: "custom", path: ["verification"], message: "implementation review requires verification evidence (including checks unavailable or not applicable)" });
   }
 });
-const role = z.enum(["counter-reviewer", "test-reviewer", "adjudicator"]);
+const role = z.enum(["counter-reviewer", "adjudicator"]);
 const route = configRouteSchema.extend({ adapter: text, family: text }).strict();
 const report = z.union([
-  reviewReportOutputSchema.extend({ role: z.enum(["counter-reviewer", "test-reviewer"]), reviewer_id: text, route, usage: dispatchUsageSchema.optional() }).strict(),
+  reviewReportOutputSchema.extend({ role: z.literal("counter-reviewer"), reviewer_id: text, route, usage: dispatchUsageSchema.optional() }).strict(),
   z.object({ role: z.literal("adjudicator"), reviewer_id: text, route, report: z.string(), usage: dispatchUsageSchema.optional() }).strict(),
 ]);
 const judgment = adjudicationJudgmentV2Schema.extend({ rule_id: text, rule_version: z.number().int().positive() }).strict();

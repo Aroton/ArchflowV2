@@ -13,8 +13,8 @@ import { loadTestRubric } from "../helpers/rubrics.js";
 // deliberately, never casually: a changed digest is changed review policy for every
 // installed bundle.
 const PINNED_RUBRIC_DIGESTS = Object.freeze({
-  "simple-plan-v1": "4d9d7e6673499cae4f3078fe05413de9b59690a12584b29d162acd8923e35f6a",
-  "implementation-v1": "83382c80eaedb22f1bdece1d44757fa92f9b866992ad87b6a4ea94bfe24499c2",
+  "simple-plan-v1": "483bc874f984df35e2920ecfe93e8297d7ac2baf7036fd876ec4f9e5a908ec67",
+  "implementation-v1": "7057b638128221de8c0d68f91347c0a27217de9266c9f1c3a52c949a0b95ebf6",
 } satisfies Record<CanonicalRubricId, string>);
 
 const roots: string[] = [];
@@ -87,22 +87,22 @@ describe("canonical counter-review rubrics", () => {
     expect(implementation.value).toEqual(await loadTestRubric("phase-impl"));
 
     const general = reviewAssignment("general", "general", "phase-design", plan.value.rubric);
-    const tests = reviewAssignment("tests", "tests", "phase-design", plan.value.rubric);
-    expect(tests.criterion_ids).toEqual(["test-strategy"]);
-    expect(general.criterion_ids).not.toContain("test-strategy");
+    expect(general.criterion_ids).toEqual(plan.value.rubric.criteria.map((criterion) => criterion.id));
     expect(general.criterion_ids).toContain("decision-readiness");
+    expect(general.criterion_ids).toContain("test-strategy");
+    expect(general.criterion_ids).toContain("structure");
     expect(general.criterion_ids).not.toContain("predecessor-guarantees");
-    expect(new Set([...general.criterion_ids, ...tests.criterion_ids])).toEqual(
-      new Set(plan.value.rubric.criteria.map((criterion) => criterion.id)),
-    );
   });
 
-  it("pins the shape of the quality, shortcut, and confidence criteria", async () => {
+  it("pins the shape of the quality, shortcut, structure, and confidence criteria", async () => {
+    const plan = await loadTestRubric("phase-design");
     const implementation = await loadTestRubric("phase-impl");
     const byId = new Map(implementation.rubric.criteria.map((criterion) => [criterion.id, criterion]));
     expect(byId.get("test-quality")?.blocking).toBe(true);
     expect(byId.get("anti-shortcut")?.blocking).toBe(true);
-    for (const rubric of [await loadTestRubric("phase-design"), implementation]) {
+    for (const rubric of [plan, implementation]) {
+      const structure = rubric.rubric.criteria.find((criterion) => criterion.id === "structure");
+      expect(structure?.blocking).toBe(false);
       const last = rubric.rubric.criteria[rubric.rubric.criteria.length - 1];
       expect(last?.id).toBe("advisory-observations");
       const confidence = rubric.rubric.criteria.find((criterion) => criterion.id === "reviewer-confidence");
@@ -130,37 +130,35 @@ describe("canonical counter-review rubrics", () => {
     expect(substantive).toContain("pre-existing unrelated defects");
   });
 
-  it("partitions test review without duplicating criteria", async () => {
+  it("assigns the full stage rubric to the counter-reviewer without duplicating criteria", async () => {
     const plan = await loadTestRubric("phase-design");
     const implementation = await loadTestRubric("phase-impl");
     const planGeneral = reviewAssignment("general", "general", "phase-design", plan.rubric);
-    const planTests = reviewAssignment("test", "tests", "phase-design", plan.rubric);
     const implementationGeneral = reviewAssignment("general", "general", "phase-impl", implementation.rubric);
-    const implementationTests = reviewAssignment("test", "tests", "phase-impl", implementation.rubric);
 
-    expect(planTests.criterion_ids).toEqual(["test-strategy"]);
+    expect(planGeneral.criterion_ids).toEqual(plan.rubric.criteria.map((criterion) => criterion.id));
     expect(planGeneral.criterion_ids).toContain("decision-readiness");
     expect(planGeneral.criterion_ids).toContain("interface-reality");
-    expect(implementationTests.criterion_ids).toEqual(["verification-evidence", "test-quality"]);
-    for (const [rubric, general, tests] of [
-      [plan.rubric, planGeneral, planTests],
-      [implementation.rubric, implementationGeneral, implementationTests],
-    ] as const) {
-      expect(new Set([...general.criterion_ids, ...tests.criterion_ids])).toEqual(
-        new Set(rubric.criteria.map((criterion) => criterion.id)),
-      );
-      expect(general.criterion_ids.some((id) => tests.criterion_ids.includes(id))).toBe(false);
+    expect(planGeneral.criterion_ids).toContain("test-strategy");
+    expect(planGeneral.criterion_ids).toContain("structure");
+
+    expect(implementationGeneral.criterion_ids).toEqual(implementation.rubric.criteria.map((criterion) => criterion.id));
+    expect(implementationGeneral.criterion_ids).toContain("verification-evidence");
+    expect(implementationGeneral.criterion_ids).toContain("test-quality");
+    expect(implementationGeneral.criterion_ids).toContain("structure");
+
+    for (const assignment of [planGeneral, implementationGeneral]) {
+      expect(new Set(assignment.criterion_ids).size).toBe(assignment.criterion_ids.length);
     }
   });
 
-  it("refuses an assignment whose focus has no criteria in the rubric", async () => {
+  it("refuses an assignment when the rubric has no criteria", async () => {
     const plan = await loadTestRubric("phase-design");
-    const testsOnly = { ...plan.rubric, criteria: plan.rubric.criteria.filter((criterion) => criterion.id === "test-strategy") };
-    expect(reviewAssignment("test", "tests", "phase-design", testsOnly).criterion_ids).toEqual(["test-strategy"]);
-    expect(() => reviewAssignment("general", "general", "phase-design", testsOnly)).toThrow(/not applicable/iu);
+    const empty = { ...plan.rubric, criteria: [] };
+    expect(() => reviewAssignment("general", "general", "phase-design", empty)).toThrow(/not applicable/iu);
   });
 
-  it("asks the test reviewer for economical distinct coverage, not raw test volume", async () => {
+  it("asks the counter-reviewer for economical distinct coverage without nitpicking, not raw test volume", async () => {
     const plan = await loadTestRubric("phase-design");
     const implementation = await loadTestRubric("phase-impl");
     const policy = [
@@ -173,6 +171,7 @@ describe("canonical counter-review rubrics", () => {
     expect(policy).toMatch(/slower than what it proves requires/iu);
     expect(policy).toMatch(/repeats the protection of another test/iu);
     expect(policy).toMatch(/name the cheaper/iu);
+    expect(policy).toMatch(/do not request extra assertions or coverage padding/iu);
     expect(policy).toMatch(/raw coverage/iu);
   });
 

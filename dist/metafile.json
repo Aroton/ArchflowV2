@@ -1,7 +1,7 @@
 {
   "inputs": {
     "assets/review-inputs.yaml": {
-      "bytes": 8769,
+      "bytes": 7767,
       "imports": []
     },
     "node_modules/yaml/dist/compose/compose-collection.js": {
@@ -3025,7 +3025,7 @@
       ]
     },
     "src/contracts/config.ts": {
-      "bytes": 6346,
+      "bytes": 6347,
       "format": "esm",
       "imports": [
         {
@@ -3188,7 +3188,7 @@
       ]
     },
     "src/contracts/simple-review.ts": {
-      "bytes": 4624,
+      "bytes": 4523,
       "format": "esm",
       "imports": [
         {
@@ -3400,7 +3400,7 @@
       ]
     },
     "src/dispatch/routing.ts": {
-      "bytes": 8317,
+      "bytes": 7560,
       "format": "esm",
       "imports": [
         {
@@ -3809,7 +3809,7 @@
       "imports": []
     },
     "src/review/envelopes.ts": {
-      "bytes": 3471,
+      "bytes": 3462,
       "format": "esm",
       "imports": [
         {
@@ -3835,7 +3835,7 @@
       ]
     },
     "src/review/inputs.ts": {
-      "bytes": 12834,
+      "bytes": 12694,
       "format": "esm",
       "imports": [
         {
@@ -3923,7 +3923,7 @@
       ]
     },
     "src/review/rubrics.ts": {
-      "bytes": 6203,
+      "bytes": 5974,
       "format": "esm",
       "imports": [
         {
@@ -4030,7 +4030,7 @@
       ]
     },
     "src/review/simple-review.ts": {
-      "bytes": 12417,
+      "bytes": 12306,
       "format": "esm",
       "imports": [
         {
@@ -4118,7 +4118,7 @@
   },
   "outputs": {
     "archflow-local.mjs": {
-      "bytes": 992098,
+      "bytes": 989944,
       "entryPoint": "src/local/main.ts",
       "exports": [],
       "imports": [
@@ -4370,7 +4370,7 @@
       ],
       "inputs": {
         "assets/review-inputs.yaml": {
-          "bytesInOutput": 8885
+          "bytesInOutput": 7870
         },
         "node_modules/yaml/dist/compose/compose-collection.js": {
           "bytesInOutput": 3237
@@ -4862,7 +4862,7 @@
           "bytesInOutput": 975
         },
         "src/contracts/simple-review.ts": {
-          "bytesInOutput": 4448
+          "bytesInOutput": 4347
         },
         "src/contracts/trust.ts": {
           "bytesInOutput": 253
@@ -4886,7 +4886,7 @@
           "bytesInOutput": 7782
         },
         "src/dispatch/routing.ts": {
-          "bytesInOutput": 5566
+          "bytesInOutput": 5058
         },
         "src/dispatch/usage-log.ts": {
           "bytesInOutput": 1527
@@ -4934,7 +4934,7 @@
           "bytesInOutput": 1563
         },
         "src/review/inputs.ts": {
-          "bytesInOutput": 10970
+          "bytesInOutput": 10800
         },
         "src/review/internal-error-log.ts": {
           "bytesInOutput": 714
@@ -4943,13 +4943,13 @@
           "bytesInOutput": 1434
         },
         "src/review/rubrics.ts": {
-          "bytesInOutput": 3621
+          "bytesInOutput": 3366
         },
         "src/review/simple-context.ts": {
           "bytesInOutput": 8730
         },
         "src/review/simple-review.ts": {
-          "bytesInOutput": 10080
+          "bytesInOutput": 9975
         }
       }
     }

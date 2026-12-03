@@ -12,7 +12,7 @@ Review for consequential defects grounded in evidence. Check existing code and t
 
 Read and apply rubric.md to the primary review subject. It contains the assigned criteria from the configured rubric; assess those criteria using the supplied evidence.
 
-Use the assigned criteria to focus on the changed work, design soundness, interfaces, unsafe behavior, and verification where assigned. Treat them as investigation guidance, not a checklist. Reading tests can resolve behavior questions, but it does not transfer the test reviewer’s responsibility to you. Leave test-owned criteria to the test reviewer.
+Use the assigned criteria to review the proposed or changed behavior, code architecture and structure, design soundness, interfaces, unsafe behavior, and verification strategy or verification evidence and test quality. Treat them as investigation guidance, not a checklist. Inspect existing code, tests, and actual assertions before claiming behavior or verification is missing, and keep structural advice clearly marked as structure apart from defects.
 
 Follow the Response format example below when returning your assessment.
 
@@ -121,6 +121,30 @@ true
 
 ## id
 
+verification-evidence
+
+## text
+
+Check the supplied verification evidence, including implementation notes or log excerpts when provided, and relevant code and tests. Raw logs are optional supporting evidence; a digest identifies bytes, not execution. Do not infer success from omitted output or demand a complete raw log when available evidence supports the behavior. Report missing, failed, or misleading verification when it leaves an important behavior or safety boundary unsupported, whether or not the plan requested that check; explain the concrete failure that remains undetected.
+
+## blocking
+
+true
+
+## id
+
+test-quality
+
+## text
+
+Assess distinct regression protection using existing tests and their actual assertions. Report broken tests, assertions that cannot fail for the failure they claim to catch, untested consequential failure paths, or needlessly slow or redundant tests. Identify a concrete failure that could escape detection before requesting coverage, accept an equivalent oracle at another layer, and do not request extra assertions or coverage padding when the behavior is already exercised. Prefer the cheapest credible check, and weigh what a test costs alongside what it catches: when a test is slower than what it proves requires, such as a spawned process, a real delay, or a fixture rebuilt per case for behavior an in-process test would catch, or when it repeats the protection of another test, name the cheaper test or the test to remove that keeps the same failure detected. Use reported durations when they are supplied. Avoid raw coverage targets, exhaustive matrices, and test-structure preferences.
+
+## blocking
+
+true
+
+## id
+
 anti-shortcut
 
 ## text
@@ -173,7 +197,7 @@ structure
 
 ## text
 
-Judge how the change leaves the code organized: whether each changed module, class, or function still has one clear responsibility, whether each piece of state and each rule has one owner, and whether the change follows the repository's existing patterns instead of adding a parallel one. Report a structural problem the change introduced or materially worsened, such as a unit that now mixes unrelated responsibilities, the same state or rule kept in two places, or logic placed where the next change will not look for it. Name the concrete cost to whoever changes this code next and the smallest reorganization that removes it. Mark these points as structure, apart from defects: they are advice on the shape of the code, not a claim that it misbehaves. Duplicated logic with a divergence risk stays under duplication. Naming, formatting, and personal style are not structure.
+Actively evaluate code architecture and organization on the changed path: whether module, class, and function boundaries keep a single clear responsibility instead of growing god-modules or bolting unrelated responsibilities onto an existing unit; whether each piece of state, rule, and registry or abstraction has a single owner instead of parallel implementations, duplicated sources of truth, or leaky boundary abstractions; and whether the change aligns with the repository's existing architecture and patterns so it leaves the codebase cleaner and easier for the next agent or engineer to extend. Report concrete structural problems the change introduced or materially worsened, naming the concrete cost to future changes and the smallest clean reorganization that removes it. Mark these points clearly as structure, apart from defects: they are advice on the shape of the code, not a claim that it misbehaves. Duplicated logic with a divergence risk stays under duplication. Exclude naming, formatting, and personal style.
 
 ## blocking
 

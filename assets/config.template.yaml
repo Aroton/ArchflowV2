@@ -26,12 +26,6 @@ roles:
   counter-reviewer:
     model: gpt-6.2-sol
     effort: high
-  # Reviews the tests and verification. Configs without this role receive this
-  # Sol 6.2/low route as the final fallback; general reviewers never inherit the
-  # test-owned criteria.
-  test-reviewer:
-    model: gpt-6.2-sol
-    effort: low
   adjudicator:
     model: gemini-4-hydrogen-high
     effort: high

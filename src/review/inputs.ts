@@ -22,8 +22,8 @@ export class ReviewInputError extends Error {
 export const REVIEW_PROMPT_BYTE_LIMIT = 16 * 1024;
 const names = ["subject", "verification", "rules", "rubric", "repository"] as const;
 const recipe = z.object({ instructions: z.array(z.string().min(1)).min(1), inputs: z.array(z.enum(names)).min(1) }).strict();
-const roles = z.object({ general: recipe, tests: recipe, constitution: recipe }).strict();
-const phaseRecipe = z.object({ rubric: z.object({ file: z.string().regex(/^rubrics\/[a-z-]+\.yaml$/u), id: z.enum(["simple-plan-v1", "implementation-v1"]), test_criteria: z.array(z.string().min(1)) }).strict(), reviewers: roles }).strict();
+const roles = z.object({ general: recipe, constitution: recipe }).strict();
+const phaseRecipe = z.object({ rubric: z.object({ file: z.string().regex(/^rubrics\/[a-z-]+\.yaml$/u), id: z.enum(["simple-plan-v1", "implementation-v1"]) }).strict(), reviewers: roles }).strict();
 const configurationSchema = z.object({ schema_version: z.literal("1"), instructions: z.record(z.string(), z.string().min(1)), input_guidance: z.record(z.string(), z.object({ title: z.string().min(1), use: z.string().min(1) }).strict()), phases: z.object({ "phase-design": phaseRecipe, "phase-impl": phaseRecipe }).strict() }).strict();
 export type ReviewInputConfiguration = z.infer<typeof configurationSchema>;
 
@@ -44,7 +44,7 @@ export function parseReviewInputConfiguration(value: unknown): ReviewInputConfig
   }
   for (const [phase, phaseConfig] of Object.entries(config.phases)) {
     for (const [roleName, role] of Object.entries(phaseConfig.reviewers)) {
-      if (["general", "tests"].includes(roleName) && (!role.inputs.includes("rubric") || !role.instructions.includes("rubric"))) throw new TypeError(`${phase}/${roleName} must supply and instruct use of the assigned rubric`);
+      if (roleName === "general" && (!role.inputs.includes("rubric") || !role.instructions.includes("rubric"))) throw new TypeError(`${phase}/${roleName} must supply and instruct use of the assigned rubric`);
       if (role.instructions.some(name => config.instructions[name] === undefined)) throw new TypeError("Unknown review instruction block");
       if (new Set(role.inputs).size !== role.inputs.length) throw new TypeError("Duplicate review input group");
     }
@@ -91,7 +91,7 @@ export function prepareReviewInputs(envelope: DispatchEnvelope, outputSchema?: P
   const stage = z.enum(["plan", "implementation"]).parse(subject.stage);
   const phase = STAGE_PHASES[stage];
   const assignment = object(record.assignment);
-  const reviewer = envelope.result_kind === "adjudication" ? "constitution" : assignment.focus === "tests" ? "tests" : "general";
+  const reviewer = envelope.result_kind === "adjudication" ? "constitution" : "general";
   const selected = config.phases[phase].reviewers[reviewer];
   const version = String(subject.subject_digest ?? "server-captured-input");
   const files: ReviewInputFile[] = [];
@@ -110,7 +110,7 @@ export function prepareReviewInputs(envelope: DispatchEnvelope, outputSchema?: P
   if (record.ask !== undefined) add("subject", "ask.md", readable(record.ask), "standalone user ask");
   if (record.paths !== undefined) add("subject", "declared-paths.md", readable(record.paths), "standalone declared paths");
   if (record.verification !== undefined) add("verification", "verification.md", readable(record.verification), "standalone verification");
-  if (reviewer === "general" || reviewer === "tests") {
+  if (reviewer === "general") {
     if (!Array.isArray(object(record.rubric).criteria)) throw new TypeError(`Missing rubric for ${phase}/${reviewer}; refusing to prepare an unscoped review`);
     const assigned = assignment.criterion_ids as string[] | undefined;
     const criteria = (object(record.rubric).criteria as PlainJsonValue[]).filter(criterion => assigned === undefined || assigned.includes(String(object(criterion).id)));

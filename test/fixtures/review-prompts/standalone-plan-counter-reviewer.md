@@ -12,7 +12,7 @@ Review for consequential defects grounded in evidence. Check existing code and t
 
 Read and apply rubric.md to the primary review subject. It contains the assigned criteria from the configured rubric; assess those criteria using the supplied evidence.
 
-Use the assigned criteria to focus on the changed work, design soundness, interfaces, unsafe behavior, and verification where assigned. Treat them as investigation guidance, not a checklist. Reading tests can resolve behavior questions, but it does not transfer the test reviewer’s responsibility to you. Leave test-owned criteria to the test reviewer.
+Use the assigned criteria to review the proposed or changed behavior, code architecture and structure, design soundness, interfaces, unsafe behavior, and verification strategy or verification evidence and test quality. Treat them as investigation guidance, not a checklist. Inspect existing code, tests, and actual assertions before claiming behavior or verification is missing, and keep structural advice clearly marked as structure apart from defects.
 
 Follow the Response format example below when returning your assessment.
 
@@ -95,7 +95,7 @@ substantive-correctness
 
 ## text
 
-Find consequential flaws in the proposed approach. Explain a concrete case where following the plan could produce wrong or unsafe behavior, using the request and available repository evidence. Leave test selection to test-strategy.
+Find consequential flaws in the proposed approach. Explain a concrete case where following the plan could produce wrong or unsafe behavior, using the request and available repository evidence.
 
 ## blocking
 
@@ -136,6 +136,30 @@ Report unnecessary machinery, repetition, or process only when it obscures decis
 ## blocking
 
 true
+
+## id
+
+test-strategy
+
+## text
+
+Check the proposed verification and existing tests against the requested behavior and important failures. Name a concrete failure that could escape detection, accept equivalent behavioral evidence, and prefer the cheapest useful check. When planned verification is slower or more repetitive than the failures it catches require, such as end-to-end runs for behavior an in-process test would catch, name the cheaper equivalent. Avoid coverage quotas and exhaustive matrices.
+
+## blocking
+
+true
+
+## id
+
+structure
+
+## text
+
+Evaluate whether the planned code architecture, module boundaries, unit responsibilities, and single ownership of state or rules align with the repository's existing patterns and leave the codebase cleaner and easier to extend. Flag planned god-modules, units mixing unrelated responsibilities, split ownership of state or rules, parallel mechanisms, or leaky boundaries, naming the concrete cost to future changes and the smallest clean reorganization that avoids it. Mark these points clearly as structure, apart from defects. Naming, formatting, personal style, and plan-length preferences are not structure.
+
+## blocking
+
+false
 
 ## id
 

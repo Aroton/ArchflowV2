@@ -57,10 +57,7 @@
                   },
                   "role": {
                     "type": "string",
-                    "enum": [
-                      "counter-reviewer",
-                      "test-reviewer"
-                    ]
+                    "const": "counter-reviewer"
                   },
                   "reviewer_id": {
                     "type": "string",
@@ -379,7 +376,6 @@
                 "type": "string",
                 "enum": [
                   "counter-reviewer",
-                  "test-reviewer",
                   "adjudicator"
                 ]
               },

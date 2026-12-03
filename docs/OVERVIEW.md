@@ -34,7 +34,7 @@ flowchart TB
     Caller(["Caller: skill, script, or human"])
     Payload["Review payload<br/>stage, ask, plan, base_commit,<br/>paths, verification"]
     Capture["Capture the subject<br/>HEAD must equal base_commit;<br/>changed + untracked + declared files,<br/>config and constitution, as digests"]
-    Route["Choose reviewers<br/>counter-reviewer(s), test-reviewer,<br/>and a constitution reviewer when<br/>active rules exist"]
+    Route["Choose reviewers<br/>counter-reviewer(s) and constitution<br/>reviewer when active rules exist"]
     View["Disposable read-only workspace<br/>primary view = the work<br/>baseline view = the same repo at base_commit"]
     Child["Reviewer child processes<br/>claude / codex / agy<br/>run in parallel"]
     Check["Re-check that nothing moved<br/>files, HEAD, branch, policy"]
@@ -53,11 +53,10 @@ The prompt each reviewer receives is built from `assets/review-inputs.yaml` and 
 
 | Role | Runs | Judges |
 |---|---|---|
-| `counter-reviewer` | always (one per configured route) | the general rubric criteria |
-| `test-reviewer` | always | only the test-owned criteria (the plan's test strategy; an implementation's verification evidence and test quality) |
-| `adjudicator` (the *constitution reviewer*) | only when active constitution rules exist | each rule: compliance, and whether its `review_trigger` matched |
+| `counter-reviewer` | always (one per configured route) | the full stage rubric: correctness, architecture/structure (`structure`), verification evidence (`verification-evidence`), and test quality/strategy (`test-quality` / `test-strategy`) |
+| `adjudicator` (the *constitution reviewer*) | when active constitution rules exist | each rule: compliance, and whether its `review_trigger` matched |
 
-Each role's routes come from `.archflow/config.yaml`, most specific first: `producers.<producer>`, then `overrides.phase-design` (plan) or `overrides.phase-impl` (implementation), then `roles`, with a built-in `gpt-6.2-sol`/low fallback for the test reviewer. A payload may also carry a per-call `review_routes` entry, which replaces the configured routes for that role. A route can name a cc-switch `provider`, which launches the claude CLI through cc-switch so non-Claude models can run behind it.
+Each role's routes come from `.archflow/config.yaml`, most specific first: `producers.<producer>`, then `overrides.phase-design` (plan) or `overrides.phase-impl` (implementation), then `roles` (legacy `roles.test-reviewer` entries, like `roles.effort-reviewer`, are silently ignored for compatibility). A payload may also carry a per-call `review_routes` entry, which replaces the configured routes for that role. A route can name a cc-switch `provider`, which launches the claude CLI through cc-switch so non-Claude models can run behind it.
 
 "The other model family" is a property of the shipped template (a Claude producer is reviewed by GPT, a Codex producer by Claude), not a check. Nothing stops a repository from configuring a same-family reviewer; see [LIMITATIONS.md](LIMITATIONS.md).
 

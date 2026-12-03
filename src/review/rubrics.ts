@@ -26,17 +26,14 @@ export type CanonicalRubric = Readonly<{
 }>;
 
 export function reviewCriterionIds(
-  phaseKind: CounterReviewPhaseKind,
+  _phaseKind: CounterReviewPhaseKind,
   rubric: RubricV1,
-  focus: ReviewFocus,
+  _focus: ReviewFocus,
 ): readonly string[] {
-  const all = rubric.criteria.map((criterion) => criterion.id);
-  const tests = loadReviewInputConfiguration().phases[phaseKind].rubric.test_criteria;
-  if (focus === "tests") return Object.freeze(all.filter((criterion) => tests.includes(criterion)));
-  // Scope is a property of the phase and rubric, never of route availability. Otherwise an
-  // unavailable specialist silently widens the general review and changes the same assignment's
-  // meaning across retries.
-  return Object.freeze(all.filter((criterion) => !tests.includes(criterion)));
+  // Scope is a property of the authenticated assignment and rubric, never of route availability:
+  // `counter-reviewer` ("general") owns every criterion in the stage rubric (including
+  // verification evidence, test quality, and structure).
+  return Object.freeze(rubric.criteria.map((criterion) => criterion.id));
 }
 
 export function reviewAssignment(

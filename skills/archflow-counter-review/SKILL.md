@@ -11,9 +11,9 @@ Run a standalone cross-model counter-review of the current working tree (or a pr
 
 The user may pass any combination of:
 
-- **No arguments:** run every configured role from `.archflow/config.yaml` (or ArchFlow's shipped defaults when none exists).
+- **No arguments:** run all applicable roles (`counter-reviewer` and, when active constitution rules exist, `adjudicator`) from `.archflow/config.yaml` (or ArchFlow's shipped defaults when none exists).
 - **A target model or shorthand** (e.g. `sol-6.2`, `astra-6.2`, `opus`, `fable`, `sonnet`, `hydrogen`, `neon`, or a full model ID such as `gpt-6.2-sol`, `claude-opus-5-5`, `gemini-4-neon-high`): override the reviewer route for this call only using `review_routes` in the payload — never edit `.archflow/config.yaml`.
-- **An optional effort** (`low`, `medium`, `high`, `xhigh`, `max`, `ultra`), **stage** (`plan` or `implementation`), **roles** (`counter-reviewer`, `test-reviewer`, `adjudicator`), or **focus notes** describing what to pay attention to.
+- **An optional effort** (`low`, `medium`, `high`, `xhigh`, `max`, `ultra`), **stage** (`plan` or `implementation`), **roles** (`counter-reviewer`, `adjudicator`), or **focus notes** describing what to pay attention to.
 
 ### Model shorthand resolution
 
@@ -34,10 +34,9 @@ Pass any full model ID (`gpt-*`, `claude-*`, `gemini-*`, or a model paired with 
 ### Roles and efforts when a model is named
 
 - When the user **names a specific model** without explicitly naming roles:
-  - Set `roles` to `["counter-reviewer", "test-reviewer"]`.
-  - Set `review_routes` for `counter-reviewer` to `{ "model": "<id>", "effort": "<requested effort or high>" }`, and for `test-reviewer` to `{ "model": "<id>", "effort": "<requested effort or low>" }`.
+  - Set `roles` to `["counter-reviewer"]` and `review_routes` for `counter-reviewer` to `{ "model": "<id>", "effort": "<requested effort or high>" }`, because `counter-reviewer` already covers code, architecture/structure, verification evidence, and test quality in one pass.
   - Include `adjudicator` as well when the user asks for constitution review or a full review.
-- When the user **does not name a model**: omit `review_routes` and `roles` so every applicable role runs under `.archflow/config.yaml` (or shipped defaults).
+- When the user **does not name a model**: omit `review_routes` and `roles` so all applicable roles (`counter-reviewer` and, when active constitution rules exist, `adjudicator`) run under `.archflow/config.yaml` (or shipped defaults).
 
 ## Preparing and running the review
 

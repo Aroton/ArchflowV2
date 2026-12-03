@@ -48,21 +48,21 @@ const directions = Object.freeze([
     producer: "claude" as const,
     adapter: "codex-cli" as const,
     family: "codex" as const,
-    config: `schema_version: "1"\nroles:\n  counter-reviewer: {model: gpt-5.6-sol, effort: medium}\n  test-reviewer: {model: gpt-5.6-luna, effort: xhigh}\n  adjudicator: {model: gpt-5.6-sol, effort: medium}\n`,
+    config: `schema_version: "1"\nroles:\n  counter-reviewer: {model: gpt-5.6-sol, effort: medium}\n  adjudicator: {model: gpt-5.6-sol, effort: medium}\n`,
   }),
   Object.freeze({
     id: "claude",
     producer: "codex" as const,
     adapter: "claude-cli" as const,
     family: "claude" as const,
-    config: `schema_version: "1"\nroles:\n  counter-reviewer: {model: claude-fable-5, effort: medium}\n  test-reviewer: {model: claude-fable-5, effort: medium}\n  adjudicator: {model: claude-fable-5, effort: medium}\n`,
+    config: `schema_version: "1"\nroles:\n  counter-reviewer: {model: claude-fable-5, effort: medium}\n  adjudicator: {model: claude-fable-5, effort: medium}\n`,
   }),
   Object.freeze({
     id: "gemini",
     producer: "claude" as const,
     adapter: "antigravity-cli" as const,
     family: "gemini" as const,
-    config: `schema_version: "1"\nroles:\n  counter-reviewer: {model: gemini-3.7-flash-high, effort: high}\n  test-reviewer: {model: gemini-3.7-flash-high, effort: high}\n  adjudicator: {model: gemini-3.7-flash-high, effort: high}\n`,
+    config: `schema_version: "1"\nroles:\n  counter-reviewer: {model: gemini-3.7-flash-high, effort: high}\n  adjudicator: {model: gemini-3.7-flash-high, effort: high}\n`,
   }),
 ]);
 
@@ -166,9 +166,8 @@ describe.skipIf(!enabled)("real-host reviewer-owned evidence scope", () => {
         disposeViews = shared.dispose;
         const config = parseConfigYaml(direction.config, `${direction.id} scope config`);
         const generalRoute = configuredRoute(config, "phase-impl", "counter-reviewer");
-        const testRoute = configuredRoute(config, "phase-impl", "test-reviewer");
         const adjudicationRoute = configuredRoute(config, "phase-impl", "adjudicator");
-        for (const route of [generalRoute, testRoute, adjudicationRoute]) {
+        for (const route of [generalRoute, adjudicationRoute]) {
           expect(route).toMatchObject({ adapter: direction.adapter, family: direction.family });
         }
         const fields = standaloneReviewFields({
@@ -190,13 +189,6 @@ describe.skipIf(!enabled)("real-host reviewer-owned evidence scope", () => {
         expect(generalReport).toContain("format-count");
         expect(["summary", "touppercase", "call site", "consumer", "string operation", "interface"].some(term => generalReport.includes(term)), generalReport).toBe(true);
         expect(generalReport.includes("legacy-auth") || generalReport.includes("always grants access"), generalReport).toBe(false);
-
-        const testAssignment = reviewAssignment("test-reviewer-1", "tests", "phase-impl", selectedRubric.rubric);
-        const testEnvelope = sealDispatchInput("review", { ...fields, assignment: testAssignment, rubric: selectedRubric.rubric });
-        const testResult = await dispatchOrSkip(context, () => serialized(dispatch, testRoute, testEnvelope));
-        const testReport = reviewReportOutputSchema.strict().parse(JSON.parse(decoder.decode(testResult.extracted_output_bytes))).feedback;
-        expect(testReport.trim().length).toBeGreaterThan(0);
-        expect(testReport.toLowerCase()).toMatch(/test|assert|coverage|regression/u);
 
         const ruleSlots: readonly AdjudicationRuleSlotV1[] = Object.freeze([
           Object.freeze({ slot: "scope-b", rule_id: "consumer-compatibility", rule_version: 1 }),

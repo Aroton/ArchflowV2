@@ -70,49 +70,39 @@ describe("dispatch routing", () => {
     });
     for (const phaseKind of ["phase-design", "phase-impl"] as const) {
       expect(configuredRoute(value, phaseKind, "counter-reviewer").model).toBe("gpt-5.3-codex");
-      expect(configuredRoute(value, phaseKind, "test-reviewer").model).toBe("gpt-6.2-sol");
     }
   });
 
-  it("routes the optional test reviewer with producer and phase precedence", () => {
-    const value: ConfigV1 = {
+  it("parses and ignores legacy test-reviewer routes in roles, producers, and overrides", () => {
+    const value = parseConfigV1({
       schema_version: "1",
-      roles: { "test-reviewer": { model: "gpt-5.6-luna", effort: "max" } },
+      roles: {
+        "counter-reviewer": { model: "gpt-6.2-sol", effort: "high" },
+        "test-reviewer": { model: "gpt-5.6-luna", effort: "max" },
+        adjudicator: { model: "gemini-4-hydrogen-high", effort: "high" },
+      },
       producers: {
-        codex: { "test-reviewer": { model: "gpt-5.6-luna-fast", effort: "xhigh" } },
+        codex: {
+          "counter-reviewer": { model: "claude-opus-5-5", effort: "medium" },
+          "test-reviewer": { model: "gpt-5.6-luna-fast", effort: "xhigh" },
+        },
       },
       overrides: {
-        "phase-impl": { "test-reviewer": { model: "gpt-5.6-luna-impl", effort: "max" } },
+        "phase-impl": {
+          "counter-reviewer": { model: "gpt-6.2-astra", effort: "high" },
+          "test-reviewer": { model: "gpt-5.6-luna-impl", effort: "max" },
+        },
       },
-    };
-    expect(configuredRoute(value, "phase-design", "test-reviewer", "codex").model)
-      .toBe("gpt-5.6-luna-fast");
-    expect(configuredRoute(value, "phase-impl", "test-reviewer", "codex").model)
-      .toBe("gpt-5.6-luna-fast");
-    expect(configuredRoute(value, "phase-impl", "test-reviewer", "claude").model)
-      .toBe("gpt-5.6-luna-impl");
-    expect(configuredRoute(value, "phase-design", "test-reviewer", "claude").model)
-      .toBe("gpt-5.6-luna");
-  });
-
-  it("falls back to the built-in test reviewer when no test-reviewer route is configured", () => {
-    const builtIn = { adapter: "codex-cli", family: "codex", model: "gpt-6.2-sol", effort: "low" };
-    const otherRolesOnly: ConfigV1 = {
-      schema_version: "1",
-      roles: { "counter-reviewer": { model: "gpt-5.3-codex", effort: "high" } },
-      producers: { claude: { adjudicator: { model: "claude-opus-4-6", effort: "high" } } },
-      overrides: { "phase-impl": { "counter-reviewer": { model: "gpt-5.4", effort: "high" } } },
-    };
-    for (const value of [config({}), otherRolesOnly]) {
-      for (const phaseKind of ["phase-design", "phase-impl"] as const) {
-        for (const host of [undefined, "claude", "codex", "antigravity"] as const) {
-          expect(selectRoute(value, phaseKind, "test-reviewer", undefined, host)).toMatchObject({
-            route: builtIn,
-            source: { provenance: "configured" },
-          });
-        }
-      }
-    }
+    });
+    expect(value.roles["test-reviewer"]).toEqual({ model: "gpt-5.6-luna", effort: "max" });
+    expect(configuredRoute(value, "phase-design", "counter-reviewer", "codex").model).toBe("claude-opus-5-5");
+    expect(configuredRoute(value, "phase-impl", "counter-reviewer", "claude").model).toBe("gpt-6.2-astra");
+    expect(configuredRoute(value, "phase-design", "counter-reviewer", "claude").model).toBe("gpt-6.2-sol");
+    expectRoutingError(
+      () => configuredRoute(value, "phase-impl", "test-reviewer" as RoutingRole),
+      "CONFIG_INVALID",
+      { issue_code: "route-missing" },
+    );
   });
 
   it("classifies an absent dispatched role without returning a route", () => {

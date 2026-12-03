@@ -10,7 +10,7 @@ criteria:
     text: "Check that the plan addresses the user's requested outcome and constraints. Report an omission, contradiction, or scope expansion only when it materially changes the result or creates avoidable delivery cost."
     blocking: true
   - id: substantive-correctness
-    text: "Find consequential flaws in the proposed approach. Explain a concrete case where following the plan could produce wrong or unsafe behavior, using the request and available repository evidence. Leave test selection to test-strategy."
+    text: "Find consequential flaws in the proposed approach. Explain a concrete case where following the plan could produce wrong or unsafe behavior, using the request and available repository evidence."
     blocking: true
   - id: interface-reality
     text: "Check feasibility against current code, callers, dependencies, and relevant examples. Identify a concrete integration mismatch or unsupported assumption and its consequence; investigate before claiming a capability is absent."
@@ -24,6 +24,9 @@ criteria:
   - id: test-strategy
     text: "Check the proposed verification and existing tests against the requested behavior and important failures. Name a concrete failure that could escape detection, accept equivalent behavioral evidence, and prefer the cheapest useful check. When planned verification is slower or more repetitive than the failures it catches require, such as end-to-end runs for behavior an in-process test would catch, name the cheaper equivalent. Avoid coverage quotas and exhaustive matrices."
     blocking: true
+  - id: structure
+    text: "Evaluate whether the planned code architecture, module boundaries, unit responsibilities, and single ownership of state or rules align with the repository's existing patterns and leave the codebase cleaner and easier to extend. Flag planned god-modules, units mixing unrelated responsibilities, split ownership of state or rules, parallel mechanisms, or leaky boundaries, naming the concrete cost to future changes and the smallest clean reorganization that avoids it. Mark these points clearly as structure, apart from defects. Naming, formatting, personal style, and plan-length preferences are not structure."
+    blocking: false
   - id: reviewer-confidence
     text: "Distinguish demonstrated problems from uncertainty. Investigate plausible concerns proportionally and report unresolved uncertainty only with a concrete failure scenario, supporting evidence, and what would settle it."
     blocking: false

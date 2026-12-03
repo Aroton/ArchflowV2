@@ -32,7 +32,7 @@ function fakeDispatch(calls: Array<{ role: string; envelope: Record<string, any>
   return async (route, envelope, schema) => {
     const body = JSON.parse(new TextDecoder().decode(envelope.bytes));
     expect(schema).toEqual(body.response_schema);
-    const role = envelope.result_kind === "adjudication" ? "adjudicator" : body.assignment.focus === "tests" ? "test-reviewer" : "counter-reviewer";
+    const role = envelope.result_kind === "adjudication" ? "adjudicator" : "counter-reviewer";
     calls.push({ role, envelope: body, route });
     const override = change?.(role, body);
     const result = override ?? (role === "adjudicator" ? { schema_version: "2", judgments: Object.fromEntries(body.rules.map((rule: any) => [rule.slot, {
@@ -50,8 +50,7 @@ describe("standalone simple review", () => {
       : { outcome: "no_issues_found", feedback: "Reviewed the changes; no actionable issues." }) });
     expect(clean.ok).toBe(true);
     expect(clean.value?.reports.filter(report => report.role !== "adjudicator")).toEqual([
-      expect.objectContaining({ outcome: "no_issues_found", feedback: expect.any(String) }),
-      expect.objectContaining({ outcome: "no_issues_found", feedback: expect.any(String) }),
+      expect.objectContaining({ role: "counter-reviewer", outcome: "no_issues_found", feedback: expect.any(String) }),
     ]);
     for (const invalid of [{ feedback: "Looks good" }, { outcome: "no_issues_found", feedback: " " }, { findings: [] }]) {
       const calls: Parameters<typeof fakeDispatch>[0] = [];
@@ -68,7 +67,7 @@ describe("standalone simple review", () => {
     const dependencies = { dispatch: fakeDispatch(calls) };
     const plan = await runSimpleReview(input, context, dependencies);
     expect(plan.ok, JSON.stringify(plan)).toBe(true);
-    expect(calls.map((call) => call.role)).toEqual(["counter-reviewer", "test-reviewer", "adjudicator"]);
+    expect(calls.map((call) => call.role)).toEqual(["counter-reviewer", "adjudicator"]);
     expect(calls[0]!.route.model).toBe("claude-opus-5-5");
     const planRubric = await loadCanonicalRubricForSimpleStage("plan");
     if (!planRubric.ok) throw planRubric.error;
@@ -78,15 +77,16 @@ describe("standalone simple review", () => {
       name: "rubric.md", source: "assets/rubrics/simple-plan.yaml",
     }));
     expect(calls[0]!.envelope.rubric.criteria.some((criterion: any) => criterion.id === "phase-plan-soundness")).toBe(false);
+    expect(calls[0]!.envelope.assignment.criterion_ids).toEqual(planRubric.value.rubric.criteria.map((criterion) => criterion.id));
     expect(calls[0]!.envelope.assignment.criterion_ids).toContain("decision-readiness");
+    expect(calls[0]!.envelope.assignment.criterion_ids).toContain("test-strategy");
+    expect(calls[0]!.envelope.assignment.criterion_ids).toContain("structure");
     expect(calls[0]!.envelope.assignment.criterion_ids).not.toContain("predecessor-guarantees");
-    expect(calls[0]!.envelope.assignment.criterion_ids).not.toContain("test-strategy");
-    expect(calls[1]!.envelope.assignment.criterion_ids).toEqual(["test-strategy"]);
     await writeFile(join(root, "app.txt"), "after plan fixes\n");
     const implementation = await runSimpleReview({ ...input, stage: "implementation", plan: "Corrected plan", verification: "Relevant check passed",
       expected_policy_digest: plan.value!.policy_digest }, context, dependencies);
     expect(implementation.ok, JSON.stringify(implementation)).toBe(true);
-    expect(calls).toHaveLength(6);
+    expect(calls).toHaveLength(4);
     for (const call of calls) {
       const prompt = call.envelope.rendered_inputs.prompt as string;
       const example = JSON.parse(prompt.match(/```json\n([\s\S]*?)\n```/u)![1]!);
@@ -98,9 +98,11 @@ describe("standalone simple review", () => {
     const implementationRubric = await loadCanonicalRubricForSimpleStage("implementation");
     if (!implementationRubric.ok) throw implementationRubric.error;
     expect(implementationRubric.value.rubric_id).toBe("implementation-v1");
-    expect(calls[3]!.envelope.rubric).toEqual(implementationRubric.value.rubric);
-    expect(calls[3]!.envelope.assignment.criterion_ids).not.toContain("verification-evidence");
-    expect(calls[4]!.envelope.assignment.criterion_ids).toEqual(["verification-evidence", "test-quality"]);
+    expect(calls[2]!.envelope.rubric).toEqual(implementationRubric.value.rubric);
+    expect(calls[2]!.envelope.assignment.criterion_ids).toEqual(implementationRubric.value.rubric.criteria.map((criterion) => criterion.id));
+    expect(calls[2]!.envelope.assignment.criterion_ids).toContain("verification-evidence");
+    expect(calls[2]!.envelope.assignment.criterion_ids).toContain("test-quality");
+    expect(calls[2]!.envelope.assignment.criterion_ids).toContain("structure");
     expect(await readdir(root)).not.toContain(".archflow");
     expect(JSON.stringify(implementation)).not.toMatch(/next_action|implementation_recommendation|task_id|phase_instance/);
     expect(git(root, "rev-parse", "HEAD")).toBe(input.base_commit);
@@ -115,7 +117,7 @@ describe("standalone simple review", () => {
     const implementation = await runSimpleReview({ ...input, stage: "implementation", plan: "Corrected plan",
       verification: "Relevant check passed", expected_policy_digest: plan.value!.policy_digest }, context, { dispatch: fakeDispatch(calls) });
     expect(implementation.ok, JSON.stringify(implementation)).toBe(true);
-    expect(calls).toHaveLength(6);
+    expect(calls).toHaveLength(4);
     const instructions = calls.map((call) => call.envelope.rendered_inputs.prompt as unknown);
     const text = (value: unknown) => typeof value === "string" ? value : JSON.stringify(value);
     // Every ordinary and constitution envelope at both stages carries the shared method, including
@@ -124,31 +126,26 @@ describe("standalone simple review", () => {
       expect(text(instruction)).toContain("plausible consequential failure");
       expect(text(instruction)).toContain("disclose that limitation");
     }
-    const [planGeneral, planTest, planAdjudicator, implGeneral, implTest, implAdjudicator] = instructions;
+    const [planGeneral, planAdjudicator, implGeneral, implAdjudicator] = instructions;
     // Plan and implementation ordinary reviews start from different evidence...
     expect(text(planGeneral)).toContain("Plan review starts from");
     expect(text(implGeneral)).toContain("compares the declared paths in the current view with the baseline view");
     expect(text(planGeneral)).not.toBe(text(implGeneral));
     // ...and each stage's delivered framing affirmatively disclaims the workflow evidence it does
     // not have, so reviewers cannot be directed toward nonexistent patches or task artifacts.
-    for (const instruction of [planGeneral, planTest]) {
-      expect(text(instruction)).toContain("No implementation, Git patch, statistics file, or task document");
-    }
-    for (const instruction of [implGeneral, implTest]) {
-      expect(text(instruction)).toContain("No generated patch file or statistics file");
-    }
+    expect(text(planGeneral)).toContain("No implementation, Git patch, statistics file, or task document");
+    expect(text(implGeneral)).toContain("No generated patch file or statistics file");
     // ...while constitution framing is one shared, stage-independent composition.
     expect(text(planAdjudicator)).toContain("Judge every supplied rule");
     expect(text(implAdjudicator)).toContain("Judge every supplied rule");
     expect(text(planAdjudicator)).toContain("exactly one judgment per supplied rule slot");
     expect(text(planAdjudicator)).toContain("trigger must report not-matched");
-    // Each ordinary role receives only its own responsibility boundary.
+    // The unified counter-reviewer covers behavior, architecture/structure, and verification/test quality.
     for (const instruction of [planGeneral, implGeneral]) {
-      expect(text(instruction)).toContain("Leave test-owned criteria to the test reviewer");
-    }
-    for (const instruction of [planTest, implTest]) {
-      expect(text(instruction)).toMatch(/existing code and tests|actual assertions/u);
-      expect(text(instruction)).toContain("cheapest credible");
+      expect(text(instruction)).toContain("code architecture and structure");
+      expect(text(instruction)).toContain("verification evidence and test quality");
+      expect(text(instruction)).toContain("actual assertions");
+      expect(text(instruction)).toContain("marked as structure apart from defects");
     }
     // Standalone delivery never promises workflow patches, diff files, or task artifacts. Rule
     // text is subject evidence and may name policy paths, so only instructions and scope bind.
@@ -211,9 +208,9 @@ describe("standalone simple review", () => {
     const result = await runSimpleReview(input, context, { dispatch: fakeDispatch(calls, (role) => role === "adjudicator" ? { schema_version: "2", judgments: {} } : undefined) });
     expect(result.ok).toBe(false);
     expect(result.error!.code).toBe("REVIEW_INCOMPLETE");
-    expect(result.value!.reports).toHaveLength(2);
+    expect(result.value!.reports).toHaveLength(1);
     expect(result.value!.failures[0]!.code).toBe("MODEL_OUTPUT_INVALID");
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(2);
   });
 
   it("dispatches only the requested roles and still reports deterministic path triggers", async () => {
@@ -228,16 +225,16 @@ describe("standalone simple review", () => {
     expect(result.value!.constitution).toEqual({ status: "not-requested", judgments: [] });
     expect(result.value!.human_review_reasons).toHaveLength(1);
     const retried: Parameters<typeof fakeDispatch>[0] = [];
-    const specialists = await runSimpleReview({ ...input, roles: ["adjudicator", "test-reviewer"] }, context, { dispatch: fakeDispatch(retried) });
-    expect(specialists.ok, JSON.stringify(specialists)).toBe(true);
-    expect(retried.map((call) => call.role)).toEqual(["test-reviewer", "adjudicator"]);
-    expect(specialists.value!.constitution.status).toBe("complete");
+    const adjudicatorOnly = await runSimpleReview({ ...input, roles: ["adjudicator"] }, context, { dispatch: fakeDispatch(retried) });
+    expect(adjudicatorOnly.ok, JSON.stringify(adjudicatorOnly)).toBe(true);
+    expect(retried.map((call) => call.role)).toEqual(["adjudicator"]);
+    expect(adjudicatorOnly.value!.constitution.status).toBe("complete");
   });
 
   it("rejects an empty, repeated, unknown, or inapplicable role selection without dispatch", async () => {
     const { root, input, context } = await repo();
     const calls: Parameters<typeof fakeDispatch>[0] = [];
-    for (const roles of [[], ["counter-reviewer", "counter-reviewer"], ["effort-reviewer"]]) {
+    for (const roles of [[], ["counter-reviewer", "counter-reviewer"], ["test-reviewer"], ["effort-reviewer"]]) {
       const result = await runSimpleReview({ ...input, roles } as unknown as SimpleReviewInput, context, { dispatch: fakeDispatch(calls) });
       expect(result.ok).toBe(false);
       expect(result.error!.code).toBe("INPUT_INVALID");
@@ -319,7 +316,7 @@ describe("standalone simple review", () => {
     expect((await loadSimplePolicy(root)).rules).toEqual([]);
     const calls: Parameters<typeof fakeDispatch>[0] = [];
     const result = await runSimpleReview(input, context, { dispatch: fakeDispatch(calls) });
-    expect(result.ok).toBe(true); expect(calls).toHaveLength(2);
+    expect(result.ok).toBe(true); expect(calls).toHaveLength(1);
     expect(result.value!.constitution.status).toBe("not-applicable");
   });
 
@@ -345,7 +342,7 @@ describe("standalone simple review", () => {
       return fake(...args);
     } });
     expect(result.ok, JSON.stringify(result)).toBe(true);
-    expect(waits).toEqual([1000, 4000]); expect(calls).toHaveLength(3); expect(attempts).toBe(3);
+    expect(waits).toEqual([1000, 4000]); expect(calls).toHaveLength(2); expect(attempts).toBe(3);
   });
 
   it("does not launch reviews after cancellation", async () => {
@@ -371,7 +368,7 @@ describe("standalone simple review", () => {
       } });
       expect(result.ok).toBe(false);
       expect(result.value!.failures).toEqual([expect.objectContaining({ role: "counter-reviewer", code })]);
-      expect(result.value!.reports.map(report => report.role)).toEqual(["test-reviewer", "adjudicator"]);
+      expect(result.value!.reports.map(report => report.role)).toEqual(["adjudicator"]);
       expect(generalDispatches).toBe(expected);
       expect(waits).toEqual(expected === 1 ? [] : [1000, 4000]);
     }

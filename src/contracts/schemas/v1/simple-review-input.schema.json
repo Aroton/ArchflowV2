@@ -47,9 +47,6 @@
         "counter-reviewer": {
           "$ref": "urn:archflow:schema:v1:config#/$defs/route"
         },
-        "test-reviewer": {
-          "$ref": "urn:archflow:schema:v1:config#/$defs/route"
-        },
         "adjudicator": {
           "$ref": "urn:archflow:schema:v1:config#/$defs/route"
         }
@@ -64,7 +61,6 @@
         "type": "string",
         "enum": [
           "counter-reviewer",
-          "test-reviewer",
           "adjudicator"
         ]
       }

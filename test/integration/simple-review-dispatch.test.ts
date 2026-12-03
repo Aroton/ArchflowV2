@@ -53,12 +53,12 @@ else {
   const route = { model: "gpt-5.6-sol", effort: "medium" };
   const result = await runLocalReview({ working_directory: repository, producer: "codex", value: {
     schema_version: "1", stage: "implementation", ask: "Update app", plan: "Update app and verify", base_commit: git("rev-parse", "HEAD"),
-    paths: ["app.txt"], verification: "Application check passed", review_routes: { "counter-reviewer": route, "test-reviewer": route, adjudicator: route },
+    paths: ["app.txt"], verification: "Application check passed", review_routes: { "counter-reviewer": route, adjudicator: route },
   } }) as { ok: boolean };
   expect(result.ok, JSON.stringify(result)).toBe(true);
   const calls = (await readFile(log, "utf8")).trim().split("\n").map((line) => JSON.parse(line));
-  expect(calls).toHaveLength(3); expect(new Set(calls.map((call) => call.cwd)).size).toBe(1);
-  expect(calls.map((call) => call.role).sort()).toEqual(["constitution", "general", "tests"]);
+  expect(calls).toHaveLength(2); expect(new Set(calls.map((call) => call.cwd)).size).toBe(1);
+  expect(calls.map((call) => call.role).sort()).toEqual(["constitution", "general"]);
   await expect(readdir(calls[0].cwd)).rejects.toMatchObject({ code: "ENOENT" });
   expect(await readdir(repository)).not.toContain(".archflow");
   expect(await readFile(join(repository, "app.txt"), "utf8")).toBe("after");

@@ -133,7 +133,7 @@ the finished result to a fresh reviewer in merge mode. In task-review and fix-ve
 In merge mode, read it
 with `jq . <summary.json>`, one report at a time if it is long, and check disputed points against the worktree.
 
-- Every material counter-review point ends up in the table with source `counter`, `tests`, or `constitution`: as its
+- Every material counter-review point ends up in the table with source `counter` or `constitution`: as its
   own row, or added to the row that already makes the same point. A structure point from the counter-reviewer keeps
   source `counter`, starts its claim with `Structure:`, and takes the severity task-review step 5 gives; it is
   `structure+counter` only when your table already makes the same point. If you disagree with one, keep the row and

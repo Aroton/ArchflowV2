@@ -56,12 +56,6 @@ describe("config template", () => {
       model: "gpt-6.2-sol",
       effort: "high",
     });
-    expect(configuredRoute(config, "phase-impl", "test-reviewer")).toMatchObject({
-      model: "gpt-6.2-sol",
-      effort: "low",
-      family: "codex",
-      adapter: "codex-cli",
-    });
 
     expect(config.approval_rules).toEqual({
       subjects: [],
@@ -105,11 +99,12 @@ describe("config template", () => {
   it("reads a config written by the earlier template and resolves the same routes", async () => {
     const legacySource = await readFile(new URL("../fixtures/foundation/config/legacy-template.yaml", import.meta.url), "utf8");
     // The fixture is the template as shipped before review dropped the task workflow's keys.
-    for (const key of ["implementation:", "effort-reviewer:", "max_attempts:", "repositories:", "subjects: [prd, design]"]) {
+    for (const key of ["implementation:", "test-reviewer:", "effort-reviewer:", "max_attempts:", "repositories:", "subjects: [prd, design]"]) {
       expect(legacySource).toContain(key);
     }
     const legacy = parseConfigYaml(legacySource, "legacy-template.yaml");
     expect(legacy.implementation).toBeDefined();
+    expect(legacy.roles["test-reviewer"]).toBeDefined();
     expect(legacy.roles["effort-reviewer"]).toBeDefined();
     const current = parseConfigYaml(await template(), "config.template.yaml");
     const routes = (config: ConfigV1) => (["phase-design", "phase-impl"] as const).flatMap((stage) =>

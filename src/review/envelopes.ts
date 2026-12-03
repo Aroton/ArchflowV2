@@ -28,7 +28,7 @@ export type MultiRepositoryWorkspaceBinding = {
  */
 export type ReviewWorkspaceBinding = MultiRepositoryWorkspaceBinding;
 
-export const REVIEW_FOCUSES = ["general", "tests"] as const;
+export const REVIEW_FOCUSES = ["general"] as const;
 export type ReviewFocus = (typeof REVIEW_FOCUSES)[number];
 export type ReviewAssignmentV1 = {
   readonly reviewer_id: string;

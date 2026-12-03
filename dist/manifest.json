@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "digest": "6e25a5d60e8d9dfff64a05f7d2649d226599102842522eb734853c6ffe5f3b06",
+      "digest": "b513a0bcf5ca0ae8d26ff83076660786cb01233c5c1dd2e8719ca3f43b55ac9e",
       "path": "archflow-local.mjs",
       "role": "executable",
-      "size": 992098
+      "size": 989944
     },
     {
       "digest": "65c27bdf45bb01f1715f50e8397577ebe67d5add9f9762c8dfc00e3495773d34",
@@ -29,10 +29,10 @@
       "role": "manifest"
     },
     {
-      "digest": "da2725ad49a691ab1a15864c13195d162b326e36e8728a8a7cdbc72c84c85630",
+      "digest": "4faf8ca882070eea4fb551420593f47b38a5791518744b3604b84f4967416b6e",
       "path": "metafile.json",
       "role": "metafile",
-      "size": 138608
+      "size": 138607
     }
   ],
   "build_entries": [
@@ -44,17 +44,17 @@
       "role": "local-cli"
     }
   ],
-  "bundle_digest": "6e25a5d60e8d9dfff64a05f7d2649d226599102842522eb734853c6ffe5f3b06",
+  "bundle_digest": "b513a0bcf5ca0ae8d26ff83076660786cb01233c5c1dd2e8719ca3f43b55ac9e",
   "bundle_inputs": [
     {
-      "bytes_in_output": 8885,
-      "digest": "f9658707e484a099d2d10ea9acfc1e36d95ac2f2c5bb9242d2632cbb84e72940",
+      "bytes_in_output": 7870,
+      "digest": "f86123d1bbffc093e3b3b5e4816d675463f2941cc002b160ac642f86177c3139",
       "key": "assets/review-inputs.yaml",
       "origin": {
         "kind": "repository",
         "path": "assets/review-inputs.yaml"
       },
-      "size": 8769
+      "size": 7767
     },
     {
       "bytes_in_output": 3237,
@@ -1890,13 +1890,13 @@
     },
     {
       "bytes_in_output": 4365,
-      "digest": "2e99502698e07010f5c4044d454d7a9074b33bb544f9d8d500edd8a3cf2e3875",
+      "digest": "b4dda32f1b9985b108a065d8865a87eefe35b642570cf285f186613b4e4cb57d",
       "key": "src/contracts/config.ts",
       "origin": {
         "kind": "repository",
         "path": "src/contracts/config.ts"
       },
-      "size": 6346
+      "size": 6347
     },
     {
       "bytes_in_output": 3028,
@@ -1989,14 +1989,14 @@
       "size": 1260
     },
     {
-      "bytes_in_output": 4448,
-      "digest": "b421430f3d35ee7dcf1453dfc03e1755274bede75259361dcaec0c48d806ee02",
+      "bytes_in_output": 4347,
+      "digest": "ca90c8f15cb34f7a61094ea817ad35daf8947e81f9b4602e4b96daab9ed41fde",
       "key": "src/contracts/simple-review.ts",
       "origin": {
         "kind": "repository",
         "path": "src/contracts/simple-review.ts"
       },
-      "size": 4624
+      "size": 4523
     },
     {
       "bytes_in_output": 253,
@@ -2069,14 +2069,14 @@
       "size": 10944
     },
     {
-      "bytes_in_output": 5566,
-      "digest": "ccf3d93bbb6080a6c4bbf65561157bbf508738b8af243e4996eeddc06d745d37",
+      "bytes_in_output": 5058,
+      "digest": "4ee18e3b36dc4ae3427ef180ee1e12f3e62cf48d89f4efb0c1c1103a394ed412",
       "key": "src/dispatch/routing.ts",
       "origin": {
         "kind": "repository",
         "path": "src/dispatch/routing.ts"
       },
-      "size": 8317
+      "size": 7560
     },
     {
       "bytes_in_output": 1527,
@@ -2220,23 +2220,23 @@
     },
     {
       "bytes_in_output": 1563,
-      "digest": "0274659183e400aaf744bc24de92ffbf411d7f9d09252ce7016cf747d1ad1236",
+      "digest": "986ae43fa7b381400b0f2bcc2974588d7238fa3183ca755f30800832a2b03a9a",
       "key": "src/review/envelopes.ts",
       "origin": {
         "kind": "repository",
         "path": "src/review/envelopes.ts"
       },
-      "size": 3471
+      "size": 3462
     },
     {
-      "bytes_in_output": 10970,
-      "digest": "1ac9129ccc4dcb5f48892e21da4f516b3ceeda5eafc1423387a99398041b2c9f",
+      "bytes_in_output": 10800,
+      "digest": "c5b43be14fbaa285f6c933cda5f836cb9e0119998eac7369ac9e5ef542d571e1",
       "key": "src/review/inputs.ts",
       "origin": {
         "kind": "repository",
         "path": "src/review/inputs.ts"
       },
-      "size": 12834
+      "size": 12694
     },
     {
       "bytes_in_output": 714,
@@ -2259,14 +2259,14 @@
       "size": 2283
     },
     {
-      "bytes_in_output": 3621,
-      "digest": "52bd00fc2ef57033c3244dd9eca868ad621d9f6e887b714f9dbd73a66449e670",
+      "bytes_in_output": 3366,
+      "digest": "5a468cd5ac0e23b6035d2ab4a7ff842cb62f667fe1738be7b21fe106ec2e4d31",
       "key": "src/review/rubrics.ts",
       "origin": {
         "kind": "repository",
         "path": "src/review/rubrics.ts"
       },
-      "size": 6203
+      "size": 5974
     },
     {
       "bytes_in_output": 8730,
@@ -2279,14 +2279,14 @@
       "size": 9572
     },
     {
-      "bytes_in_output": 10080,
-      "digest": "34bb9101a5958c092c668a452a1276842fba1eed4590218c77f3ede29ebab61b",
+      "bytes_in_output": 9975,
+      "digest": "33076faf8ffe40aa5c1aa872dcffcce57db381f4398b1662ebb6f3fb282e7782",
       "key": "src/review/simple-review.ts",
       "origin": {
         "kind": "repository",
         "path": "src/review/simple-review.ts"
       },
-      "size": 12417
+      "size": 12306
     }
   ],
   "contributing_inputs": [
@@ -2759,7 +2759,7 @@
       ],
       "entry_point": "src/local/main.ts",
       "id": "local-cli",
-      "output_digest": "6e25a5d60e8d9dfff64a05f7d2649d226599102842522eb734853c6ffe5f3b06",
+      "output_digest": "b513a0bcf5ca0ae8d26ff83076660786cb01233c5c1dd2e8719ca3f43b55ac9e",
       "output_path": "archflow-local.mjs"
     }
   ],
@@ -2787,9 +2787,9 @@
       "size": 10
     },
     {
-      "digest": "d4f1e619dc8061456cc8f1ede2faf645438359bedec044a0a64105f97ae1541c",
+      "digest": "0269e47ff29890a905d1b95f058ed8aaf1d292615d957117d516c6a0a76e5ef8",
       "path": "assets/config.template.yaml",
-      "size": 3650
+      "size": 3409
     },
     {
       "digest": "eb387255ff8c8c6798a9111a84f21bff957cb7783338a27afecd1c45c0df53bf",
@@ -2857,14 +2857,14 @@
       "size": 474
     },
     {
-      "digest": "af4ba7b6ac4e4725ec94ae61a3d5c5a42aa0f19901282650343863b3060da025",
+      "digest": "c4fa61606b8248dad25840413e9e75c9f07467a84dd88e0116c9eadd7a2875a9",
       "path": "assets/rubrics/implementation.yaml",
-      "size": 5880
+      "size": 6285
     },
     {
-      "digest": "1f42f92024fba1e2107a90f8320def93e23d79572d747f4485c43ead91db8d23",
+      "digest": "f6052dc57ab629445da5c74952bdac71e6685de8a97579d2bc75824c7342064a",
       "path": "assets/rubrics/simple-plan.yaml",
-      "size": 2822
+      "size": 3445
     },
     {
       "digest": "0d0a14a66bf6456c95e9f1905e07f44035864111998c2c93d3daab81247c0400",
@@ -2952,14 +2952,14 @@
       "size": 1127
     },
     {
-      "digest": "3d91a4e6aabc842fb3d320bb495dfe52e66da990ac16365e4c854c6a81aef812",
+      "digest": "93e92b87273152f42d1d95ca9572e353e44a998f35b5e83efc9331fff650e2db",
       "path": "src/contracts/schemas/v1/simple-review-input.schema.json",
-      "size": 2248
+      "size": 2120
     },
     {
-      "digest": "2dd062f4fffc41549a470db15822d595d71cc0380ca32201949919c91ca108f7",
+      "digest": "f8650d389b67f9410053f1851fdb768819e181c057165ab75f46fd107f1287f7",
       "path": "src/contracts/schemas/v1/simple-review-result.schema.json",
-      "size": 15480
+      "size": 15361
     },
     {
       "digest": "2e52218ce3773e10ad6bbd3ad56c3b19e108db53a7566ec0e58f575c8fd55775",
@@ -2972,9 +2972,9 @@
       "size": 8062
     },
     {
-      "digest": "b70d7659356af38f5afe5182732ce738c298945b34cf1c09fc84a34f6d27838f",
+      "digest": "1cab5a0a9aeef8d914bbbb0d424a08671dc7560800924428eb52e47745dbe65d",
       "path": "test/integration/release-bundle-review.test.ts",
-      "size": 10581
+      "size": 10531
     },
     {
       "digest": "405fce4dd732f04ed2c0cd8216221e24679791c83a3046311d5b383941315048",
@@ -2989,9 +2989,9 @@
       "size": 10
     },
     {
-      "digest": "d4f1e619dc8061456cc8f1ede2faf645438359bedec044a0a64105f97ae1541c",
+      "digest": "0269e47ff29890a905d1b95f058ed8aaf1d292615d957117d516c6a0a76e5ef8",
       "path": "assets/config.template.yaml",
-      "size": 3650
+      "size": 3409
     },
     {
       "digest": "eb387255ff8c8c6798a9111a84f21bff957cb7783338a27afecd1c45c0df53bf",
@@ -3059,14 +3059,14 @@
       "size": 474
     },
     {
-      "digest": "af4ba7b6ac4e4725ec94ae61a3d5c5a42aa0f19901282650343863b3060da025",
+      "digest": "c4fa61606b8248dad25840413e9e75c9f07467a84dd88e0116c9eadd7a2875a9",
       "path": "assets/rubrics/implementation.yaml",
-      "size": 5880
+      "size": 6285
     },
     {
-      "digest": "1f42f92024fba1e2107a90f8320def93e23d79572d747f4485c43ead91db8d23",
+      "digest": "f6052dc57ab629445da5c74952bdac71e6685de8a97579d2bc75824c7342064a",
       "path": "assets/rubrics/simple-plan.yaml",
-      "size": 2822
+      "size": 3445
     }
   ],
   "schema_version": "1"

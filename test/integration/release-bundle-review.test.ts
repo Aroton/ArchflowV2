@@ -136,7 +136,7 @@ describe("staged release bundle", () => {
     await writeFile(payload, JSON.stringify({
       schema_version: "1", stage: "implementation", ask: "Update app", plan: "Update app and verify",
       base_commit: git(repository, "rev-parse", "HEAD"), paths: ["app.txt"], verification: "Application check passed",
-      review_routes: { "counter-reviewer": route, "test-reviewer": route, adjudicator: route },
+      review_routes: { "counter-reviewer": route, adjudicator: route },
     }));
 
     const reviewed = runBundle(join(bundleRoot, "dist", "archflow-local.mjs"), repository, ["review", "--producer", "claude", "--input", payload]);
@@ -152,7 +152,7 @@ describe("staged release bundle", () => {
     };
     expect(result.ok, reviewed.stdout).toBe(true);
     expect(result.value.failures).toEqual([]);
-    expect(result.value.reports.map((report) => report.role).sort()).toEqual(["adjudicator", "counter-reviewer", "test-reviewer"]);
+    expect(result.value.reports.map((report) => report.role).sort()).toEqual(["adjudicator", "counter-reviewer"]);
     for (const report of result.value.reports.filter((entry) => entry.role !== "adjudicator")) {
       expect(report).toMatchObject({ outcome: "no_issues_found", route: { model: "gpt-5.6-sol" } });
     }
@@ -165,12 +165,12 @@ describe("staged release bundle", () => {
     expect(result.value.constitution.judgments.every((judgment) => judgment.compliance === "pass")).toBe(true);
 
     const calls = (await readFile(log, "utf8")).trim().split("\n").map((line) => JSON.parse(line) as { role: string; rules: number; criteria: number });
-    expect(calls.map((call) => call.role).sort()).toEqual(["constitution", "general", "tests"]);
+    expect(calls.map((call) => call.role).sort()).toEqual(["constitution", "general"]);
     expect(calls.find((call) => call.role === "constitution")?.rules).toBe(shippedRules);
     for (const call of calls.filter((entry) => entry.role !== "constitution")) expect(call.criteria).toBeGreaterThan(0);
 
     // The installed layout records one usage file per dispatch beside the bundle.
-    expect(await readdir(join(home, ".archflow", "usage"))).toHaveLength(3);
+    expect(await readdir(join(home, ".archflow", "usage"))).toHaveLength(2);
     expect(await readdir(repository)).not.toContain(".archflow");
   }, TEST_TIMEOUT_MS);
 

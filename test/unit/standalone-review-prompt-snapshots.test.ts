@@ -22,7 +22,7 @@ import type { SimpleReviewDependencies } from "../../src/review/simple-review.js
  */
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), "../fixtures/review-prompts");
 const writeMode = process.env.ARCHFLOW_WRITE_PROMPT_SNAPSHOTS === "1";
-const roles = ["counter-reviewer", "test-reviewer", "adjudicator"] as const;
+const roles = ["counter-reviewer", "adjudicator"] as const;
 type Role = typeof roles[number];
 
 // Fixed identity and dates make the base commit SHA, and so every prompt byte, reproducible.
@@ -49,7 +49,7 @@ function capture(stage: string): NonNullable<SimpleReviewDependencies["dispatch"
     const workspaceRoot = await mkdtemp(join(inputsRoot, "dispatch-"));
     const rendered = await materializeReviewInputs(envelope, { root: workspaceRoot, env: {}, dispose: async () => {} }, schema);
     const body = JSON.parse(new TextDecoder().decode(envelope.bytes));
-    const role: Role = envelope.result_kind === "adjudication" ? "adjudicator" : body.assignment.focus === "tests" ? "test-reviewer" : "counter-reviewer";
+    const role: Role = envelope.result_kind === "adjudication" ? "adjudicator" : "counter-reviewer";
     const relative = `review-inputs/${rendered.prepared.reviewer_id}`;
     const files = await Promise.all(rendered.prepared.files.map(async file =>
       `\n<!-- supplied file: ${relative}/${file.name} -->\n${await readFile(join(rendered.directory, file.name), "utf8")}`));

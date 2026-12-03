@@ -48,7 +48,7 @@ describe("archflow-local review", () => {
     const review = async (working_directory: string) => await runLocalReview({ working_directory, producer: "claude", value: payload(base_commit) }, { dispatch: passingDispatch() }) as any;
     const fromWorktree = await review(worktree);
     expect(fromWorktree.ok, JSON.stringify(fromWorktree)).toBe(true);
-    expect(fromWorktree.value.reports.map((report: any) => report.role)).toEqual(expect.arrayContaining(["counter-reviewer", "test-reviewer"]));
+    expect(fromWorktree.value.reports.map((report: any) => report.role).sort()).toEqual(["adjudicator", "counter-reviewer"]);
     // The subject is the bytes of the directory the command runs in: the untouched main checkout differs until it holds the same edit.
     const untouchedMain = await review(root);
     expect(untouchedMain.value.subject_digest).not.toBe(fromWorktree.value.subject_digest);
@@ -60,7 +60,7 @@ describe("archflow-local review", () => {
     const { root, base_commit } = await repo();
     await mkdir(join(root, ".archflow"));
     // The template as shipped before review dropped the task workflow's keys (implementation, repositories,
-    // max_attempts, the effort-reviewer role, and the prd/design approval subjects).
+    // max_attempts, the test-reviewer and effort-reviewer roles, and the prd/design approval subjects).
     await copyFile(new URL("../fixtures/foundation/config/legacy-template.yaml", import.meta.url), join(root, ".archflow/config.yaml"));
     // The fixture still names Sol 6.1; a repository keeps the routes its config names when the template moves on.
     const sol = { model: "gpt-6.1-sol", adapter: "codex-cli" };
@@ -74,8 +74,7 @@ describe("archflow-local review", () => {
       for (const stage of ["plan", "implementation"] as const) {
         const routes: Array<Record<string, string>> = [];
         const dispatch: NonNullable<SimpleReviewDependencies["dispatch"]> = async (route, envelope, schema) => {
-          const role = envelope.result_kind === "adjudication" ? "adjudicator"
-            : JSON.parse(new TextDecoder().decode(envelope.bytes)).assignment.focus === "tests" ? "test-reviewer" : "counter-reviewer";
+          const role = envelope.result_kind === "adjudication" ? "adjudicator" : "counter-reviewer";
           routes.push({ role, model: route.model, effort: route.effort, adapter: route.adapter });
           return await passingDispatch()(route, envelope, schema);
         };
@@ -87,7 +86,6 @@ describe("archflow-local review", () => {
         expect(result.value.human_review_reasons).toEqual([]);
         expect(routes.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))).toEqual([
           ...counter[producer]!.map((route) => ({ role: "counter-reviewer", ...route })),
-          { role: "test-reviewer", ...sol, effort: "low" },
           { role: "adjudicator", ...opus, effort: "high" },
         ].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))));
       }

@@ -12,10 +12,10 @@ import { standaloneReviewFields } from "../helpers/standalone-review-input.js";
 const bytes = (text: string) => new TextEncoder().encode(text);
 const roots: string[] = [];
 afterEach(async () => { await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
-const seed = (stage: "plan" | "implementation" = "plan", focus = "general") => ({
+const seed = (stage: "plan" | "implementation" = "plan", criterion_ids = ["correctness"]) => ({
   ...standaloneReviewFields({ subject: "# Current subject\n", stage }),
   rubric: { schema_version: "1", kind: "artifact", mode: "adversarial", criteria: [{ id: "correctness", text: "Concrete correctness", blocking: true }, { id: "test-quality", text: "Meaningful coverage", blocking: true }] },
-  assignment: { reviewer_id: focus === "tests" ? "test" : "general", focus, criterion_ids: focus === "tests" ? ["test-quality"] : ["correctness"] },
+  assignment: { reviewer_id: "general", focus: "general", criterion_ids },
 });
 async function workspace(): Promise<DispatchWorkspace> {
   const root = await mkdtemp(join(tmpdir(), "archflow-inputs-test-")); roots.push(root);
@@ -28,13 +28,18 @@ describe("bundled review recipes", () => {
     const config = loadReviewInputConfiguration();
     expect(Object.keys(config.phases)).toEqual(["phase-design", "phase-impl"]);
     for (const [stage, phase] of [["plan", "phase-design"], ["implementation", "phase-impl"]] as const) {
-      expect(Object.keys(config.phases[phase].reviewers)).toEqual(["general", "tests", "constitution"]);
+      expect(Object.keys(config.phases[phase].reviewers)).toEqual(["general", "constitution"]);
       const rubric = await loadCanonicalRubricForSimpleStage(stage);
       if (!rubric.ok) throw rubric.error;
       expect(rubric.value.rubric_id).toBe(config.phases[phase].rubric.id);
       const criteria = rubric.value.rubric.criteria.map(criterion => criterion.id);
-      expect(config.phases[phase].rubric.test_criteria.length).toBeGreaterThan(0);
-      for (const id of config.phases[phase].rubric.test_criteria) expect(criteria).toContain(id);
+      expect(criteria).toContain("structure");
+      if (stage === "plan") {
+        expect(criteria).toContain("test-strategy");
+      } else {
+        expect(criteria).toContain("verification-evidence");
+        expect(criteria).toContain("test-quality");
+      }
     }
   });
   it("refuses recipes and subjects for phases and reviewers that have no recipe", () => {
@@ -42,6 +47,7 @@ describe("bundled review recipes", () => {
     const plan = config.phases["phase-design"];
     expect(() => parseReviewInputConfiguration({ ...config, phases: { ...config.phases, prd: plan } })).toThrow();
     expect(() => parseReviewInputConfiguration({ ...config, phases: { ...config.phases, "phase-design": { ...plan, reviewers: { ...plan.reviewers, effort: plan.reviewers.constitution } } } })).toThrow();
+    expect(() => parseReviewInputConfiguration({ ...config, phases: { ...config.phases, "phase-design": { ...plan, reviewers: { ...plan.reviewers, tests: plan.reviewers.general } } } })).toThrow();
     for (const stage of ["prd", "design", "phase-impl"]) {
       expect(() => sealDispatchInput("review", { ...seed(), subject: { ...seed().subject, stage } })).toThrow(/Invalid option/);
     }
@@ -81,12 +87,15 @@ describe("bundled review recipes", () => {
     expect(() => prepareReviewInputs(sealDispatchInput("review", record))).toThrow(/Missing rubric/);
   });
   it("restricts rubric criteria to the authenticated assignment", () => {
-    const general = prepareReviewInputs(sealDispatchInput("review", seed()));
-    const tests = prepareReviewInputs(sealDispatchInput("review", seed("plan", "tests")));
-    expect(general.files.find(file => file.group === "rubric")?.content).toContain("Concrete correctness");
-    expect(general.files.find(file => file.group === "rubric")?.content).not.toContain("Meaningful coverage");
-    expect(tests.files.find(file => file.group === "rubric")?.content).not.toContain("Concrete correctness");
-    expect(tests.instructions).toContain("proposed verification strategy");
+    const correctnessOnly = prepareReviewInputs(sealDispatchInput("review", seed("plan", ["correctness"])));
+    const testQualityOnly = prepareReviewInputs(sealDispatchInput("review", seed("plan", ["test-quality"])));
+    const combined = prepareReviewInputs(sealDispatchInput("review", seed("plan", ["correctness", "test-quality"])));
+    expect(correctnessOnly.files.find(file => file.group === "rubric")?.content).toContain("Concrete correctness");
+    expect(correctnessOnly.files.find(file => file.group === "rubric")?.content).not.toContain("Meaningful coverage");
+    expect(testQualityOnly.files.find(file => file.group === "rubric")?.content).toContain("Meaningful coverage");
+    expect(testQualityOnly.files.find(file => file.group === "rubric")?.content).not.toContain("Concrete correctness");
+    expect(combined.files.find(file => file.group === "rubric")?.content).toContain("Concrete correctness");
+    expect(combined.files.find(file => file.group === "rubric")?.content).toContain("Meaningful coverage");
     const unassigned = { ...seed(), assignment: { ...seed().assignment, criterion_ids: ["not-in-rubric"] } };
     expect(() => sealDispatchInput("review", unassigned)).toThrow(/no assigned rubric criteria/);
   });
