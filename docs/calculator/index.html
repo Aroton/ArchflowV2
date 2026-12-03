@@ -154,8 +154,11 @@
       font-weight: 600;
     }
 
-    #role-targets input { width: 5em; padding: 4px; font: inherit; }
-    #role-targets label { align-items: center; margin: 8px 0; }
+    .baseline-table { min-width: 0; width: 100%; table-layout: fixed; margin-bottom: 10px; }
+    .baseline-table th, .baseline-table td { padding: 6px 3px; white-space: normal; }
+    .baseline-table th:first-child { width: 31%; }
+    .baseline-table th:last-child { width: 3.4em; }
+    .baseline-table select { width: 100%; padding: 5px 2px; }
 
     input[type="range"] {
       width: 100%;
@@ -678,10 +681,13 @@
         </div>
 
         <details class="card">
-          <summary>Intelligence targets by role</summary>
-          <p class="help-note">Minimum AA scores for routing. Changes are saved in this browser. If a target is out of reach, the table flags the closest available score.</p>
-          <div id="role-targets"></div>
-          <button class="btn-sm" id="reset-targets">Reset targets</button>
+          <summary>Baseline models by role</summary>
+          <p class="help-note">Choose a model and effort to set each role’s minimum AA score. Models from your subscriptions can qualify even if you don’t own the baseline. Choices are saved in this browser.</p>
+          <table class="baseline-table">
+            <thead><tr><th>Role</th><th>Baseline and effort</th><th class="num">Min AA</th></tr></thead>
+            <tbody id="role-targets"></tbody>
+          </table>
+          <button class="btn-sm" id="reset-targets">Reset baselines</button>
         </details>
 
         <details class="card">
@@ -813,24 +819,40 @@
         reviewing: ["gemini-4-neon", "gpt-6-2-astra", "gpt-6-2-sol", "claude-opus-5-5", "claude-fable-5-2"],
       };
 
-      const ROLE_TARGETS = {
-        architecture: ["Architecture planning", 59.5],
-        phase: ["Phase planning", 54.5],
-        writer: ["Implementation and fixes", 55],
-        hardWriter: ["Complex implementation", 59],
-        review: ["Standard counter-review", 54.5],
-        complexReview: ["Complex and architecture review", 59.5],
-        verify: ["Test-backed fix verification", 40],
-        verifyHard: ["Reading-only fix verification", 54],
-        orch: ["Orchestrator fallback", 48],
-        runtime: ["Runtime and dogfood review", 54],
+      const ROLE_BASELINES = {
+        architecture: ["Architecture planning", "gemini-4-neon-high", 59.82],
+        phase: ["Phase planning", "gemini-4-neon-medium", 54.91],
+        writer: ["Implementation and fixes", "claude-opus-5-5-high", 51.79],
+        hardWriter: ["Complex implementation", "gemini-4-neon-high", 59.82],
+        review: ["Standard counter-review", "claude-opus-5-5-medium", 48.26],
+        complexReview: ["Complex and architecture review", "claude-opus-5-5-high", 51.79],
+        verify: ["Test-backed fix verification", "gpt-6-2-sol-low", 40.55],
+        verifyHard: ["Reading-only fix verification", "gpt-6-2-sol-high", 54.84],
+        orch: ["Orchestrator fallback", "claude-opus-5-5-medium", 48.26],
+        runtime: ["Runtime and dogfood review", "gpt-6-2-sol-high", 54.84],
       };
-      const defaultTargets = Object.fromEntries(Object.entries(ROLE_TARGETS).map(([key, [, value]]) => [key, value]));
 
       let DATA = JSON.parse(document.getElementById("archflow-model-data").textContent || "{}");
+      const bundledModels = DATA.models;
+      function baselineCatalog() {
+        // Custom snapshots can refresh a score or add a reference model.
+        return new Map([...bundledModels, ...DATA.models]
+          .filter((m) => m.effort !== "max" && Number.isFinite(m.aa_score))
+          .map((m) => [m.id, m]));
+      }
+
+      function roleBaselines(catalog) {
+        return Object.fromEntries(Object.entries(ROLE_BASELINES).map(([key, [, defaultId, lastKnownAA]]) => {
+          const choice = state.baselines[key];
+          // Preserve a previously customized numeric target until the user picks a model.
+          if (typeof choice === "number") return [key, { aa_score: choice }];
+          const model = catalog.get(choice) ?? catalog.get(defaultId);
+          return [key, model ?? { name: `${defaultId} (last known)`, aa_score: lastKnownAA }];
+        }));
+      }
 
       const state = {
-        targets: { ...defaultTargets },
+        baselines: {},
         suggestPlans: false,
         runs: 5,
         days: 20,
@@ -1004,8 +1026,7 @@
         return { model: chosen, dataWinner, tieApplied, tieNote, target: minAA };
       }
 
-      function computeRoles(models, preferred = {}) {
-        const t = state.targets;
+      function computeRoles(models, t, preferred = {}) {
         const familiesAvailable = [...new Set(models.map((m) => m.family))];
         const singleFamily = familiesAvailable.length <= 1;
 
@@ -1046,7 +1067,7 @@
           preferredFamily: preferred.planCR,
           minAA: t.complexReview,
           excludeFamily: singleFamily ? null : planFirst?.model?.family,
-          optimize: "frontier-code",
+          optimize: "cheapest",
           rankCategory: "reviewing",
         });
 
@@ -1102,7 +1123,7 @@
           preferredFamily: preferred.revHatch,
           minAA: t.complexReview,
           excludeFamily: revExclude,
-          optimize: "frontier-code",
+          optimize: "cheapest",
           rankCategory: "reviewing",
         });
 
@@ -1315,9 +1336,11 @@
 
       // Compare whole assignments so a writer change includes its fixes, hatches and reviewers.
       function fitSubscriptions(models) {
+        const baselines = roleBaselines(baselineCatalog());
+        const targets = Object.fromEntries(Object.entries(baselines).map(([key, model]) => [key, model.aa_score]));
         const families = [...new Set(models.map((m) => m.family))];
         function evaluate(pool, preferred) {
-          const roles = computeRoles(pool, preferred);
+          const roles = computeRoles(pool, targets, preferred);
           const workload = computeWorkloadLoad(roles);
           const solved = state.suggestPlans
             ? solveOptimalPlans(workload.monthlyApiByModel, state.plans, state.conservative)
@@ -1808,52 +1831,62 @@
           .join("");
       }
 
-      const targetStorage = "archflow.calculator.aa-targets";
+      const baselineStorage = "archflow.calculator.role-baselines";
       try {
-        const saved = JSON.parse(localStorage.getItem(targetStorage) || "{}");
-        for (const key of Object.keys(defaultTargets)) {
-          const value = saved?.[key];
-          if (Number.isFinite(value) && value >= 0 && value <= 100) state.targets[key] = value;
+        const saved = localStorage.getItem(baselineStorage);
+        const choices = JSON.parse(saved ?? localStorage.getItem("archflow.calculator.aa-targets") ?? "{}");
+        const previousDefaults = { architecture: 59.5, phase: 54.5, writer: 55, hardWriter: 59, review: 54.5,
+          complexReview: 59.5, verify: 40, verifyHard: 54, orch: 48, runtime: 54 };
+        for (const key of Object.keys(ROLE_BASELINES)) {
+          const value = choices?.[key];
+          if (saved && typeof value === "string") state.baselines[key] = value;
+          if (Number.isFinite(value) && value >= 0 && value <= 100 && (saved || value !== previousDefaults[key])) {
+            state.baselines[key] = value;
+          }
         }
-      } catch { /* Storage may be unavailable when opened as a local file. */ }
+      } catch { /* The defaults also work when browser storage is unavailable. */ }
 
-      function updateTargets() {
-        try { localStorage.setItem(targetStorage, JSON.stringify(state.targets)); } catch {}
+      function saveBaselines() {
+        try { localStorage.setItem(baselineStorage, JSON.stringify(state.baselines)); } catch {}
         recalculate();
       }
 
-      function renderTargets() {
-        const box = document.getElementById("role-targets");
-        box.replaceChildren();
-        for (const [key, [name]] of Object.entries(ROLE_TARGETS)) {
+      function renderBaselines() {
+        const body = document.getElementById("role-targets");
+        const catalog = baselineCatalog();
+        const choices = [...catalog.values()].sort((a, b) =>
+          a.group.localeCompare(b.group) || EFFORT_ORDER[a.effort] - EFFORT_ORDER[b.effort]);
+        const selected = roleBaselines(catalog);
+        body.replaceChildren();
+        for (const [key, [name]] of Object.entries(ROLE_BASELINES)) {
+          const row = body.insertRow();
           const label = document.createElement("label");
-          label.className = "control-label";
+          label.htmlFor = "baseline-" + key;
           label.textContent = name;
-          const input = document.createElement("input");
-          input.type = "number";
-          input.min = "0";
-          input.max = "100";
-          input.step = "any";
-          input.id = "target-" + key;
-          input.value = state.targets[key];
-          input.addEventListener("change", () => {
-            if (Number.isFinite(input.valueAsNumber) && input.validity.valid) {
-              state.targets[key] = input.valueAsNumber;
-              updateTargets();
-            } else {
-              input.value = state.targets[key];
-            }
+          row.insertCell().appendChild(label);
+          const select = document.createElement("select");
+          select.id = label.htmlFor;
+          if (!selected[key].id) select.add(new Option(selected[key].name ?? "Saved AA minimum", ""));
+          for (const m of choices) select.add(new Option(m.name, m.id));
+          select.value = selected[key].id ?? "";
+          row.insertCell().appendChild(select);
+          const score = row.insertCell();
+          score.className = "num";
+          score.textContent = selected[key].aa_score.toFixed(2);
+          select.addEventListener("change", () => {
+            state.baselines[key] = select.value;
+            if (select.options[0].value === "") select.remove(0);
+            score.textContent = catalog.get(select.value).aa_score.toFixed(2);
+            saveBaselines();
           });
-          label.appendChild(input);
-          box.appendChild(label);
         }
       }
       document.getElementById("reset-targets").addEventListener("click", () => {
-        state.targets = { ...defaultTargets };
-        renderTargets();
-        updateTargets();
+        state.baselines = {};
+        renderBaselines();
+        saveBaselines();
       });
-      renderTargets();
+      renderBaselines();
 
       // Wire events
       document.getElementById("suggest-plans").addEventListener("change", (e) => {
@@ -1933,6 +1966,7 @@
         reader.onload = () => {
           try {
             DATA = JSON.parse(String(reader.result));
+            renderBaselines();
             renderPlanSteppers();
             recalculate();
           } catch (err) {

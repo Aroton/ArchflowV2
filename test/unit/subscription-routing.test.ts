@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const html = readFileSync(new URL("../../docs/calculator/index.html", import.meta.url), "utf8");
 const routing = html.match(/<script id="subscription-routing">([\s\S]*?)<\/script>/u)![1];
+const snapshot = readFileSync(new URL("../../metrics/models.json", import.meta.url), "utf8");
 const models = ["google", "openai", "anthropic"].map((family, i) => ({
   id: family, name: family, group: family, family, aa_score: 60, effort: "high",
   api_cost_usd: 0.9 + i / 10, sub_mult: 10, sub_mult_conservative: 10,
@@ -22,6 +23,7 @@ const fixture = JSON.stringify({
 
 function fit(plans: Record<string, number>, suggestPlans = false, days = 20) {
   return runInNewContext(`${routing}
+    DATA = JSON.parse(customData);
     Object.assign(state, settings);
     const result = fitSubscriptions(getActiveModels());
     ({
@@ -33,7 +35,8 @@ function fit(plans: Record<string, number>, suggestPlans = false, days = 20) {
   `, {
     structuredClone,
     settings: { plans, suggestPlans, days },
-    document: { getElementById: () => ({ textContent: fixture }) },
+    customData: fixture,
+    document: { getElementById: () => ({ textContent: snapshot }) },
   });
 }
 
@@ -77,19 +80,34 @@ it("applies edited role targets before capacity and selects the closest score wh
   data.models = variants.map(([id, aa_score, effort, api_cost_usd, time_per_task_min]) => ({
     ...models[0], id, aa_score, effort, api_cost_usd, time_per_task_min,
   }));
+  data.models.push({ ...data.models[0], family: "openai", id: "reference", aa_score: 99 });
   const result = runInNewContext(`${routing}
+    DATA = customData;
     state.plans = { google: 1 };
     const active = getActiveModels();
     const base = fitSubscriptions(active).roles;
-    state.targets.architecture = 99;
-    state.targets.writer = 54;
+    state.baselines.architecture = "reference";
+    state.baselines.writer = "cheap";
     const edited = fitSubscriptions(active).roles;
     [base.planFirst.model.id, base.planDetail.model.id, base.verifyCheap.model.id,
      base.implDefault.model.id, base.revFull.model.id, edited.implDefault.model.id,
      edited.planFirst.model.id, edited.planFirst.target];
   `, {
     structuredClone,
-    document: { getElementById: () => ({ textContent: JSON.stringify(data) }) },
+    customData: data,
+    document: { getElementById: () => ({ textContent: snapshot }) },
   });
-  expect(result).toEqual(["architecture", "phase", "fast", "architecture", "phase", "phase", "above", 99]);
+  expect(result).toEqual(["architecture", "phase", "fast", "phase", "phase", "cheap", "above", 99]);
+});
+
+it("takes the writer and review minimums from the selected Opus efforts in the active snapshot", () => {
+  const result = runInNewContext(`${routing}
+    DATA = structuredClone(DATA);
+    DATA.models.find(m => m.id === "claude-opus-5-5-high").aa_score = 52.1;
+    state.plans = { "openai-chatgpt-pro-20x": 1 };
+    const { roles } = fitSubscriptions(getActiveModels());
+    [roles.implDefault.target, roles.revFull.target, roles.revHatch.target, roles.implDefault.model.family];
+  `, { structuredClone, document: { getElementById: () => ({ textContent: snapshot }) } });
+  const medium = JSON.parse(snapshot).models.find((m: { id: string }) => m.id === "claude-opus-5-5-medium");
+  expect(result).toEqual([52.1, medium.aa_score, 52.1, "openai"]);
 });
