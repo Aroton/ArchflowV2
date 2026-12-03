@@ -828,7 +828,7 @@
         review: ["Standard counter-review", "claude-opus-5-5-medium", 48.26],
         complexReview: ["Complex and architecture review", "claude-opus-5-5-high", 51.79],
         verify: ["Test-backed fix verification", "gpt-6-2-sol-low", 40.55],
-        verifyHard: ["Reading-only fix verification", "gpt-6-2-sol-high", 54.84],
+        verifyHard: ["Reading-only fix verification", "claude-opus-5-5-medium", 48.26],
         orch: ["Orchestrator fallback", "claude-opus-5-5-medium", 48.26],
       };
 
@@ -1127,6 +1127,16 @@
           rankCategory: "reviewing",
         });
 
+        // A single-family inventory already assigns the primary pass to the writer's family.
+        const dual = state.reviewMode === "dual" && !singleFamily;
+        const writerFamily = implDefault.model.family;
+        const inFamilyReview = dual ? pickWithTieBreaker(models, {
+          family: writerFamily, minAA: t.review, rankCategory: "reviewing",
+        }) : null;
+        const inFamilyComplex = dual ? pickWithTieBreaker(models, {
+          family: writerFamily, minAA: t.complexReview, rankCategory: "reviewing",
+        }) : null;
+
         // 7. Verifiers
         // A failing-then-passing test supplies the evidence for routine verification.
         const verifyCheap = pickWithTieBreaker(models, {
@@ -1140,7 +1150,7 @@
           family: revFull?.model?.family,
           optimize: "cheapest",
         });
-        const verifyHardEsc = revFull?.model || null;
+        const verifyHardEsc = revFull?.model?.aa_score > verifyHard?.model?.aa_score ? revFull.model : null;
 
         return {
           singleFamily,
@@ -1155,6 +1165,8 @@
           revFull,
           revLight,
           revHatch,
+          inFamilyReview,
+          inFamilyComplex,
           verifyCheap,
           verifyHard,
           verifyHardEsc,
@@ -1169,7 +1181,8 @@
         const fixScale = writerAA >= 54 ? DATA.assumptions.fix_and_hatch_scale_from_sonnet41_to_intel55 : 1.0;
         const fullShare = DATA.assumptions.full_review_share;
         const lightShare = 1 - fullShare;
-        const dualMult = state.reviewMode === "dual" ? 1.7 : 1.0;
+        // The original 1.7× estimate budgets 70% extra review work for the second pass.
+        const secondPassShare = 0.7;
 
         // If mid-escalation exists (e.g. Sol max), assume 70% of hatches resolve at mid-rung and 30% need frontier hatch
         const hatchModelMid = roles.implMid || roles.implHatch?.model;
@@ -1183,9 +1196,11 @@
           [base.fix_default * runScale * fixScale, roles.implDefault?.model],
           [base.fix_hatch * runScale * fixScale * 0.7, hatchModelMid],
           [base.fix_hatch * runScale * fixScale * 0.3, hatchModelTop],
-          [base.review_std * runScale * fullShare * dualMult, roles.revFull?.model],
-          [base.review_std * runScale * lightShare * dualMult, roles.revLight?.model],
-          [base.review_hatch * runScale * dualMult, roles.revHatch?.model],
+          [base.review_std * runScale * fullShare, roles.revFull?.model],
+          [base.review_std * runScale * lightShare, roles.revLight?.model],
+          [base.review_hatch * runScale, roles.revHatch?.model],
+          [base.review_std * runScale * secondPassShare, roles.inFamilyReview?.model],
+          [base.review_hatch * runScale * secondPassShare, roles.inFamilyComplex?.model],
           [base.fix_verify_std * runScale * fixScale, roles.verifyCheap?.model],
           [base.fix_verify_hard * runScale * fixScale, roles.verifyHard?.model],
           [base.planning_first * runScale, roles.planFirst?.model],
@@ -1506,6 +1521,7 @@
           return;
         }
         const { roles, workload, solved, bundle: bundleEval } = fitSubscriptions(models);
+        const dual = state.reviewMode === "dual";
         const activePlanCounts = solved.planCounts;
         if (state.suggestPlans) {
           // Price the displayed assignments against the actual recommended bundle.
@@ -1574,9 +1590,11 @@
             <div class="kpi-sub">${maxUtil <= 0.85 ? "Healthy headroom" : maxUtil <= 1 ? "Tight on burst weeks" : "Over capacity"}</div>
           </div>
           <div class="kpi">
-            <div class="kpi-label">Default Writer → Reviewer</div>
-            <div class="kpi-value" style="font-size:15px;padding-top:3px;">${roles.implDefault?.model?.aa_score?.toFixed(0) ?? "—"} → ${roles.revFull?.model?.aa_score?.toFixed(0) ?? "—"} AA</div>
-            <div class="kpi-sub">${roles.singleFamily ? "Same family (add 2nd provider)" : "100% cross-family"}</div>
+            <div class="kpi-label">${dual ? "Full-task reviewers" : "Default writer → reviewer"}</div>
+            <div class="kpi-value" style="font-size:15px;padding-top:3px;">${dual
+              ? [roles.revFull.model.name, roles.inFamilyReview?.model.name ?? "Second reviewer unavailable"].join("<br>")
+              : `${roles.implDefault.model.aa_score.toFixed(0)} → ${roles.revFull.model.aa_score.toFixed(0)} AA`}</div>
+            <div class="kpi-sub">${roles.singleFamily ? "Same family (add 2nd provider)" : dual ? "Cross-family and writer-family passes" : "Cross-family"}</div>
           </div>
         `;
 
@@ -1673,7 +1691,7 @@
             note: "Primary high-volume coding workhorse.",
           },
           {
-            role: "Counter-Reviewer (Full)",
+            role: dual ? "Reviewer 1 (full)" : "Counter-Reviewer (Full)",
             pick: roles.revFull,
             escalation: roles.revHatch,
             esc: roles.revHatch && roles.revHatch.model.id !== roles.revFull?.model?.id ? `→ ${roles.revHatch.model.name} (silent-failure / hatch)` : "—",
@@ -1682,11 +1700,20 @@
               : `Cross-family vs ${FAMILY_LABELS[roles.implDefault?.model?.family] || ""} writer.`,
           },
           {
-            role: "Counter-Reviewer (Light)",
+            role: dual ? "Reviewer 1 (light)" : "Counter-Reviewer (Light)",
             pick: roles.revLight,
             esc: roles.revFull && roles.revFull.model.id !== roles.revLight?.model?.id ? `→ ${roles.revFull.model.name}` : "—",
             note: "Mechanical / localized tasks.",
           },
+          ...(dual ? [{
+            role: roles.singleFamily ? "Reviewer 2 (cross-family)" : "Reviewer 2 (writer family, full and light)",
+            pick: roles.inFamilyReview,
+            escalation: roles.inFamilyComplex,
+            esc: roles.inFamilyComplex && roles.inFamilyComplex.model.id !== roles.inFamilyReview.model.id
+              ? `→ ${roles.inFamilyComplex.model.name} (complex review)` : "—",
+            note: roles.singleFamily ? "A second provider family is needed for cross-family coverage."
+              : "Independent pass in the writer’s family. Estimated at 70% of the primary review workload.",
+          }] : []),
           {
             role: "Verifier (Test / Ref-Backed)",
             pick: roles.verifyCheap,
@@ -1711,7 +1738,7 @@
         tbody.innerHTML = roleRows
           .map((row) => {
             const m = row.pick?.model;
-            if (!m) return "";
+            if (!m) return `<tr><td><strong>${row.role}</strong></td><td>Unavailable</td><td colspan="4">${row.note}</td></tr>`;
             if (row.pick.tieApplied) tieCount++;
             const badge = belowTarget(row.pick)
               ? `<span class="badge">${belowTarget(row.pick)}</span>`
@@ -1749,9 +1776,9 @@
           "| Role | Default | Escalation | AA / Code | Eff Sub $/Task | Basis |",
           "|---|---|---|---:|---:|---|",
           ...roleRows
-            .filter((r) => r.pick?.model)
             .map((r) => {
-              const m = r.pick.model;
+              const m = r.pick?.model;
+              if (!m) return `| **${r.role}** | Unavailable | — | — | — | ${r.note} |`;
               return `| **${r.role}** | **${m.name}** | ${r.esc} | ${m.aa_score.toFixed(1)} / ${m.code_score.toFixed(1)}% | ${fmtUsd(m.eff_cost, 4)} | ${belowTarget(r.pick) || (r.pick.capacityFit ? "Capacity fit" : r.pick.tieApplied ? "Tie-breaker" : "Data")} |`;
             }),
         ];

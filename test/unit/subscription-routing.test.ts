@@ -128,3 +128,28 @@ it("charges the runtime workload once to the orchestrator without a separate rol
   });
   expect(result).toEqual([false, { anthropic: 6.2 * 1.1, google: 0, openai: 0 }]);
 });
+
+it("charges the second task review to its assigned family only when the second reviewer is available", () => {
+  const result = runInNewContext(`${routing}
+    DATA = JSON.parse(customData);
+    DATA.workload_baseline_5_runs_daily_aa_units.impl_default = 0;
+    DATA.workload_baseline_5_runs_daily_aa_units.review_hatch = 2;
+    const targets = Object.fromEntries(Object.entries(roleBaselines(baselineCatalog())).map(([key, m]) => [key, m.aa_score]));
+    function review(mode, plans) {
+      state.reviewMode = mode;
+      state.plans = plans;
+      const roles = computeRoles(getActiveModels(), targets);
+      return [roles.revFull.model.family, roles.inFamilyReview?.model.family,
+        roles.inFamilyComplex?.model.family, computeWorkloadLoad(roles).dailyApi];
+    }
+    [review("counter-only", { google: 1, openai: 1 }), review("dual", { google: 1, openai: 1 }),
+      review("dual", { google: 1 })];
+  `, { structuredClone, customData: fixture, document: { getElementById: () => ({ textContent: snapshot }) } });
+  const [single, dual, limited] = result;
+  expect(single).toEqual(["openai", undefined, undefined, { anthropic: 0, google: 0, openai: 7 }]);
+  expect(dual.slice(0, 3)).toEqual(["openai", "google", "google"]);
+  expect(dual[3].google).toBeCloseTo(7 * 0.7 * 0.9);
+  expect(dual[3].openai).toBe(7);
+  expect(limited.slice(0, 3)).toEqual(["google", undefined, undefined]);
+  expect(limited[3].google).toBeCloseTo(7 * 0.9);
+});
