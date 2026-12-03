@@ -26,6 +26,8 @@
     "check:notices": "node scripts/check-notices.mjs",
     "test:notices-policy": "node scripts/test-notices-policy.mjs",
     "metrics": "node scripts/measure-run.mjs",
+    "model-economics": "node scripts/model-economics.mjs",
+    "model-economics:sync": "node scripts/sync-models.mjs",
     "check": "npm run typecheck && npm test && npm run check:notices",
     "check:deep": "npm run check && node scripts/run-concurrent.mjs --npm check:schemas test:notices-policy test:extended check:release && npm run test:integration"
   },

@@ -77,6 +77,8 @@ describe("package.json dependencies and scripts", () => {
       "check:schemas",
       "generate:schemas",
       "metrics",
+      "model-economics",
+      "model-economics:sync",
       "release:check",
       "release:mutations",
       "release:reproduce",
@@ -101,6 +103,8 @@ describe("package.json dependencies and scripts", () => {
       "test:notices-policy",
       "check:release",
       "metrics",
+      "model-economics",
+      "model-economics:sync",
       "test:real-host",
     ]) {
       expect(manifest.scripts["check"], excluded).not.toContain(excluded);

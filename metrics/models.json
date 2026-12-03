@@ -1,0 +1,2449 @@
+{
+  "snapshot_date": "2026-12-03",
+  "source_notes": "Live-synced on 2026-12-03 from Artificial Analysis (/models/<slug>) and https://mypriors.com/subsidies. Reference plans: Anthropic=Claude Ultra, OpenAI=ChatGPT Pro 500, Google=Google AI Ultra 20x. Conservative column replaces preliminary multipliers with the same plan's lowest confirmed non-preliminary multiple.",
+  "sync_config": {
+    "reference_plans": {
+      "anthropic": "Claude Ultra",
+      "openai": "ChatGPT Pro 500",
+      "google": "Google AI Ultra 20x"
+    },
+    "tracked_plans": [
+      [
+        "anthropic",
+        "Claude Ultra"
+      ],
+      [
+        "anthropic",
+        "Claude Max 5x"
+      ],
+      [
+        "anthropic",
+        "Claude Pro"
+      ],
+      [
+        "openai",
+        "ChatGPT Pro 500"
+      ],
+      [
+        "openai",
+        "ChatGPT Pro 20x"
+      ],
+      [
+        "openai",
+        "ChatGPT Pro 10x"
+      ],
+      [
+        "openai",
+        "ChatGPT Plus"
+      ],
+      [
+        "google",
+        "Google AI Ultra 20x"
+      ],
+      [
+        "google",
+        "Google AI Ultra 5x"
+      ],
+      [
+        "google",
+        "Google AI Pro"
+      ]
+    ]
+  },
+  "tracked_releases": [
+    {
+      "family": "anthropic",
+      "aa_slug": "claude-fable-5-2",
+      "mypriors_id": "claude-fable-5.2",
+      "display_name": "Claude Fable 5.2"
+    },
+    {
+      "family": "anthropic",
+      "aa_slug": "claude-opus-5-5",
+      "mypriors_id": "claude-opus-5.5",
+      "display_name": "Claude Opus 5.5"
+    },
+    {
+      "family": "anthropic",
+      "aa_slug": "claude-sonnet-5-5",
+      "mypriors_id": "claude-sonnet-5.5",
+      "display_name": "Claude Sonnet 5.5"
+    },
+    {
+      "family": "anthropic",
+      "aa_slug": "claude-haiku-5-5",
+      "mypriors_id": "claude-haiku-5.5",
+      "display_name": "Claude Haiku 5.5"
+    },
+    {
+      "family": "openai",
+      "aa_slug": "gpt-6-2-astra",
+      "mypriors_id": "gpt-6.2-astra",
+      "display_name": "GPT-6.2 Astra"
+    },
+    {
+      "family": "openai",
+      "aa_slug": "gpt-6-2-sol",
+      "mypriors_id": "gpt-6.2-sol",
+      "display_name": "GPT-6.2 Sol"
+    },
+    {
+      "family": "openai",
+      "aa_slug": "gpt-6-1-terra",
+      "mypriors_id": "gpt-6.1-terra",
+      "display_name": "GPT-6.1 Terra"
+    },
+    {
+      "family": "openai",
+      "aa_slug": "gpt-6-luna",
+      "mypriors_id": "gpt-6-luna",
+      "display_name": "GPT-6 Luna"
+    },
+    {
+      "family": "google",
+      "aa_slug": "gemini-4-neon",
+      "mypriors_id": "gemini-4-neon",
+      "display_name": "Gemini 4 Neon"
+    },
+    {
+      "family": "google",
+      "aa_slug": "gemini-4-carbon",
+      "mypriors_id": "gemini-4-carbon",
+      "display_name": "Gemini 4 Carbon"
+    },
+    {
+      "family": "google",
+      "aa_slug": "gemini-4-hydrogen",
+      "mypriors_id": "gemini-4-hydrogen",
+      "display_name": "Gemini 4 Hydrogen"
+    },
+    {
+      "family": "google",
+      "aa_slug": "gemini-4-argon",
+      "mypriors_id": "gemini-4",
+      "display_name": "Gemini 4 Argon"
+    }
+  ],
+  "assumptions": {
+    "active_days_per_month": 20,
+    "heavy_days_per_month": 25,
+    "fix_and_hatch_scale_from_sonnet41_to_intel55": 0.65,
+    "full_review_share": 0.6,
+    "task_weights": {
+      "impl": 1,
+      "fix": 0.4,
+      "review": 0.55,
+      "verify": 0.25
+    }
+  },
+  "preferences": {
+    "orchestrator_model": "claude-opus-5-5-medium",
+    "orchestrator_fallback": "claude-opus-5-5-high",
+    "planning_preferred_family": "google",
+    "require_cross_family_review": true
+  },
+  "models": [
+    {
+      "id": "claude-fable-5-2-low",
+      "aa_slug": "claude-fable-5-2-low",
+      "name": "Claude Fable 5.2 (low)",
+      "family": "anthropic",
+      "group": "claude-fable-5-2",
+      "effort": "low",
+      "aa_score": 53.89,
+      "aa_score_rounded": 54,
+      "terminal_bench_41": 54.5,
+      "frontier_code_20": 38.4,
+      "api_cost_usd": 3.0972,
+      "cost_breakdown": {
+        "cache_read": 0.6325,
+        "cache_write": 0.9695,
+        "reasoning": 0.6537,
+        "answer": 0.7704
+      },
+      "time_per_task_min": 5.48,
+      "price_1m_in": 8,
+      "price_1m_out": 40,
+      "cache_hit_price": 0.2,
+      "sub_mult": 27.23,
+      "sub_mult_conservative": 27.23,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-fable-5-2-medium",
+      "aa_slug": "claude-fable-5-2-medium",
+      "name": "Claude Fable 5.2 (medium)",
+      "family": "anthropic",
+      "group": "claude-fable-5-2",
+      "effort": "medium",
+      "aa_score": 56.32,
+      "aa_score_rounded": 56,
+      "terminal_bench_41": 54.5,
+      "frontier_code_20": 41.3,
+      "api_cost_usd": 3.8026,
+      "cost_breakdown": {
+        "cache_read": 0.8643,
+        "cache_write": 1.1569,
+        "reasoning": 0.817,
+        "answer": 0.8932
+      },
+      "time_per_task_min": 6.59,
+      "price_1m_in": 8,
+      "price_1m_out": 40,
+      "cache_hit_price": 0.2,
+      "sub_mult": 27.23,
+      "sub_mult_conservative": 27.23,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-fable-5-2-high",
+      "aa_slug": "claude-fable-5-2-high",
+      "name": "Claude Fable 5.2 (high)",
+      "family": "anthropic",
+      "group": "claude-fable-5-2",
+      "effort": "high",
+      "aa_score": 61.87,
+      "aa_score_rounded": 62,
+      "terminal_bench_41": 60.1,
+      "frontier_code_20": 49.1,
+      "api_cost_usd": 9.0784,
+      "cost_breakdown": {
+        "cache_read": 2.597,
+        "cache_write": 2.522,
+        "reasoning": 2.3148,
+        "answer": 1.5735
+      },
+      "time_per_task_min": 14.89,
+      "price_1m_in": 8,
+      "price_1m_out": 40,
+      "cache_hit_price": 0.2,
+      "sub_mult": 27.23,
+      "sub_mult_conservative": 27.23,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-fable-5-2-xhigh",
+      "aa_slug": "claude-fable-5-2-xhigh",
+      "name": "Claude Fable 5.2 (xhigh)",
+      "family": "anthropic",
+      "group": "claude-fable-5-2",
+      "effort": "xhigh",
+      "aa_score": 62.22,
+      "aa_score_rounded": 62,
+      "terminal_bench_41": 61.6,
+      "frontier_code_20": 47.6,
+      "api_cost_usd": 14.8286,
+      "cost_breakdown": {
+        "cache_read": 4.3831,
+        "cache_write": 3.9436,
+        "reasoning": 4.2227,
+        "answer": 2.208
+      },
+      "time_per_task_min": 25.1,
+      "price_1m_in": 8,
+      "price_1m_out": 40,
+      "cache_hit_price": 0.2,
+      "sub_mult": 27.23,
+      "sub_mult_conservative": 27.23,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-fable-5-2-max",
+      "aa_slug": "claude-fable-5-2",
+      "name": "Claude Fable 5.2 (max)",
+      "family": "anthropic",
+      "group": "claude-fable-5-2",
+      "effort": "max",
+      "aa_score": 64.77,
+      "aa_score_rounded": 65,
+      "terminal_bench_41": 61.6,
+      "frontier_code_20": 48.8,
+      "api_cost_usd": 26.5386,
+      "cost_breakdown": {
+        "cache_read": 8.5254,
+        "cache_write": 7.0503,
+        "reasoning": 7.6666,
+        "answer": 3.2252
+      },
+      "time_per_task_min": 41.54,
+      "price_1m_in": 8,
+      "price_1m_out": 40,
+      "cache_hit_price": 0.2,
+      "sub_mult": 27.23,
+      "sub_mult_conservative": 27.23,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-haiku-5-5-low",
+      "aa_slug": "claude-haiku-5-5-low",
+      "name": "Claude Haiku 5.5 (low)",
+      "family": "anthropic",
+      "group": "claude-haiku-5-5",
+      "effort": "low",
+      "aa_score": 18.62,
+      "aa_score_rounded": 19,
+      "terminal_bench_41": 12.6,
+      "frontier_code_20": 8,
+      "api_cost_usd": 0.0438,
+      "cost_breakdown": {
+        "cache_read": 0.02,
+        "cache_write": 0.0088,
+        "reasoning": 0.0076,
+        "answer": 0.0064
+      },
+      "time_per_task_min": 2.24,
+      "price_1m_in": 0.1,
+      "price_1m_out": 0.5,
+      "cache_hit_price": 0.01,
+      "sub_mult": 47.19,
+      "sub_mult_conservative": 47.19,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-haiku-5-5-medium",
+      "aa_slug": "claude-haiku-5-5-medium",
+      "name": "Claude Haiku 5.5 (medium)",
+      "family": "anthropic",
+      "group": "claude-haiku-5-5",
+      "effort": "medium",
+      "aa_score": 24.6,
+      "aa_score_rounded": 25,
+      "terminal_bench_41": 15.2,
+      "frontier_code_20": 16.1,
+      "api_cost_usd": 0.0918,
+      "cost_breakdown": {
+        "cache_read": 0.0473,
+        "cache_write": 0.0169,
+        "reasoning": 0.016,
+        "answer": 0.0106
+      },
+      "time_per_task_min": 4.13,
+      "price_1m_in": 0.1,
+      "price_1m_out": 0.5,
+      "cache_hit_price": 0.01,
+      "sub_mult": 47.19,
+      "sub_mult_conservative": 47.19,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-haiku-5-5-high",
+      "aa_slug": "claude-haiku-5-5-high",
+      "name": "Claude Haiku 5.5 (high)",
+      "family": "anthropic",
+      "group": "claude-haiku-5-5",
+      "effort": "high",
+      "aa_score": 29.98,
+      "aa_score_rounded": 30,
+      "terminal_bench_41": 22.7,
+      "frontier_code_20": 23.2,
+      "api_cost_usd": 0.1586,
+      "cost_breakdown": {
+        "cache_read": 0.0864,
+        "cache_write": 0.0273,
+        "reasoning": 0.0288,
+        "answer": 0.0153
+      },
+      "time_per_task_min": 6.76,
+      "price_1m_in": 0.1,
+      "price_1m_out": 0.5,
+      "cache_hit_price": 0.01,
+      "sub_mult": 47.19,
+      "sub_mult_conservative": 47.19,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-haiku-5-5-xhigh",
+      "aa_slug": "claude-haiku-5-5-xhigh",
+      "name": "Claude Haiku 5.5 (xhigh)",
+      "family": "anthropic",
+      "group": "claude-haiku-5-5",
+      "effort": "xhigh",
+      "aa_score": 34.59,
+      "aa_score_rounded": 35,
+      "terminal_bench_41": 28.8,
+      "frontier_code_20": 29.9,
+      "api_cost_usd": 0.2484,
+      "cost_breakdown": {
+        "cache_read": 0.1385,
+        "cache_write": 0.0409,
+        "reasoning": 0.0486,
+        "answer": 0.0195
+      },
+      "time_per_task_min": 9.9,
+      "price_1m_in": 0.1,
+      "price_1m_out": 0.5,
+      "cache_hit_price": 0.01,
+      "sub_mult": 47.19,
+      "sub_mult_conservative": 47.19,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-haiku-5-5-max",
+      "aa_slug": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5 (max)",
+      "family": "anthropic",
+      "group": "claude-haiku-5-5",
+      "effort": "max",
+      "aa_score": 36.54,
+      "aa_score_rounded": 37,
+      "terminal_bench_41": 33.3,
+      "frontier_code_20": 34.9,
+      "api_cost_usd": 0.411,
+      "cost_breakdown": {
+        "cache_read": 0.2325,
+        "cache_write": 0.0646,
+        "reasoning": 0.0864,
+        "answer": 0.0266
+      },
+      "time_per_task_min": 15.06,
+      "price_1m_in": 0.1,
+      "price_1m_out": 0.5,
+      "cache_hit_price": 0.01,
+      "sub_mult": 47.19,
+      "sub_mult_conservative": 47.19,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-opus-5-5-low",
+      "aa_slug": "claude-opus-5-5-low",
+      "name": "Claude Opus 5.5 (low)",
+      "family": "anthropic",
+      "group": "claude-opus-5-5",
+      "effort": "low",
+      "aa_score": 34.75,
+      "aa_score_rounded": 35,
+      "terminal_bench_41": 31.3,
+      "frontier_code_20": 15.8,
+      "api_cost_usd": 0.9755,
+      "cost_breakdown": {
+        "cache_read": 0.326,
+        "cache_write": 0.2326,
+        "reasoning": 0.1373,
+        "answer": 0.2439
+      },
+      "time_per_task_min": 2.97,
+      "price_1m_in": 4,
+      "price_1m_out": 20,
+      "cache_hit_price": 0.2,
+      "sub_mult": 66.07,
+      "sub_mult_conservative": 66.07,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-opus-5-5-medium",
+      "aa_slug": "claude-opus-5-5-medium",
+      "name": "Claude Opus 5.5 (medium)",
+      "family": "anthropic",
+      "group": "claude-opus-5-5",
+      "effort": "medium",
+      "aa_score": 48.26,
+      "aa_score_rounded": 48,
+      "terminal_bench_41": 53,
+      "frontier_code_20": 33.1,
+      "api_cost_usd": 2.4511,
+      "cost_breakdown": {
+        "cache_read": 0.9999,
+        "cache_write": 0.5391,
+        "reasoning": 0.4136,
+        "answer": 0.4628
+      },
+      "time_per_task_min": 6.86,
+      "price_1m_in": 4,
+      "price_1m_out": 20,
+      "cache_hit_price": 0.2,
+      "sub_mult": 66.07,
+      "sub_mult_conservative": 66.07,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-opus-5-5-high",
+      "aa_slug": "claude-opus-5-5-high",
+      "name": "Claude Opus 5.5 (high)",
+      "family": "anthropic",
+      "group": "claude-opus-5-5",
+      "effort": "high",
+      "aa_score": 51.79,
+      "aa_score_rounded": 52,
+      "terminal_bench_41": 56.1,
+      "frontier_code_20": 35.9,
+      "api_cost_usd": 3.4647,
+      "cost_breakdown": {
+        "cache_read": 1.5114,
+        "cache_write": 0.716,
+        "reasoning": 0.6313,
+        "answer": 0.5702
+      },
+      "time_per_task_min": 9.47,
+      "price_1m_in": 4,
+      "price_1m_out": 20,
+      "cache_hit_price": 0.2,
+      "sub_mult": 66.07,
+      "sub_mult_conservative": 66.07,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-opus-5-5-xhigh",
+      "aa_slug": "claude-opus-5-5-xhigh",
+      "name": "Claude Opus 5.5 (xhigh)",
+      "family": "anthropic",
+      "group": "claude-opus-5-5",
+      "effort": "xhigh",
+      "aa_score": 57.52,
+      "aa_score_rounded": 58,
+      "terminal_bench_41": 59.6,
+      "frontier_code_20": 44.2,
+      "api_cost_usd": 6.0472,
+      "cost_breakdown": {
+        "cache_read": 2.7927,
+        "cache_write": 1.1507,
+        "reasoning": 1.2754,
+        "answer": 0.7927
+      },
+      "time_per_task_min": 15.94,
+      "price_1m_in": 4,
+      "price_1m_out": 20,
+      "cache_hit_price": 0.2,
+      "sub_mult": 66.07,
+      "sub_mult_conservative": 66.07,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-opus-5-5-max",
+      "aa_slug": "claude-opus-5-5",
+      "name": "Claude Opus 5.5 (max)",
+      "family": "anthropic",
+      "group": "claude-opus-5-5",
+      "effort": "max",
+      "aa_score": 59.12,
+      "aa_score_rounded": 59,
+      "terminal_bench_41": 59.1,
+      "frontier_code_20": 46.9,
+      "api_cost_usd": 10.0364,
+      "cost_breakdown": {
+        "cache_read": 4.7384,
+        "cache_write": 1.7959,
+        "reasoning": 2.4094,
+        "answer": 1.0571
+      },
+      "time_per_task_min": 25.24,
+      "price_1m_in": 4,
+      "price_1m_out": 20,
+      "cache_hit_price": 0.2,
+      "sub_mult": 66.07,
+      "sub_mult_conservative": 66.07,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-sonnet-5-5-low",
+      "aa_slug": "claude-sonnet-5-5-low",
+      "name": "Claude Sonnet 5.5 (low)",
+      "family": "anthropic",
+      "group": "claude-sonnet-5-5",
+      "effort": "low",
+      "aa_score": 25.6,
+      "aa_score_rounded": 26,
+      "terminal_bench_41": 20.2,
+      "frontier_code_20": 7.1,
+      "api_cost_usd": 0.5113,
+      "cost_breakdown": {
+        "cache_read": 0.1478,
+        "cache_write": 0.1371,
+        "reasoning": 0.0856,
+        "answer": 0.123
+      },
+      "time_per_task_min": 2.56,
+      "price_1m_in": 2,
+      "price_1m_out": 10,
+      "cache_hit_price": 0.1,
+      "sub_mult": 66.07,
+      "sub_mult_conservative": 66.07,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-sonnet-5-5-medium",
+      "aa_slug": "claude-sonnet-5-5-medium",
+      "name": "Claude Sonnet 5.5 (medium)",
+      "family": "anthropic",
+      "group": "claude-sonnet-5-5",
+      "effort": "medium",
+      "aa_score": 30.87,
+      "aa_score_rounded": 31,
+      "terminal_bench_41": 30.3,
+      "frontier_code_20": 11,
+      "api_cost_usd": 0.7807,
+      "cost_breakdown": {
+        "cache_read": 0.2502,
+        "cache_write": 0.2051,
+        "reasoning": 0.1437,
+        "answer": 0.1638
+      },
+      "time_per_task_min": 3.74,
+      "price_1m_in": 2,
+      "price_1m_out": 10,
+      "cache_hit_price": 0.1,
+      "sub_mult": 66.07,
+      "sub_mult_conservative": 66.07,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-sonnet-5-5-high",
+      "aa_slug": "claude-sonnet-5-5-high",
+      "name": "Claude Sonnet 5.5 (high)",
+      "family": "anthropic",
+      "group": "claude-sonnet-5-5",
+      "effort": "high",
+      "aa_score": 41.48,
+      "aa_score_rounded": 41,
+      "terminal_bench_41": 43.9,
+      "frontier_code_20": 25.5,
+      "api_cost_usd": 1.6361,
+      "cost_breakdown": {
+        "cache_read": 0.6227,
+        "cache_write": 0.4114,
+        "reasoning": 0.3174,
+        "answer": 0.2668
+      },
+      "time_per_task_min": 7.1,
+      "price_1m_in": 2,
+      "price_1m_out": 10,
+      "cache_hit_price": 0.1,
+      "sub_mult": 66.07,
+      "sub_mult_conservative": 66.07,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-sonnet-5-5-xhigh",
+      "aa_slug": "claude-sonnet-5-5-xhigh",
+      "name": "Claude Sonnet 5.5 (xhigh)",
+      "family": "anthropic",
+      "group": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "aa_score": 49.87,
+      "aa_score_rounded": 50,
+      "terminal_bench_41": 56.6,
+      "frontier_code_20": 35.6,
+      "api_cost_usd": 4.092,
+      "cost_breakdown": {
+        "cache_read": 1.8957,
+        "cache_write": 0.9564,
+        "reasoning": 0.79,
+        "answer": 0.4321
+      },
+      "time_per_task_min": 14.4,
+      "price_1m_in": 2,
+      "price_1m_out": 10,
+      "cache_hit_price": 0.1,
+      "sub_mult": 66.07,
+      "sub_mult_conservative": 66.07,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "claude-sonnet-5-5-max",
+      "aa_slug": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5 (max)",
+      "family": "anthropic",
+      "group": "claude-sonnet-5-5",
+      "effort": "max",
+      "aa_score": 54.73,
+      "aa_score_rounded": 55,
+      "terminal_bench_41": 65.2,
+      "frontier_code_20": 41.9,
+      "api_cost_usd": 10.0206,
+      "cost_breakdown": {
+        "cache_read": 4.879,
+        "cache_write": 2.2699,
+        "reasoning": 2.0636,
+        "answer": 0.7903
+      },
+      "time_per_task_min": 31.38,
+      "price_1m_in": 2,
+      "price_1m_out": 10,
+      "cache_hit_price": 0.1,
+      "sub_mult": 66.07,
+      "sub_mult_conservative": 66.07,
+      "sub_plan": "Claude Ultra",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gemini-4-argon-medium",
+      "aa_slug": "gemini-4-argon-medium",
+      "name": "Gemini 4 Argon (medium)",
+      "family": "google",
+      "group": "gemini-4-argon",
+      "effort": "medium",
+      "aa_score": 47.71,
+      "aa_score_rounded": 48,
+      "terminal_bench_41": 56.1,
+      "frontier_code_20": 25,
+      "api_cost_usd": 8.6292,
+      "cost_breakdown": {
+        "cache_read": 1.6879,
+        "cache_write": 4.9156,
+        "reasoning": 1.1013,
+        "answer": 0.9068
+      },
+      "time_per_task_min": 22.82,
+      "price_1m_in": 4,
+      "price_1m_out": 20,
+      "cache_hit_price": 0.2,
+      "sub_mult": 34.55,
+      "sub_mult_conservative": 34.55,
+      "sub_plan": "Google AI Ultra 20x",
+      "sub_preliminary": null,
+      "sub_assumed": true,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gemini-4-argon-high",
+      "aa_slug": "gemini-4-argon",
+      "name": "Gemini 4 Argon (high)",
+      "family": "google",
+      "group": "gemini-4-argon",
+      "effort": "high",
+      "aa_score": 50.51,
+      "aa_score_rounded": 51,
+      "terminal_bench_41": 58.1,
+      "frontier_code_20": 25.7,
+      "api_cost_usd": 7.0616,
+      "cost_breakdown": {
+        "cache_read": 2.1041,
+        "cache_write": 2.6056,
+        "reasoning": 1.366,
+        "answer": 0.9613
+      },
+      "time_per_task_min": 24.79,
+      "price_1m_in": 4,
+      "price_1m_out": 20,
+      "cache_hit_price": 0.2,
+      "sub_mult": 34.55,
+      "sub_mult_conservative": 34.55,
+      "sub_plan": "Google AI Ultra 20x",
+      "sub_preliminary": null,
+      "sub_assumed": true,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gemini-4-carbon-low",
+      "aa_slug": "gemini-4-carbon-low",
+      "name": "Gemini 4 Carbon (low)",
+      "family": "google",
+      "group": "gemini-4-carbon",
+      "effort": "low",
+      "aa_score": 54.17,
+      "aa_score_rounded": 54,
+      "terminal_bench_41": 62.1,
+      "frontier_code_20": 29.6,
+      "api_cost_usd": 7.1866,
+      "cost_breakdown": {
+        "cache_read": 2.1788,
+        "cache_write": 3.2562,
+        "reasoning": 0.6479,
+        "answer": 1.0754
+      },
+      "time_per_task_min": 29.46,
+      "price_1m_in": 4,
+      "price_1m_out": 20,
+      "cache_hit_price": 0.2,
+      "sub_mult": 34.55,
+      "sub_mult_conservative": 34.55,
+      "sub_plan": "Google AI Ultra 20x",
+      "sub_preliminary": null,
+      "sub_assumed": true,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gemini-4-carbon-medium",
+      "aa_slug": "gemini-4-carbon-medium",
+      "name": "Gemini 4 Carbon (medium)",
+      "family": "google",
+      "group": "gemini-4-carbon",
+      "effort": "medium",
+      "aa_score": 58.36,
+      "aa_score_rounded": 58,
+      "terminal_bench_41": 61.6,
+      "frontier_code_20": 39.5,
+      "api_cost_usd": 6.5858,
+      "cost_breakdown": {
+        "cache_read": 1.7275,
+        "cache_write": 2.7695,
+        "reasoning": 1.1241,
+        "answer": 0.9362
+      },
+      "time_per_task_min": 29.28,
+      "price_1m_in": 4,
+      "price_1m_out": 20,
+      "cache_hit_price": 0.2,
+      "sub_mult": 34.55,
+      "sub_mult_conservative": 34.55,
+      "sub_plan": "Google AI Ultra 20x",
+      "sub_preliminary": null,
+      "sub_assumed": true,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gemini-4-carbon-high",
+      "aa_slug": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon (high)",
+      "family": "google",
+      "group": "gemini-4-carbon",
+      "effort": "high",
+      "aa_score": 60.13,
+      "aa_score_rounded": 60,
+      "terminal_bench_41": 66.2,
+      "frontier_code_20": 40.6,
+      "api_cost_usd": 7.7555,
+      "cost_breakdown": {
+        "cache_read": 2.0391,
+        "cache_write": 3.214,
+        "reasoning": 1.4436,
+        "answer": 1.0118
+      },
+      "time_per_task_min": 35.52,
+      "price_1m_in": 4,
+      "price_1m_out": 20,
+      "cache_hit_price": 0.2,
+      "sub_mult": 34.55,
+      "sub_mult_conservative": 34.55,
+      "sub_plan": "Google AI Ultra 20x",
+      "sub_preliminary": null,
+      "sub_assumed": true,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gemini-4-hydrogen-low",
+      "aa_slug": "gemini-4-hydrogen-low",
+      "name": "Gemini 4 Hydrogen (low)",
+      "family": "google",
+      "group": "gemini-4-hydrogen",
+      "effort": "low",
+      "aa_score": 26.89,
+      "aa_score_rounded": 27,
+      "terminal_bench_41": 6.6,
+      "frontier_code_20": 9.3,
+      "api_cost_usd": 0.3674,
+      "cost_breakdown": {
+        "cache_read": 0.0453,
+        "cache_write": 0.2099,
+        "reasoning": 0.0458,
+        "answer": 0.0598
+      },
+      "time_per_task_min": 1.53,
+      "price_1m_in": 1.5,
+      "price_1m_out": 7.5,
+      "cache_hit_price": 0.075,
+      "sub_mult": 34.55,
+      "sub_mult_conservative": 34.55,
+      "sub_plan": "Google AI Ultra 20x",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gemini-4-hydrogen-medium",
+      "aa_slug": "gemini-4-hydrogen-medium",
+      "name": "Gemini 4 Hydrogen (medium)",
+      "family": "google",
+      "group": "gemini-4-hydrogen",
+      "effort": "medium",
+      "aa_score": 41.13,
+      "aa_score_rounded": 41,
+      "terminal_bench_41": 28.3,
+      "frontier_code_20": 31.5,
+      "api_cost_usd": 0.798,
+      "cost_breakdown": {
+        "cache_read": 0.2153,
+        "cache_write": 0.2799,
+        "reasoning": 0.1544,
+        "answer": 0.1407
+      },
+      "time_per_task_min": 4.06,
+      "price_1m_in": 1.5,
+      "price_1m_out": 7.5,
+      "cache_hit_price": 0.075,
+      "sub_mult": 34.55,
+      "sub_mult_conservative": 34.55,
+      "sub_plan": "Google AI Ultra 20x",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gemini-4-hydrogen-high",
+      "aa_slug": "gemini-4-hydrogen-high",
+      "name": "Gemini 4 Hydrogen (high)",
+      "family": "google",
+      "group": "gemini-4-hydrogen",
+      "effort": "high",
+      "aa_score": 50.99,
+      "aa_score_rounded": 51,
+      "terminal_bench_41": 56.1,
+      "frontier_code_20": 36.3,
+      "api_cost_usd": 1.8733,
+      "cost_breakdown": {
+        "cache_read": 0.5724,
+        "cache_write": 0.6502,
+        "reasoning": 0.3563,
+        "answer": 0.281
+      },
+      "time_per_task_min": 8.51,
+      "price_1m_in": 1.5,
+      "price_1m_out": 7.5,
+      "cache_hit_price": 0.075,
+      "sub_mult": 34.55,
+      "sub_mult_conservative": 34.55,
+      "sub_plan": "Google AI Ultra 20x",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gemini-4-hydrogen-xhigh",
+      "aa_slug": "gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen (xhigh)",
+      "family": "google",
+      "group": "gemini-4-hydrogen",
+      "effort": "xhigh",
+      "aa_score": 54.07,
+      "aa_score_rounded": 54,
+      "terminal_bench_41": 55.1,
+      "frontier_code_20": 39,
+      "api_cost_usd": 3.1602,
+      "cost_breakdown": {
+        "cache_read": 1.2079,
+        "cache_write": 0.7484,
+        "reasoning": 0.7268,
+        "answer": 0.4313
+      },
+      "time_per_task_min": 15.74,
+      "price_1m_in": 1.5,
+      "price_1m_out": 7.5,
+      "cache_hit_price": 0.075,
+      "sub_mult": 34.55,
+      "sub_mult_conservative": 34.55,
+      "sub_plan": "Google AI Ultra 20x",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gemini-4-neon-low",
+      "aa_slug": "gemini-4-neon-low",
+      "name": "Gemini 4 Neon (low)",
+      "family": "google",
+      "group": "gemini-4-neon",
+      "effort": "low",
+      "aa_score": 44.08,
+      "aa_score_rounded": 44,
+      "terminal_bench_41": 32.8,
+      "frontier_code_20": 26.9,
+      "api_cost_usd": 0.8819,
+      "cost_breakdown": {
+        "cache_read": 0.1218,
+        "cache_write": 0.4209,
+        "reasoning": 0.1336,
+        "answer": 0.1923
+      },
+      "time_per_task_min": 3.82,
+      "price_1m_in": 3,
+      "price_1m_out": 15,
+      "cache_hit_price": 0.15,
+      "sub_mult": 48.04,
+      "sub_mult_conservative": 34.55,
+      "sub_plan": "Google AI Ultra 20x",
+      "sub_preliminary": "Preliminary, 1 user",
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gemini-4-neon-medium",
+      "aa_slug": "gemini-4-neon-medium",
+      "name": "Gemini 4 Neon (medium)",
+      "family": "google",
+      "group": "gemini-4-neon",
+      "effort": "medium",
+      "aa_score": 54.91,
+      "aa_score_rounded": 55,
+      "terminal_bench_41": 55.1,
+      "frontier_code_20": 36.9,
+      "api_cost_usd": 1.9046,
+      "cost_breakdown": {
+        "cache_read": 0.4036,
+        "cache_write": 0.7364,
+        "reasoning": 0.3584,
+        "answer": 0.3916
+      },
+      "time_per_task_min": 8.55,
+      "price_1m_in": 3,
+      "price_1m_out": 15,
+      "cache_hit_price": 0.15,
+      "sub_mult": 48.04,
+      "sub_mult_conservative": 34.55,
+      "sub_plan": "Google AI Ultra 20x",
+      "sub_preliminary": "Preliminary, 1 user",
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gemini-4-neon-high",
+      "aa_slug": "gemini-4-neon-high",
+      "name": "Gemini 4 Neon (high)",
+      "family": "google",
+      "group": "gemini-4-neon",
+      "effort": "high",
+      "aa_score": 59.82,
+      "aa_score_rounded": 60,
+      "terminal_bench_41": 63.6,
+      "frontier_code_20": 43.3,
+      "api_cost_usd": 3.7427,
+      "cost_breakdown": {
+        "cache_read": 0.8845,
+        "cache_write": 1.4827,
+        "reasoning": 0.6942,
+        "answer": 0.6586
+      },
+      "time_per_task_min": 15.17,
+      "price_1m_in": 3,
+      "price_1m_out": 15,
+      "cache_hit_price": 0.15,
+      "sub_mult": 48.04,
+      "sub_mult_conservative": 34.55,
+      "sub_plan": "Google AI Ultra 20x",
+      "sub_preliminary": "Preliminary, 1 user",
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gemini-4-neon-xhigh",
+      "aa_slug": "gemini-4-neon",
+      "name": "Gemini 4 Neon (xhigh)",
+      "family": "google",
+      "group": "gemini-4-neon",
+      "effort": "xhigh",
+      "aa_score": 61.55,
+      "aa_score_rounded": 62,
+      "terminal_bench_41": 65.2,
+      "frontier_code_20": 44.4,
+      "api_cost_usd": 6.4448,
+      "cost_breakdown": {
+        "cache_read": 1.6613,
+        "cache_write": 2.5946,
+        "reasoning": 1.2076,
+        "answer": 0.9169
+      },
+      "time_per_task_min": 24.4,
+      "price_1m_in": 3,
+      "price_1m_out": 15,
+      "cache_hit_price": 0.15,
+      "sub_mult": 48.04,
+      "sub_mult_conservative": 34.55,
+      "sub_plan": "Google AI Ultra 20x",
+      "sub_preliminary": "Preliminary, 1 user",
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-1-terra-low",
+      "aa_slug": "gpt-6-1-terra-low",
+      "name": "GPT-6.1 Terra (low)",
+      "family": "openai",
+      "group": "gpt-6-1-terra",
+      "effort": "low",
+      "aa_score": 29.42,
+      "aa_score_rounded": 29,
+      "terminal_bench_41": 15.2,
+      "frontier_code_20": 24.5,
+      "api_cost_usd": 0.0713,
+      "cost_breakdown": {
+        "cache_read": 0.015,
+        "cache_write": 0.0261,
+        "reasoning": 0.0048,
+        "answer": 0.0174
+      },
+      "time_per_task_min": 1.35,
+      "price_1m_in": 1,
+      "price_1m_out": 5,
+      "cache_hit_price": 0.05,
+      "sub_mult": 21.22,
+      "sub_mult_conservative": 21.22,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": true,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-1-terra-medium",
+      "aa_slug": "gpt-6-1-terra-medium",
+      "name": "GPT-6.1 Terra (medium)",
+      "family": "openai",
+      "group": "gpt-6-1-terra",
+      "effort": "medium",
+      "aa_score": 38.11,
+      "aa_score_rounded": 38,
+      "terminal_bench_41": 31.8,
+      "frontier_code_20": 34.5,
+      "api_cost_usd": 0.1688,
+      "cost_breakdown": {
+        "cache_read": 0.0515,
+        "cache_write": 0.0548,
+        "reasoning": 0.0203,
+        "answer": 0.0341
+      },
+      "time_per_task_min": 3.16,
+      "price_1m_in": 1,
+      "price_1m_out": 5,
+      "cache_hit_price": 0.05,
+      "sub_mult": 21.22,
+      "sub_mult_conservative": 21.22,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": true,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-1-terra-high",
+      "aa_slug": "gpt-6-1-terra-high",
+      "name": "GPT-6.1 Terra (high)",
+      "family": "openai",
+      "group": "gpt-6-1-terra",
+      "effort": "high",
+      "aa_score": 42.54,
+      "aa_score_rounded": 43,
+      "terminal_bench_41": 42.9,
+      "frontier_code_20": 37.5,
+      "api_cost_usd": 0.2593,
+      "cost_breakdown": {
+        "cache_read": 0.0883,
+        "cache_write": 0.0791,
+        "reasoning": 0.0381,
+        "answer": 0.0456
+      },
+      "time_per_task_min": 5.11,
+      "price_1m_in": 1,
+      "price_1m_out": 5,
+      "cache_hit_price": 0.05,
+      "sub_mult": 21.22,
+      "sub_mult_conservative": 21.22,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": true,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-1-terra-xhigh",
+      "aa_slug": "gpt-6-1-terra-xhigh",
+      "name": "GPT-6.1 Terra (xhigh)",
+      "family": "openai",
+      "group": "gpt-6-1-terra",
+      "effort": "xhigh",
+      "aa_score": 45.25,
+      "aa_score_rounded": 45,
+      "terminal_bench_41": 46.5,
+      "frontier_code_20": 36.9,
+      "api_cost_usd": 0.4007,
+      "cost_breakdown": {
+        "cache_read": 0.1486,
+        "cache_write": 0.1129,
+        "reasoning": 0.071,
+        "answer": 0.06
+      },
+      "time_per_task_min": 7.68,
+      "price_1m_in": 1,
+      "price_1m_out": 5,
+      "cache_hit_price": 0.05,
+      "sub_mult": 21.22,
+      "sub_mult_conservative": 21.22,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": true,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-1-terra-max",
+      "aa_slug": "gpt-6-1-terra",
+      "name": "GPT-6.1 Terra (max)",
+      "family": "openai",
+      "group": "gpt-6-1-terra",
+      "effort": "max",
+      "aa_score": 51.39,
+      "aa_score_rounded": 51,
+      "terminal_bench_41": 56.6,
+      "frontier_code_20": 42.1,
+      "api_cost_usd": 0.9611,
+      "cost_breakdown": {
+        "cache_read": 0.4264,
+        "cache_write": 0.2271,
+        "reasoning": 0.1968,
+        "answer": 0.1026
+      },
+      "time_per_task_min": 17.49,
+      "price_1m_in": 1,
+      "price_1m_out": 5,
+      "cache_hit_price": 0.05,
+      "sub_mult": 21.22,
+      "sub_mult_conservative": 21.22,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": true,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-2-astra-low",
+      "aa_slug": "gpt-6-2-astra-low",
+      "name": "GPT-6.2 Astra (low)",
+      "family": "openai",
+      "group": "gpt-6-2-astra",
+      "effort": "low",
+      "aa_score": 45.65,
+      "aa_score_rounded": 46,
+      "terminal_bench_41": 51,
+      "frontier_code_20": 32.7,
+      "api_cost_usd": 0.6617,
+      "cost_breakdown": {
+        "cache_read": 0.1763,
+        "cache_write": 0.2116,
+        "reasoning": 0.059,
+        "answer": 0.1496
+      },
+      "time_per_task_min": 2.39,
+      "price_1m_in": 8,
+      "price_1m_out": 40,
+      "cache_hit_price": 0.4,
+      "sub_mult": 15.31,
+      "sub_mult_conservative": 15.31,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-2-astra-medium",
+      "aa_slug": "gpt-6-2-astra-medium",
+      "name": "GPT-6.2 Astra (medium)",
+      "family": "openai",
+      "group": "gpt-6-2-astra",
+      "effort": "medium",
+      "aa_score": 57.05,
+      "aa_score_rounded": 57,
+      "terminal_bench_41": 59.1,
+      "frontier_code_20": 46.6,
+      "api_cost_usd": 1.6177,
+      "cost_breakdown": {
+        "cache_read": 0.5345,
+        "cache_write": 0.4914,
+        "reasoning": 0.2219,
+        "answer": 0.3047
+      },
+      "time_per_task_min": 5.54,
+      "price_1m_in": 8,
+      "price_1m_out": 40,
+      "cache_hit_price": 0.4,
+      "sub_mult": 15.31,
+      "sub_mult_conservative": 15.31,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-2-astra-high",
+      "aa_slug": "gpt-6-2-astra-high",
+      "name": "GPT-6.2 Astra (high)",
+      "family": "openai",
+      "group": "gpt-6-2-astra",
+      "effort": "high",
+      "aa_score": 60.29,
+      "aa_score_rounded": 60,
+      "terminal_bench_41": 62.1,
+      "frontier_code_20": 47.1,
+      "api_cost_usd": 2.0739,
+      "cost_breakdown": {
+        "cache_read": 0.6345,
+        "cache_write": 0.6611,
+        "reasoning": 0.3173,
+        "answer": 0.3959
+      },
+      "time_per_task_min": 7.9,
+      "price_1m_in": 8,
+      "price_1m_out": 40,
+      "cache_hit_price": 0.4,
+      "sub_mult": 15.31,
+      "sub_mult_conservative": 15.31,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-2-astra-xhigh",
+      "aa_slug": "gpt-6-2-astra-xhigh",
+      "name": "GPT-6.2 Astra (xhigh)",
+      "family": "openai",
+      "group": "gpt-6-2-astra",
+      "effort": "xhigh",
+      "aa_score": 61.76,
+      "aa_score_rounded": 62,
+      "terminal_bench_41": 66.2,
+      "frontier_code_20": 49,
+      "api_cost_usd": 2.5211,
+      "cost_breakdown": {
+        "cache_read": 0.7879,
+        "cache_write": 0.7785,
+        "reasoning": 0.4438,
+        "answer": 0.4457
+      },
+      "time_per_task_min": 10.01,
+      "price_1m_in": 8,
+      "price_1m_out": 40,
+      "cache_hit_price": 0.4,
+      "sub_mult": 15.31,
+      "sub_mult_conservative": 15.31,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-2-astra-max",
+      "aa_slug": "gpt-6-2-astra",
+      "name": "GPT-6.2 Astra (max)",
+      "family": "openai",
+      "group": "gpt-6-2-astra",
+      "effort": "max",
+      "aa_score": 62.19,
+      "aa_score_rounded": 62,
+      "terminal_bench_41": 64.6,
+      "frontier_code_20": 45.4,
+      "api_cost_usd": 3.9979,
+      "cost_breakdown": {
+        "cache_read": 1.1946,
+        "cache_write": 1.0969,
+        "reasoning": 1.046,
+        "answer": 0.5952
+      },
+      "time_per_task_min": 17.75,
+      "price_1m_in": 8,
+      "price_1m_out": 40,
+      "cache_hit_price": 0.4,
+      "sub_mult": 15.31,
+      "sub_mult_conservative": 15.31,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-2-sol-low",
+      "aa_slug": "gpt-6-2-sol-low",
+      "name": "GPT-6.2 Sol (low)",
+      "family": "openai",
+      "group": "gpt-6-2-sol",
+      "effort": "low",
+      "aa_score": 40.55,
+      "aa_score_rounded": 41,
+      "terminal_bench_41": 37.9,
+      "frontier_code_20": 31.4,
+      "api_cost_usd": 0.1836,
+      "cost_breakdown": {
+        "cache_read": 0.045,
+        "cache_write": 0.0625,
+        "reasoning": 0.0131,
+        "answer": 0.0467
+      },
+      "time_per_task_min": 1.84,
+      "price_1m_in": 2,
+      "price_1m_out": 10,
+      "cache_hit_price": 0.1,
+      "sub_mult": 19.42,
+      "sub_mult_conservative": 19.42,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-2-sol-medium",
+      "aa_slug": "gpt-6-2-sol-medium",
+      "name": "GPT-6.2 Sol (medium)",
+      "family": "openai",
+      "group": "gpt-6-2-sol",
+      "effort": "medium",
+      "aa_score": 52.43,
+      "aa_score_rounded": 52,
+      "terminal_bench_41": 53.5,
+      "frontier_code_20": 41.4,
+      "api_cost_usd": 0.4061,
+      "cost_breakdown": {
+        "cache_read": 0.1174,
+        "cache_write": 0.1359,
+        "reasoning": 0.044,
+        "answer": 0.0925
+      },
+      "time_per_task_min": 3.86,
+      "price_1m_in": 2,
+      "price_1m_out": 10,
+      "cache_hit_price": 0.1,
+      "sub_mult": 19.42,
+      "sub_mult_conservative": 19.42,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-2-sol-high",
+      "aa_slug": "gpt-6-2-sol-high",
+      "name": "GPT-6.2 Sol (high)",
+      "family": "openai",
+      "group": "gpt-6-2-sol",
+      "effort": "high",
+      "aa_score": 54.84,
+      "aa_score_rounded": 55,
+      "terminal_bench_41": 58.1,
+      "frontier_code_20": 40.2,
+      "api_cost_usd": 0.5636,
+      "cost_breakdown": {
+        "cache_read": 0.1644,
+        "cache_write": 0.1814,
+        "reasoning": 0.0812,
+        "answer": 0.1204
+      },
+      "time_per_task_min": 5.98,
+      "price_1m_in": 2,
+      "price_1m_out": 10,
+      "cache_hit_price": 0.1,
+      "sub_mult": 19.42,
+      "sub_mult_conservative": 19.42,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-2-sol-xhigh",
+      "aa_slug": "gpt-6-2-sol-xhigh",
+      "name": "GPT-6.2 Sol (xhigh)",
+      "family": "openai",
+      "group": "gpt-6-2-sol",
+      "effort": "xhigh",
+      "aa_score": 55.63,
+      "aa_score_rounded": 56,
+      "terminal_bench_41": 55.1,
+      "frontier_code_20": 42.8,
+      "api_cost_usd": 0.648,
+      "cost_breakdown": {
+        "cache_read": 0.1826,
+        "cache_write": 0.2058,
+        "reasoning": 0.1105,
+        "answer": 0.1327
+      },
+      "time_per_task_min": 6.92,
+      "price_1m_in": 2,
+      "price_1m_out": 10,
+      "cache_hit_price": 0.1,
+      "sub_mult": 19.42,
+      "sub_mult_conservative": 19.42,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-2-sol-max",
+      "aa_slug": "gpt-6-2-sol",
+      "name": "GPT-6.2 Sol (max)",
+      "family": "openai",
+      "group": "gpt-6-2-sol",
+      "effort": "max",
+      "aa_score": 57.26,
+      "aa_score_rounded": 57,
+      "terminal_bench_41": 60.1,
+      "frontier_code_20": 44.4,
+      "api_cost_usd": 1.0144,
+      "cost_breakdown": {
+        "cache_read": 0.3011,
+        "cache_write": 0.2933,
+        "reasoning": 0.228,
+        "answer": 0.1756
+      },
+      "time_per_task_min": 11.18,
+      "price_1m_in": 2,
+      "price_1m_out": 10,
+      "cache_hit_price": 0.1,
+      "sub_mult": 19.42,
+      "sub_mult_conservative": 19.42,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-luna-low",
+      "aa_slug": "gpt-6-luna-low",
+      "name": "GPT-6 Luna (low)",
+      "family": "openai",
+      "group": "gpt-6-luna",
+      "effort": "low",
+      "aa_score": 9.67,
+      "aa_score_rounded": 10,
+      "terminal_bench_41": 0,
+      "frontier_code_20": 2.2,
+      "api_cost_usd": 0.0051,
+      "cost_breakdown": {
+        "cache_read": 0.0011,
+        "cache_write": 0.0015,
+        "reasoning": 0.0004,
+        "answer": 0.0013
+      },
+      "time_per_task_min": 0.5,
+      "price_1m_in": 0.1,
+      "price_1m_out": 0.5,
+      "cache_hit_price": 0.01,
+      "sub_mult": 13.53,
+      "sub_mult_conservative": 13.53,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-luna-medium",
+      "aa_slug": "gpt-6-luna-medium",
+      "name": "GPT-6 Luna (medium)",
+      "family": "openai",
+      "group": "gpt-6-luna",
+      "effort": "medium",
+      "aa_score": 18.45,
+      "aa_score_rounded": 18,
+      "terminal_bench_41": 2.5,
+      "frontier_code_20": 12.8,
+      "api_cost_usd": 0.0422,
+      "cost_breakdown": {
+        "cache_read": 0.0236,
+        "cache_write": 0.0079,
+        "reasoning": 0.0055,
+        "answer": 0.0044
+      },
+      "time_per_task_min": 2.61,
+      "price_1m_in": 0.1,
+      "price_1m_out": 0.5,
+      "cache_hit_price": 0.01,
+      "sub_mult": 13.53,
+      "sub_mult_conservative": 13.53,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-luna-high",
+      "aa_slug": "gpt-6-luna-high",
+      "name": "GPT-6 Luna (high)",
+      "family": "openai",
+      "group": "gpt-6-luna",
+      "effort": "high",
+      "aa_score": 21.48,
+      "aa_score_rounded": 21,
+      "terminal_bench_41": 5.1,
+      "frontier_code_20": 18.6,
+      "api_cost_usd": 0.0729,
+      "cost_breakdown": {
+        "cache_read": 0.0433,
+        "cache_write": 0.0124,
+        "reasoning": 0.0108,
+        "answer": 0.0056
+      },
+      "time_per_task_min": 4.37,
+      "price_1m_in": 0.1,
+      "price_1m_out": 0.5,
+      "cache_hit_price": 0.01,
+      "sub_mult": 13.53,
+      "sub_mult_conservative": 13.53,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-luna-xhigh",
+      "aa_slug": "gpt-6-luna-xhigh",
+      "name": "GPT-6 Luna (xhigh)",
+      "family": "openai",
+      "group": "gpt-6-luna",
+      "effort": "xhigh",
+      "aa_score": 23.45,
+      "aa_score_rounded": 23,
+      "terminal_bench_41": 8.1,
+      "frontier_code_20": 18.4,
+      "api_cost_usd": 0.1041,
+      "cost_breakdown": {
+        "cache_read": 0.0651,
+        "cache_write": 0.0162,
+        "reasoning": 0.015,
+        "answer": 0.0069
+      },
+      "time_per_task_min": 5.56,
+      "price_1m_in": 0.1,
+      "price_1m_out": 0.5,
+      "cache_hit_price": 0.01,
+      "sub_mult": 13.53,
+      "sub_mult_conservative": 13.53,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    },
+    {
+      "id": "gpt-6-luna-max",
+      "aa_slug": "gpt-6-luna",
+      "name": "GPT-6 Luna (max)",
+      "family": "openai",
+      "group": "gpt-6-luna",
+      "effort": "max",
+      "aa_score": 27.86,
+      "aa_score_rounded": 28,
+      "terminal_bench_41": 12.6,
+      "frontier_code_20": 25.2,
+      "api_cost_usd": 0.152,
+      "cost_breakdown": {
+        "cache_read": 0.0896,
+        "cache_write": 0.0239,
+        "reasoning": 0.0288,
+        "answer": 0.0089
+      },
+      "time_per_task_min": 8.79,
+      "price_1m_in": 0.1,
+      "price_1m_out": 0.5,
+      "cache_hit_price": 0.01,
+      "sub_mult": 13.53,
+      "sub_mult_conservative": 13.53,
+      "sub_plan": "ChatGPT Pro 500",
+      "sub_preliminary": null,
+      "sub_assumed": false,
+      "source": "aa+mypriors-2026-12-03"
+    }
+  ],
+  "plans": [
+    {
+      "id": "anthropic-claude-ultra",
+      "family": "anthropic",
+      "name": "Claude Ultra",
+      "price_usd": 200,
+      "default_mult": 60.15,
+      "models": {
+        "claude-opus-5.5": {
+          "name": "Opus 5.5",
+          "multiple": 66.07,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-sonnet-5.5": {
+          "name": "Sonnet 5.5",
+          "multiple": 66.07,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-opus-5": {
+          "name": "Opus 5",
+          "multiple": 60.15,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-sonnet-5": {
+          "name": "Sonnet 5",
+          "multiple": 60.15,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-opus-4.8": {
+          "name": "Opus 4.8",
+          "multiple": 60.15,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-haiku-5.5": {
+          "name": "Haiku 5.5",
+          "multiple": 47.19,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-fable-5.2": {
+          "name": "Fable 5.2",
+          "multiple": 27.23,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-fable-5": {
+          "name": "Fable 5",
+          "multiple": 8.88,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-fable-5.1": {
+          "name": "Fable 5.1",
+          "multiple": 6.42,
+          "preliminary": null,
+          "assumed": false
+        }
+      },
+      "notes": "Opus 5.5 66.1×, Sonnet 5.5 66.1×, Opus 5 60.2×, Sonnet 5 60.2×, Opus 4.8 60.2×"
+    },
+    {
+      "id": "anthropic-claude-max-5x",
+      "family": "anthropic",
+      "name": "Claude Max 5x",
+      "price_usd": 100,
+      "default_mult": 60.15,
+      "models": {
+        "claude-opus-5.5": {
+          "name": "Opus 5.5",
+          "multiple": 76.82,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-sonnet-5.5": {
+          "name": "Sonnet 5.5",
+          "multiple": 76.82,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-opus-5": {
+          "name": "Opus 5",
+          "multiple": 60.15,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-sonnet-5": {
+          "name": "Sonnet 5",
+          "multiple": 60.15,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-haiku-5.5": {
+          "name": "Haiku 5.5",
+          "multiple": 54.87,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-fable-5": {
+          "name": "Fable 5",
+          "multiple": 13.58,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-fable-5.1": {
+          "name": "Fable 5.1",
+          "multiple": 6.41,
+          "preliminary": null,
+          "assumed": false
+        }
+      },
+      "notes": "Opus 5.5 76.8×, Sonnet 5.5 76.8×, Opus 5 60.2×, Sonnet 5 60.2×, Haiku 5.5 54.9×"
+    },
+    {
+      "id": "anthropic-claude-pro",
+      "family": "anthropic",
+      "name": "Claude Pro",
+      "price_usd": 20,
+      "default_mult": 99.19,
+      "models": {
+        "claude-opus-5": {
+          "name": "Opus 5",
+          "multiple": 99.19,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-sonnet-5": {
+          "name": "Sonnet 5",
+          "multiple": 99.19,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-opus-4.8": {
+          "name": "Opus 4.8",
+          "multiple": 99.19,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-sonnet-5.5": {
+          "name": "Sonnet 5.5",
+          "multiple": 63.98,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-opus-5.5": {
+          "name": "Opus 5.5",
+          "multiple": 63.81,
+          "preliminary": null,
+          "assumed": false
+        },
+        "claude-haiku-5.5": {
+          "name": "Haiku 5.5",
+          "multiple": 45.7,
+          "preliminary": null,
+          "assumed": false
+        }
+      },
+      "notes": "Opus 5 99.2×, Sonnet 5 99.2×, Opus 4.8 99.2×, Sonnet 5.5 64.0×, Opus 5.5 63.8×"
+    },
+    {
+      "id": "openai-chatgpt-pro-500",
+      "family": "openai",
+      "name": "ChatGPT Pro 500",
+      "price_usd": 500,
+      "default_mult": 23.37,
+      "models": {
+        "gpt-5.6-sol": {
+          "name": "GPT-5.6 Sol",
+          "multiple": 36.22,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-5.6-terra": {
+          "name": "GPT-5.6 Terra",
+          "multiple": 36.22,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-5.5": {
+          "name": "GPT-5.5",
+          "multiple": 36.22,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6-sol": {
+          "name": "GPT-6 Sol",
+          "multiple": 32.34,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6.1-sol": {
+          "name": "GPT-6.1 Sol",
+          "multiple": 29.87,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6-astra": {
+          "name": "GPT-6 Astra",
+          "multiple": 23.37,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-5.6-luna": {
+          "name": "GPT-5.6 Luna",
+          "multiple": 21.46,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6.1-terra": {
+          "name": "GPT-6.1 Terra",
+          "multiple": 21.22,
+          "preliminary": null,
+          "assumed": true
+        },
+        "gpt-6.2-sol": {
+          "name": "GPT-6.2 Sol",
+          "multiple": 19.42,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6.2-astra": {
+          "name": "GPT-6.2 Astra",
+          "multiple": 15.31,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6-luna": {
+          "name": "GPT-6 Luna",
+          "multiple": 13.53,
+          "preliminary": null,
+          "assumed": false
+        }
+      },
+      "notes": "GPT-5.6 Sol 36.2×, GPT-5.6 Terra 36.2×, GPT-5.5 36.2×, GPT-6 Sol 32.3×, GPT-6.1 Sol 29.9×"
+    },
+    {
+      "id": "openai-chatgpt-pro-20x",
+      "family": "openai",
+      "name": "ChatGPT Pro 20x",
+      "price_usd": 200,
+      "default_mult": 28.02,
+      "models": {
+        "gpt-5.6-sol": {
+          "name": "GPT-5.6 Sol",
+          "multiple": 37.93,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-5.6-terra": {
+          "name": "GPT-5.6 Terra",
+          "multiple": 37.93,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-5.5": {
+          "name": "GPT-5.5",
+          "multiple": 37.93,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6-sol": {
+          "name": "GPT-6 Sol",
+          "multiple": 32.34,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6.1-sol": {
+          "name": "GPT-6.1 Sol",
+          "multiple": 29.87,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6-astra": {
+          "name": "GPT-6 Astra",
+          "multiple": 28.02,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6.1-terra": {
+          "name": "GPT-6.1 Terra",
+          "multiple": 22.94,
+          "preliminary": null,
+          "assumed": true
+        },
+        "gpt-5.6-luna": {
+          "name": "GPT-5.6 Luna",
+          "multiple": 21.46,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6.2-sol": {
+          "name": "GPT-6.2 Sol",
+          "multiple": 19.42,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6.2-astra": {
+          "name": "GPT-6.2 Astra",
+          "multiple": 15.31,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6-luna": {
+          "name": "GPT-6 Luna",
+          "multiple": 13.53,
+          "preliminary": null,
+          "assumed": false
+        }
+      },
+      "notes": "GPT-5.6 Sol 37.9×, GPT-5.6 Terra 37.9×, GPT-5.5 37.9×, GPT-6 Sol 32.3×, GPT-6.1 Sol 29.9×"
+    },
+    {
+      "id": "openai-chatgpt-pro-10x",
+      "family": "openai",
+      "name": "ChatGPT Pro 10x",
+      "price_usd": 100,
+      "default_mult": 23.37,
+      "models": {
+        "gpt-5.6-sol": {
+          "name": "GPT-5.6 Sol",
+          "multiple": 36.22,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-5.5": {
+          "name": "GPT-5.5",
+          "multiple": 36.22,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-5.6-terra": {
+          "name": "GPT-5.6 Terra",
+          "multiple": 36.22,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6-sol": {
+          "name": "GPT-6 Sol",
+          "multiple": 32.34,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6.1-sol": {
+          "name": "GPT-6.1 Sol",
+          "multiple": 29.87,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6-astra": {
+          "name": "GPT-6 Astra",
+          "multiple": 23.37,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-5.6-luna": {
+          "name": "GPT-5.6 Luna",
+          "multiple": 21.46,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6.1-terra": {
+          "name": "GPT-6.1 Terra",
+          "multiple": 21.22,
+          "preliminary": null,
+          "assumed": true
+        },
+        "gpt-6.2-sol": {
+          "name": "GPT-6.2 Sol",
+          "multiple": 19.42,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6.2-astra": {
+          "name": "GPT-6.2 Astra",
+          "multiple": 15.31,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6-luna": {
+          "name": "GPT-6 Luna",
+          "multiple": 13.53,
+          "preliminary": null,
+          "assumed": false
+        }
+      },
+      "notes": "GPT-5.6 Sol 36.2×, GPT-5.5 36.2×, GPT-5.6 Terra 36.2×, GPT-6 Sol 32.3×, GPT-6.1 Sol 29.9×"
+    },
+    {
+      "id": "openai-chatgpt-plus",
+      "family": "openai",
+      "name": "ChatGPT Plus",
+      "price_usd": 20,
+      "default_mult": 11.69,
+      "models": {
+        "gpt-5.6-terra": {
+          "name": "GPT-5.6 Terra",
+          "multiple": 18.11,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-5.5": {
+          "name": "GPT-5.5",
+          "multiple": 18.11,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-5.6-sol": {
+          "name": "GPT-5.6 Sol",
+          "multiple": 18.11,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6-sol": {
+          "name": "GPT-6 Sol",
+          "multiple": 16.17,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6.1-sol": {
+          "name": "GPT-6.1 Sol",
+          "multiple": 14.93,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6-astra": {
+          "name": "GPT-6 Astra",
+          "multiple": 11.69,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-5.6-luna": {
+          "name": "GPT-5.6 Luna",
+          "multiple": 10.73,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6.1-terra": {
+          "name": "GPT-6.1 Terra",
+          "multiple": 10.61,
+          "preliminary": null,
+          "assumed": true
+        },
+        "gpt-6.2-sol": {
+          "name": "GPT-6.2 Sol",
+          "multiple": 9.71,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6.2-astra": {
+          "name": "GPT-6.2 Astra",
+          "multiple": 7.66,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gpt-6-luna": {
+          "name": "GPT-6 Luna",
+          "multiple": 6.76,
+          "preliminary": null,
+          "assumed": false
+        }
+      },
+      "notes": "GPT-5.6 Terra 18.1×, GPT-5.5 18.1×, GPT-5.6 Sol 18.1×, GPT-6 Sol 16.2×, GPT-6.1 Sol 14.9×"
+    },
+    {
+      "id": "google-google-ai-ultra-20x",
+      "family": "google",
+      "name": "Google AI Ultra 20x",
+      "price_usd": 199.99,
+      "default_mult": 34.55,
+      "models": {
+        "gemini-4-neon": {
+          "name": "Gemini 4 Neon",
+          "multiple": 48.04,
+          "preliminary": "Preliminary, 1 user",
+          "assumed": false
+        },
+        "gemini-4-carbon": {
+          "name": "Gemini 4 Carbon",
+          "multiple": 34.55,
+          "preliminary": null,
+          "assumed": true
+        },
+        "gemini-4-hydrogen": {
+          "name": "Gemini 4 Hydrogen",
+          "multiple": 34.55,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gemini-4": {
+          "name": "Gemini 4 Argon",
+          "multiple": 34.55,
+          "preliminary": null,
+          "assumed": true
+        },
+        "gemini-3.8-flash": {
+          "name": "Gemini 3.8 Flash",
+          "multiple": 34.55,
+          "preliminary": null,
+          "assumed": false
+        }
+      },
+      "notes": "Gemini 4 Neon 48.0× (prelim), Gemini 4 Carbon 34.6× (assumed), Gemini 4 Hydrogen 34.6×, Gemini 4 Argon 34.6× (assumed), Gemini 3.8 Flash 34.6×"
+    },
+    {
+      "id": "google-google-ai-ultra-5x",
+      "family": "google",
+      "name": "Google AI Ultra 5x",
+      "price_usd": 99.99,
+      "default_mult": 17.28,
+      "models": {
+        "gemini-4-neon": {
+          "name": "Gemini 4 Neon",
+          "multiple": 24.02,
+          "preliminary": "Extrapolated from 20x plan",
+          "assumed": false
+        },
+        "gemini-4-carbon": {
+          "name": "Gemini 4 Carbon",
+          "multiple": 17.28,
+          "preliminary": null,
+          "assumed": true
+        },
+        "gemini-4-hydrogen": {
+          "name": "Gemini 4 Hydrogen",
+          "multiple": 17.28,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gemini-4": {
+          "name": "Gemini 4 Argon",
+          "multiple": 17.28,
+          "preliminary": null,
+          "assumed": true
+        },
+        "gemini-3.8-flash": {
+          "name": "Gemini 3.8 Flash",
+          "multiple": 17.28,
+          "preliminary": null,
+          "assumed": false
+        }
+      },
+      "notes": "Gemini 4 Neon 24.0× (prelim), Gemini 4 Carbon 17.3× (assumed), Gemini 4 Hydrogen 17.3×, Gemini 4 Argon 17.3× (assumed), Gemini 3.8 Flash 17.3×"
+    },
+    {
+      "id": "google-google-ai-pro",
+      "family": "google",
+      "name": "Google AI Pro",
+      "price_usd": 19.99,
+      "default_mult": 17.28,
+      "models": {
+        "gemini-3.6-flash": {
+          "name": "Gemini 3.6 Flash",
+          "multiple": 31.75,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gemini-4-neon": {
+          "name": "Gemini 4 Neon",
+          "multiple": 20.78,
+          "preliminary": "Preliminary, 2 users",
+          "assumed": false
+        },
+        "gemini-4-carbon": {
+          "name": "Gemini 4 Carbon",
+          "multiple": 17.28,
+          "preliminary": null,
+          "assumed": true
+        },
+        "gemini-4-hydrogen": {
+          "name": "Gemini 4 Hydrogen",
+          "multiple": 17.28,
+          "preliminary": null,
+          "assumed": false
+        },
+        "gemini-4": {
+          "name": "Gemini 4 Argon",
+          "multiple": 17.28,
+          "preliminary": null,
+          "assumed": true
+        },
+        "gemini-3.8-flash": {
+          "name": "Gemini 3.8 Flash",
+          "multiple": 17.28,
+          "preliminary": null,
+          "assumed": false
+        }
+      },
+      "notes": "Gemini 3.6 Flash 31.8×, Gemini 4 Neon 20.8× (prelim), Gemini 4 Carbon 17.3× (assumed), Gemini 4 Hydrogen 17.3×, Gemini 4 Argon 17.3× (assumed)"
+    }
+  ],
+  "writer_reviewer_combos": [
+    {
+      "label": "GPT Sol (high) -> Neon (high) [default full]",
+      "impl": "gpt-6-2-sol-high",
+      "review": "gemini-4-neon-high",
+      "verify": "gpt-6-2-sol-medium"
+    },
+    {
+      "label": "GPT Sol (xhigh) -> Neon (high) [elevated Sol full]",
+      "impl": "gpt-6-2-sol-xhigh",
+      "review": "gemini-4-neon-high",
+      "verify": "gpt-6-2-sol-medium"
+    },
+    {
+      "label": "Neon (medium) -> Astra (high) [reversed full]",
+      "impl": "gemini-4-neon-medium",
+      "review": "gpt-6-2-astra-high",
+      "verify": "gpt-6-2-sol-medium"
+    },
+    {
+      "label": "GPT Sol (high) -> Neon (medium) [default light]",
+      "impl": "gpt-6-2-sol-high",
+      "review": "gemini-4-neon-medium",
+      "verify": "gpt-6-2-sol-medium"
+    },
+    {
+      "label": "Neon (medium) -> Sol (high) [reversed light]",
+      "impl": "gemini-4-neon-medium",
+      "review": "gpt-6-2-sol-high",
+      "verify": "gpt-6-2-sol-medium"
+    },
+    {
+      "label": "Neon (high) hatch -> Astra (xhigh) [tier-2 hatch]",
+      "impl": "gemini-4-neon-high",
+      "review": "gpt-6-2-astra-xhigh",
+      "verify": "gemini-4-neon-medium"
+    },
+    {
+      "label": "Astra (xhigh) hatch -> Neon (xhigh) [tier-3 hatch]",
+      "impl": "gpt-6-2-astra-xhigh",
+      "review": "gemini-4-neon-xhigh",
+      "verify": "gemini-4-neon-medium"
+    }
+  ],
+  "workload_baseline_5_runs_daily_aa_units": {
+    "orchestrator": 91.7,
+    "impl_default": 155.5,
+    "impl_hatch": 46.6,
+    "fix_default": 90.2,
+    "fix_hatch": 23.1,
+    "review_std": 86.9,
+    "review_hatch": 4.4,
+    "fix_verify_std": 25.4,
+    "fix_verify_hard": 18,
+    "planning_first": 6.6,
+    "planning_later": 7.5,
+    "gates_arch": 12.4,
+    "gates_runtime": 6.2
+  },
+  "scenarios": [
+    {
+      "id": "recommended-strict-roles",
+      "name": "Recommended: Sol Impl / Neon Review & Plan / Opus-med Orch",
+      "description": "Strict provider-per-role simplicity. GPT writes (Sol high -> Astra xhigh), Google plans & reviews (Neon med/high/xhigh), Claude orchestrates (Opus med).",
+      "apply_fix_hatch_scale": true,
+      "routing": {
+        "orchestrator": "claude-opus-5-5-medium",
+        "impl_default": "gpt-6-2-sol-high",
+        "impl_hatch": "gpt-6-2-astra-xhigh",
+        "fix_default": "gpt-6-2-sol-high",
+        "fix_hatch": "gpt-6-2-astra-xhigh",
+        "review_full": "gemini-4-neon-high",
+        "review_light": "gemini-4-neon-medium",
+        "review_hatch": "gemini-4-neon-xhigh",
+        "fix_verify_std": "gpt-6-2-sol-medium",
+        "fix_verify_hard": "gemini-4-neon-medium",
+        "planning_first": "gemini-4-neon-xhigh",
+        "planning_later": "gemini-4-neon-high",
+        "gates_arch": "gpt-6-2-astra-xhigh",
+        "gates_runtime": "gpt-6-2-sol-high"
+      }
+    },
+    {
+      "id": "recommended-opus-high-orch",
+      "name": "Variant A: Same stack with Opus (high) Orchestrator",
+      "description": "Tests keeping Claude Opus 5.5 (high) on the orchestrator for maximum workflow discipline.",
+      "apply_fix_hatch_scale": true,
+      "routing": {
+        "orchestrator": "claude-opus-5-5-high",
+        "impl_default": "gpt-6-2-sol-high",
+        "impl_hatch": "gpt-6-2-astra-xhigh",
+        "fix_default": "gpt-6-2-sol-high",
+        "fix_hatch": "gpt-6-2-astra-xhigh",
+        "review_full": "gemini-4-neon-high",
+        "review_light": "gemini-4-neon-medium",
+        "review_hatch": "gemini-4-neon-xhigh",
+        "fix_verify_std": "gpt-6-2-sol-medium",
+        "fix_verify_hard": "gemini-4-neon-medium",
+        "planning_first": "gemini-4-neon-xhigh",
+        "planning_later": "gemini-4-neon-high",
+        "gates_arch": "gpt-6-2-astra-xhigh",
+        "gates_runtime": "gpt-6-2-sol-high"
+      }
+    },
+    {
+      "id": "three-rung-neon-hatch",
+      "name": "Variant B: 3-Rung Impl Hatch (Sol high -> Neon high -> Astra xhigh)",
+      "description": "Uses Neon (high) for hard-to-write impl hatches (with Astra xhigh counter-review) to offload OpenAI.",
+      "apply_fix_hatch_scale": true,
+      "routing": {
+        "orchestrator": "claude-opus-5-5-medium",
+        "impl_default": "gpt-6-2-sol-high",
+        "impl_hatch": "gemini-4-neon-high",
+        "fix_default": "gpt-6-2-sol-high",
+        "fix_hatch": "gemini-4-neon-high",
+        "review_full": "gemini-4-neon-high",
+        "review_light": "gemini-4-neon-medium",
+        "review_hatch": "gpt-6-2-astra-xhigh",
+        "fix_verify_std": "gpt-6-2-sol-medium",
+        "fix_verify_hard": "gemini-4-neon-medium",
+        "planning_first": "gemini-4-neon-xhigh",
+        "planning_later": "gemini-4-neon-high",
+        "gates_arch": "gpt-6-2-astra-xhigh",
+        "gates_runtime": "gpt-6-2-sol-high"
+      }
+    },
+    {
+      "id": "neon-default-coder",
+      "name": "Variant C: Neon Default Coder (Neon med -> high) + GPT Reviews",
+      "description": "Tests pure intra-model Neon coding escalation (medium -> high) with GPT-6.2 Sol/Astra counter-reviewing.",
+      "apply_fix_hatch_scale": true,
+      "routing": {
+        "orchestrator": "claude-opus-5-5-medium",
+        "impl_default": "gemini-4-neon-medium",
+        "impl_hatch": "gemini-4-neon-high",
+        "fix_default": "gemini-4-neon-medium",
+        "fix_hatch": "gemini-4-neon-high",
+        "review_full": "gpt-6-2-astra-high",
+        "review_light": "gpt-6-2-sol-high",
+        "review_hatch": "gpt-6-2-astra-xhigh",
+        "fix_verify_std": "gpt-6-2-sol-medium",
+        "fix_verify_hard": "gpt-6-2-sol-high",
+        "planning_first": "gemini-4-neon-xhigh",
+        "planning_later": "gemini-4-neon-high",
+        "gates_arch": "gpt-6-2-astra-xhigh",
+        "gates_runtime": "gpt-6-2-sol-high"
+      }
+    },
+    {
+      "id": "sol-max-mid-hatch",
+      "name": "Variant D: Intra-Model Sol Escalation (Sol high -> Sol max) + Neon Review",
+      "description": "Uses GPT-6.2 Sol (max) (57.3 AA / 60.1% TB4.1) for standard impl/fix hatches before Astra xhigh.",
+      "apply_fix_hatch_scale": true,
+      "routing": {
+        "orchestrator": "claude-opus-5-5-medium",
+        "impl_default": "gpt-6-2-sol-high",
+        "impl_hatch": "gpt-6-2-sol-max",
+        "fix_default": "gpt-6-2-sol-high",
+        "fix_hatch": "gpt-6-2-sol-max",
+        "review_full": "gemini-4-neon-high",
+        "review_light": "gemini-4-neon-medium",
+        "review_hatch": "gemini-4-neon-xhigh",
+        "fix_verify_std": "gpt-6-2-sol-medium",
+        "fix_verify_hard": "gemini-4-neon-medium",
+        "planning_first": "gemini-4-neon-xhigh",
+        "planning_later": "gemini-4-neon-high",
+        "gates_arch": "gpt-6-2-astra-xhigh",
+        "gates_runtime": "gpt-6-2-sol-high"
+      }
+    }
+  ]
+}
