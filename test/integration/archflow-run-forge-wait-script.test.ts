@@ -1,6 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
-import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -8,8 +7,49 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { cleanupTemporaryRepositories, temporaryRoot } from "../helpers/temp-repository.js";
 
-const script = fileURLToPath(new URL("../../skills/archflow-run/scripts/wait.sh", import.meta.url));
+const script = fileURLToPath(new URL("../../skills/archflow-run-forge/scripts/wait.sh", import.meta.url));
 const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+
+/** Variables wait.sh exports for the command it runs, and fills in only when the caller has not set them. */
+const waitExportedVariables = [
+  "CARGO_BUILD_JOBS",
+  "CMAKE_BUILD_PARALLEL_LEVEL",
+  "RAYON_NUM_THREADS",
+  "GOMAXPROCS",
+  "OMP_NUM_THREADS",
+] as const;
+
+/**
+ * The environment of a test that checks what wait.sh itself exports: the inherited one, minus the variables an outer
+ * wait.sh slot already set (which wait.sh would keep instead of its own) and minus the outer slot's own settings.
+ */
+function cleanWaitEnv(extra: Readonly<Record<string, string>>): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const name of Object.keys(env)) if (name.startsWith("ARCHFLOW_WAIT_")) delete env[name];
+  for (const name of waitExportedVariables) delete env[name];
+  return { ...env, ...extra };
+}
+
+/** The CPU ids this process may run on: the mask it inherited, which may be smaller than the host and not start at 0. */
+function allowedCpus(): number[] {
+  const list = /^Cpus_allowed_list:\s*(\S+)/m.exec(readFileSync("/proc/self/status", "utf8"))?.[1] ?? "";
+  return list.split(",").flatMap((part) => {
+    const [from = 0, to = from] = part.split("-").map(Number);
+    return Array.from({ length: to - from + 1 }, (_, offset) => from + offset);
+  });
+}
+
+/** CPU ids in the Cpus_allowed_list form: consecutive ids collapse to a range. */
+function cpuList(ids: readonly number[]): string {
+  const parts: string[] = [];
+  for (let i = 0; i < ids.length; ) {
+    let j = i;
+    while (j + 1 < ids.length && ids[j + 1] === (ids[j] ?? 0) + 1) j += 1;
+    parts.push(j > i ? `${ids[i]}-${ids[j]}` : `${ids[i]}`);
+    i = j + 1;
+  }
+  return parts.join(",");
+}
 
 afterAll(() => {
   cleanupTemporaryRepositories();
@@ -36,7 +76,7 @@ function run(path: string, args: readonly string[], env: NodeJS.ProcessEnv) {
   });
 }
 
-describe("archflow-run wait script", () => {
+describe("archflow-run-forge wait script", () => {
   it("returns after one slice with the line to run next, and that line reports the command's status", () => {
     const temp = temporaryRoot("wait-slice");
     const env = { ...process.env, TMPDIR: temp, ARCHFLOW_WAIT_SLICE: "1" };
@@ -172,19 +212,19 @@ describe("archflow-run wait script", () => {
   }, 20_000);
 
   it("assigns sliced CPU affinity per slot and full usable CPUs for --full", () => {
-    if (process.platform !== "linux" || availableParallelism() < 6) return;
+    // wait.sh reserves 2 of the CPUs this process inherited; a smaller mask (e.g. inside another slot) cannot show slicing.
+    if (process.platform !== "linux" || allowedCpus().length < 6) return;
 
     const temp = temporaryRoot("wait-cpuset");
     const nodeCmd = `node -e 'console.log("CPUS=" + require("node:os").availableParallelism() + " CARGO=" + process.env.CARGO_BUILD_JOBS)'`;
 
     for (const mode of ["0", "auto"] as const) {
-      const env = {
-        ...process.env,
+      const env = cleanWaitEnv({
         TMPDIR: temp,
         ARCHFLOW_WAIT_SLOTS: "3",
         ARCHFLOW_WAIT_SLICE: "20",
         ARCHFLOW_WAIT_SYSTEMD: mode,
-      };
+      });
       const normal = spawnSync("bash", [script, "run", nodeCmd], { encoding: "utf8", env });
       const full = spawnSync("bash", [script, "run", "--full", nodeCmd], { encoding: "utf8", env });
 
@@ -194,7 +234,7 @@ describe("archflow-run wait script", () => {
       const normalCpus = Number(/CPUS=(\d+)/.exec(normal.stdout)?.[1] ?? 0);
       const normalCargo = Number(/CARGO=(\d+)/.exec(normal.stdout)?.[1] ?? 0);
       const fullCpus = Number(/CPUS=(\d+)/.exec(full.stdout)?.[1] ?? 0);
-      const expectedUsable = availableParallelism() - 2;
+      const expectedUsable = allowedCpus().length - 2;
 
       expect(normalCpus, `mode=${mode}`).toBeGreaterThan(0);
       expect(normalCpus, `mode=${mode}`).toBeLessThan(expectedUsable);
@@ -263,12 +303,13 @@ describe("archflow-run wait script", () => {
   }, 20_000);
 
   it("slices CPU masks strictly within inherited non-zero-based CPU affinity", () => {
-    if (process.platform !== "linux" || availableParallelism() < 12) return;
+    // Needs 8 CPUs to pin to that are not the first ones this process may use, so a smaller mask skips the case.
+    const available = process.platform === "linux" ? allowedCpus() : [];
+    if (available.length < 12) return;
 
     const temp = temporaryRoot("wait-inherited-affinity");
-    const upperStart = availableParallelism() - 8;
-    const upperEnd = availableParallelism() - 1;
-    const inherited = `${upperStart}-${upperEnd}`;
+    const upper = available.slice(-8);
+    const inherited = cpuList(upper);
     const probeCmd = `awk '$1 == "Cpus_allowed_list:" { print "ALLOWED=" $2 }' /proc/self/status; echo "CARGO=$CARGO_BUILD_JOBS"`;
 
     const result = spawnSync(
@@ -276,7 +317,7 @@ describe("archflow-run wait script", () => {
       ["-c", inherited, "bash", script, "run", probeCmd],
       {
         encoding: "utf8",
-        env: { ...process.env, TMPDIR: temp, ARCHFLOW_WAIT_SLOTS: "2", ARCHFLOW_WAIT_SLICE: "20", ARCHFLOW_WAIT_SYSTEMD: "0" },
+        env: cleanWaitEnv({ TMPDIR: temp, ARCHFLOW_WAIT_SLOTS: "2", ARCHFLOW_WAIT_SLICE: "20", ARCHFLOW_WAIT_SYSTEMD: "0" }),
       },
     );
 
@@ -284,8 +325,8 @@ describe("archflow-run wait script", () => {
     const allowed = /ALLOWED=([0-9,-]+)/.exec(result.stdout)?.[1] ?? "";
     const cargo = Number(/CARGO=(\d+)/.exec(result.stdout)?.[1] ?? 0);
     expect(allowed).not.toBe("");
-    // 8 inherited CPUs -> 6 usable CPUs (reserving top 2), 2 slots -> 3 CPUs in slot 1: upperStart..(upperStart+2).
-    expect(allowed).toBe(`${upperStart}-${upperStart + 2}`);
+    // 8 inherited CPUs -> 6 usable CPUs (reserving top 2), 2 slots -> the first 3 inherited CPUs in slot 1.
+    expect(allowed).toBe(cpuList(upper.slice(0, 3)));
     expect(cargo).toBe(3);
   });
 

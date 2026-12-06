@@ -5,7 +5,7 @@ description: Run a standalone cross-model counter-review of the current working 
 
 # Counter-Review
 
-Run a standalone cross-model counter-review of the current working tree (or a proposed plan) using `archflow-local review`. This works directly in any git repository or worktree with no `/archflow-run` configured, and leaves `.archflow/config.yaml` untouched.
+Run a standalone cross-model counter-review of the current working tree (or a proposed plan) using `archflow-local review`. This works directly in any git repository or worktree with no `/archflow-run-forge` run configured, and leaves `.archflow/config.yaml` untouched.
 
 ## Arguments
 

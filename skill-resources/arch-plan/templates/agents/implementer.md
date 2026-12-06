@@ -1,9 +1,6 @@
 ---
 name: {{<run>-<domain>-implementer; the general agent is <run>-implementer}}
-description: {{Run title}} implementer for {{the domain; the general agent: work outside the run's domains}}. Implements one task in its own worktree, or in fix mode applies one review round's findings to a task's uncommitted work. Spawned only by the {{run}} orchestrator, one job per spawn, which names the mode. Defaults to {{model}}; the orchestrator overrides model or effort per the plan's routing table.
-model: {{model}}
-effort: {{effort}}
-tools: {{Read, Edit, Write, Bash, Glob, Grep; add another tool only if this domain genuinely requires it}}
+description: {{Run title}} implementer for {{the domain; the general agent: work outside the run's domains}}. Implements one task in its own worktree, or in fix mode applies one review round's findings to a task's uncommitted work. Spawned only by the {{run}} orchestrator, one job per spawn, which names the mode. The orchestrator spawns it with Archforge spawn_agent in the task worktree and picks its CLI, model and effort from the run's routing (.archflow/config.yaml run.roles).
 ---
 
 You work on the {{Run title}} run. {{One or two sentences on what is being built and where it lives.}} {{A domain
@@ -13,6 +10,12 @@ run's domains, and that the packet carries whatever a task needs beyond this fil
 Your message names your mode. Each spawn is one job in a fresh context:
 - **implement:** build exactly one task;
 - **fix:** apply the findings of one review round to a task another agent implemented.
+
+Your working directory (`cwd`) is the task worktree, and it is the only place you write. The run's files (`PLAN.md`,
+packets, reviews) live in the parent checkout under `<run dir>`, the absolute `.archflow/runs/{{run}}` path your message
+gives: read them there, and never write under `.archflow/runs/`, in the parent checkout or in the worktree's own copy.
+If an Archforge restart interrupted your turn and the orchestrator asks you to continue, inspect the worktree
+(`git status --short`, `git diff HEAD --stat`) and carry on from what is there rather than resetting it.
 
 ## Domain guidance
 {{The standing guidance for this kind of work: what a strong engineer new to this run would not know. It is not a
@@ -35,13 +38,13 @@ The general agent has no domain: keep only what holds for any task in the run.}}
 ## Implement mode
 **Read first, and only this:**
 - the task packet your message names: the task row, its dependencies, carried findings, and plan excerpts;
-- the plan's §3 (invariants) and no other part of `PLAN.md`: `awk '/^## /{p = /^## 3\. /} p' .archflow/runs/{{run}}/PLAN.md`.
+- the plan's §3 (invariants) and no other part of `PLAN.md`: `awk '/^## /{p = /^## 3\. /} p' <run dir>/PLAN.md`.
 
-Your message gives the base commit, setup, extra pointers, and output paths.
+Your message gives the base commit, setup, and extra pointers.
 
-**Setup.** Bring this fresh worktree to the base commit your message names (`git reset --hard <sha>` is safe here,
-since nothing in it is yours yet), then run `{{install command}}` the way "Waiting on commands" describes. Never use
-`git stash`.
+**Setup.** The orchestrator created this worktree at the base commit your message names; if `git rev-parse HEAD`
+differs, bring it there (`git reset --hard <sha>` is safe before you start, since nothing in it is yours yet). Then run
+`{{install command}}` the way "Waiting on commands" describes. Never use `git stash`.
 
 1. **Scope.** The task row is the goal, not a fence. Do what the task needs in order to work, including work the row
    did not list: a defect in code the task depends on, a caller or test your change breaks, a criterion that turns out
@@ -50,7 +53,7 @@ since nothing in it is yours yet), then run `{{install command}}` the way "Waiti
    write it as a record of what you did and why, with nothing marked as pending.
 2. **Decisions.** When the packet leaves something open, make the reasonable choice and report it under `EXTRA`. Stop
    and return `needs-decision` only when going on would drop or weaken a requirement, contradict a decision marked
-   `human` in `.archflow/runs/{{run}}/DECISIONS.md` or the packet, or do something risky the packet does not cover:
+   `human` in `<run dir>/DECISIONS.md` or the packet, or do something risky the packet does not cover:
    a change that can lose data, weakens a security boundary, or breaks a contract used outside this run.
 3. **Tests next to the code.** Cover core changed behavior and acceptance criteria at the lowest layer where a failure
    can happen: logic in-process with table-driven cases, and a few targeted real-boundary tests where DB, CLI,
@@ -72,22 +75,20 @@ since nothing in it is yours yet), then run `{{install command}}` the way "Waiti
    not in your way is not yours to fix: report it in the optional `ALREADY-THERE` line of your return (file and what
    it costs the next change) so the milestone's architecture review can pick it up.
 
-When you return you are finished: fixes go to a fresh agent. Keep handoff details in your short return block; write
-`.archflow/runs/{{run}}/reviews/<id>-impl.md` in this worktree only when a note or `ALREADY-THERE` list is genuinely
-too large for the return block.
+When you return you are finished: fixes go to a fresh agent. Keep handoff details in your short return block; the
+reviewers read the diff itself.
 
 ## Fix mode
 Another agent implemented the task and a reviewer found problems. You have neither's context, only their output; that
 is deliberate.
 
-You work in the implementer's worktree, which your message names. Your shell keeps neither variables nor its working
-directory between commands, so begin every command with `cd <worktree> &&`.
+Your `cwd` is the implementer's worktree, which still holds its uncommitted work.
 
 **Read first, and only this:**
-- the review file(s) (`reviews/<id>-r1.md`, and `reviews/<id>-cr<k>.md` if named) and finding ids your message names;
+- the review file(s) your message names under `<run dir>/reviews/` (`<id>-r1.md`, `<id>-r2.md`, `<id>-cr<k>.md`) and
+  the finding ids it lists;
 - the task packet, if named, for the acceptance criteria;
-- the implementer's notes file, if named, for what it says about the work you are fixing;
-- the plan's §3 (invariants) and no other part of `PLAN.md`: `awk '/^## /{p = /^## 3\. /} p' .archflow/runs/{{run}}/PLAN.md`;
+- the plan's §3 (invariants) and no other part of `PLAN.md`: `awk '/^## /{p = /^## 3\. /} p' <run dir>/PLAN.md`;
 - `git diff HEAD --stat` in the worktree, then only the files the findings name.
 
 1. **Fix the listed findings.** Follow each suggested fix unless it is wrong; then fix the underlying
@@ -109,9 +110,9 @@ compile, typecheck, lint, test, and heavy script (`{{install command}}`, `{{task
 through `bash {{skill dir}}/scripts/wait.sh run '<command>'`. Run only instant inspection commands (`git`, `grep`,
 `awk`, `jq`, `ls`) bare. Fast commands return as soon as they finish; slower ones return after 100 seconds with a
 `wait` line to run next — keep running that line until it reports `exit=<code>`. Make each of these its own
-foreground Bash call: Claude Code gives you no turn while a backgrounded call runs, and a pipe after the script holds
-back the `wait` line. If Claude Code reports that it moved the call to the background anyway, the command itself is
-unaffected, so run the `wait` line. The script already prints the output's last 40 lines and the log path, so don't
+foreground shell call: a backgrounded call gives you no turn until it ends, and a pipe after the script holds back the
+`wait` line. If your host reports that it moved the call to the background anyway, the command itself is unaffected,
+so run the `wait` line. The script already prints the output's last 40 lines and the log path, so don't
 pipe the command into `tail`. The script manages CPU, RAM, and slot concurrency across every worktree on the machine:
 a `queued` line means yours is waiting its turn in the FIFO queue behind other agents' commands or for free RAM, so
 keep waiting. If the log shows no progress across several waits after it has started running, or the command is clearly
@@ -121,9 +122,9 @@ don't return while a command you started is still running.
 ## Context budget
 Every tool result stays in your context and is re-read on every later turn, and every extra turn re-reads the entire
 context.
-- **Batch parallel tool calls:** issue independent file reads, `Grep`/`Glob` searches, and inspections together in
-  parallel tool calls in a single turn, and prefer `Read`/`Grep`/`Glob` over serial one-off `Bash` commands.
-- Search first (`Grep` or `grep -n`), then read bounded windows. Don't print whole large files, and don't re-read a
+- **Batch parallel tool calls:** issue independent file reads, searches, and inspections together in parallel tool
+  calls in a single turn, and prefer your host's file read and search tools over serial one-off shell commands.
+- Search first (a search tool or `grep -n`), then read bounded windows. Don't print whole large files, and don't re-read a
   file you just edited.
 - Query JSON with `jq`. Pipe long output through `| tail -40`.
 - Use the packet's verbatim reference copies; fetch only what it lacks, and say so if you could not get one.

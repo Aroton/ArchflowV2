@@ -56,6 +56,23 @@ describe("review documentation", () => {
     }
   });
 
+  it("names the retired archflow-run skill nowhere but the one older-install cleanup sentence", () => {
+    // `archflow-run-forge` and `archflow-run-cleanup-script` are the live names that contain it.
+    const stale = /\barchflow-run(?!-forge\b|-cleanup-script\b)\b/u;
+    const cleanupSentence = "- the retired `archflow-run` skill that `/archflow-run-forge` replaced, file by file: the directory is touched only when its `SKILL.md` is exactly what the last `archflow-run` release shipped, otherwise it is left whole and reported; then a file is removed only when its bytes are exactly what that release shipped, so a file you changed or added there is kept and reported, and a symbolic link is never followed;";
+    const skillPages = readdirSync(new URL("skills/", root), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => `skills/${entry.name}/SKILL.md`);
+    expect(skillPages).toEqual(expect.arrayContaining(["skills/archflow-init/SKILL.md", "skills/archflow-counter-review/SKILL.md"]));
+    expect(existsSync(new URL("skills/archflow-run/", root))).toBe(false);
+    for (const path of [...CAPS_PAGES, "README.md", "AGENTS.md", "CLAUDE.md", ...skillPages]) {
+      const text = page(path);
+      const allowed = path === "README.md" ? text.replace(cleanupSentence, "") : text;
+      expect(allowed, `${path} names the retired archflow-run skill`).not.toMatch(stale);
+    }
+    expect(page("README.md")).toContain(cleanupSentence);
+  });
+
   it("describes no removed command, tool, skill or state file", () => {
     const removed = /archflow_(?:status|apply|review)\b|\bstate\.json\b|workflow\.yaml|hazards\.yaml|\.archflow\/tasks|automation-status|manual-status|archflow-(?:prd|design|phase-design|phase-impl|status|upgrade|simple|plan-t3)\b/u;
     // COMMANDS may state, once, that review still rejects `paths` under that directory.

@@ -19,4 +19,8 @@ PLAN.md §2 as well.>
 | id | goal | files | acceptance tests | depends on | size | agent | review | lane |
 |---|---|---|---|---|---|---|---|---|
 | M<n>-T1 | <goal> | <paths> | `<test file>`: • <assertion>; • <assertion> | — | S | `<name>-<domain>-implementer` | full | A |
-| M<n>-T2 | <goal> | <paths> | `<test file>`: • <the invariant, and the check that proves it> | M<n>-T1 | M | `<name>-<domain>-implementer` `opus/high`: <reason> | full, `fable` review: <reason> | A |
+| M<n>-T2 | <goal> | <paths> | `<test file>`: • <the invariant, and the check that proves it> | M<n>-T1 | M | `<name>-<domain>-implementer`, `implementer` escalation 1: <reason> | full, `reviewer-2` escalation 1: <reason> | A |
+
+<!-- `review`: `full` gets Reviewer 1 (another model family than the writer's, `reviews/<id>-r1.md`) and Reviewer 2 (the
+     writer's family, `reviews/<id>-r2.md`); `light` gets Reviewer 1 alone. An escalation names the `run.roles` key and
+     the step (`prepare-spawn.mjs resolve --escalation <n>`) with its reason. -->

@@ -1,11 +1,11 @@
 # ArchFlow
 
-A lightweight, human-centered development workflow for Claude Code, Codex, and Google Antigravity: standalone cross-model review, repository scaffolding, and orchestrated implementation on Claude Code.
+A lightweight, human-centered development workflow for Claude Code, Codex, and Google Antigravity: standalone cross-model review, repository scaffolding, and orchestrated implementation on Archforge sub-agents from any of the three clients.
 
 ## Repository Structure
 
-- `skills/` holds the portable Agent Skills. `skill-resources/arch-plan/` holds the shared templates and contracts. The installer copies the skills to each client's skill-discovery directory and includes a local copy of those resources with `archflow-run` and `archflow-compact`.
-- `src/` holds the `archflow-local` CLI: `review` (the counter-review) and `init` (the repository scaffold). `dist/` is the tracked offline bundle the installer ships; `assets/` holds the shipped config template, constitution rules, and rubrics.
+- `skills/` holds the portable Agent Skills. `skill-resources/arch-plan/` holds the shared templates and contracts. The installer copies the skills to each client's skill-discovery directory and includes a local copy of those resources with `archflow-run-forge` and `archflow-compact`.
+- `src/` holds the `archflow-local` CLI: `review` (the counter-review), `init` (the repository scaffold) and `config` (the read-only report of the routing, policy and approval checks an orchestrated run reads). `dist/` is the tracked offline bundle the installer ships; `assets/` holds the shipped config template, constitution rules, and rubrics.
 - `PURPOSE.md` says what ArchFlow is trying to accomplish and how to measure it, with no mechanism. It is written by the maintainer, not produced by `/archflow-explore`.
 - `docs/` holds the maintained documentation set (see Documentation); `test/` holds the vitest suites.
 
@@ -19,24 +19,24 @@ The canonical set contains six skills:
 | `/archflow-constitution` | Explain and configure repository-owned constitution rules |
 | `/archflow-explore` | Explore codebase, produce or refresh the maintained `docs/` documentation set |
 | `/archflow-counter-review [model]` | Run a standalone cross-model counter-review of the working tree or a plan via `archflow-local review`, optionally targeting a specific model or shorthand (e.g. `sol-6.2`, `astra-6.2`, `opus`, `fable`, `hydrogen`, `neon`) |
-| `/archflow-run <name> [ask]` | Plan a large job once, then orchestrate it across fresh sessions with per-task sub-agents, worktrees, and cross-model review sized to each task's risk; markdown state (Claude Code orchestrator) |
+| `/archflow-run-forge <name> [ask]` | Plan a large job once, then orchestrate it from Claude Code, Codex or Antigravity inside an Archforge session, with per-task Archforge sub-agents, worktrees, cross-family review sized to each task's risk, and in-session context compaction; markdown state |
 | `/archflow-compact [name] [--ship]` | Compact a run's finished milestones, stale artifacts, and generated agents in place, or prepare a Ship & Continue reset from any host |
 
-In Claude Code and Antigravity, invoke skills with `/` (e.g. `/archflow-init`). In Codex, invoke the same skill names with `$` instead of `/`: `$archflow-init`, `$archflow-constitution`, `$archflow-explore`, `$archflow-counter-review`, and `$archflow-compact`. `/archflow-run` is installed for every client but currently needs Claude Code as its orchestrator.
+In Claude Code and Antigravity, invoke skills with `/` (e.g. `/archflow-init`). In Codex, invoke the same skill names with `$` instead of `/`: `$archflow-init`, `$archflow-constitution`, `$archflow-explore`, `$archflow-counter-review`, `$archflow-run-forge`, and `$archflow-compact`. `/archflow-run-forge` works the same from all three clients, but only in a chat the Archforge daemon started, which provides its sub-agent and context-compaction tools; elsewhere it says so and stops. It replaced the older Claude Code-only orchestration skill, which `install.sh` removes from older installs file by file, keeping anything it did not ship unchanged.
 
 ## When ArchFlow applies
 
-`/archflow-run` in Claude Code applies when the user asks for orchestration or work belongs to an existing `.archflow/runs/<name>/`. Ordinary conversation, planning mode, code review, and direct implementation requests proceed normally. Start a run when the user asks for it.
+`/archflow-run-forge` (`$archflow-run-forge` in Codex) applies when the user asks for orchestration or work belongs to an existing `.archflow/runs/<name>/`. Ordinary conversation, planning mode, code review, and direct implementation requests proceed normally. Start a run when the user asks for it.
 
 A run is markdown-driven: its state lives in `.archflow/runs/<name>/` and git, and its own STOP and halt rules (plan approval before code, declared STOPs, the review depth the approved plan assigns each task) govern it. Repository engineering, documentation, and installation-safety rules apply to all work.
 
 ## How It Works
 
-Working files live in `.archflow/`. `config.yaml` (reviewer routing) and `constitution/` (policy rules) are what `archflow-local review` reads; a run keeps its own files under `runs/`. Run directories and the run's generated agents in `.claude/agents/` are working files: tracked in git during development to preserve progress across sessions, removed before a PR by the run's `shared/scripts/cleanup.sh`, which the orchestrator runs when the human says to.
+Working files live in `.archflow/`. `config.yaml` (reviewer routing, approval rules, and the `run` routes each orchestrated role spawns on) and `constitution/` (policy rules) are what `archflow-local review` and `archflow-local config` read; the run skill's `scripts/prepare-spawn.mjs` turns `config`'s answer into Archforge spawns, and a run keeps its own files under `runs/`. Run directories and the run's generated agents in `.claude/agents/` are working files: tracked in git during development to preserve progress across sessions, removed before a PR by the run's `shared/scripts/cleanup.sh`, which the orchestrator runs when the human says to.
 
 ```
 .archflow/
-  config.yaml                 # Reviewer routing
+  config.yaml                 # Reviewer routing, approval rules, run routes
   constitution/               # Repository-owned policy rules
     default/                  # Shipped rules, refreshed by init --force
     custom/                   # Repository rules and same-ID replacements
@@ -48,12 +48,12 @@ Working files live in `.archflow/`. `config.yaml` (reviewer routing) and `consti
       DEFERRED.md             # Open deferred findings, each with its owning task
       HISTORY.md              # Minimal record: won't-fix deferrals and brief milestone summaries
       DECISIONS.md            # Decisions and waivers
-      BRIEF.md                # Reference-and-validation brief for every counter-review
+      BRIEF.md                # Reference-and-validation brief for every reviewer and counter-review
       reviews/                # Active-milestone decision-only review files (compacted when completed)
       research/               # Persisted research (stale files compacted on milestone completion)
-      packets/                # Per-task packets (gitignored)
-      worktrees.tsv           # Delegated checkout paths and release status
-      worktrees/              # Run-local scratch review worktrees (gitignored)
+      packets/                # Per-task packets, tree ids, counter-review inputs (gitignored)
+      worktrees.tsv           # Task worktree paths and release status
+      worktrees/              # Task worktrees and scratch review worktrees (gitignored)
 ```
 
 ## Installation
@@ -84,7 +84,7 @@ docs/
   LIMITATIONS.md           # honest reliability/security boundaries
   workflow/SKILLS.md       # the six skills
   mcp/DISPATCH.md          # child reviewer dispatch, sandbox, repo views
-  cli/COMMANDS.md          # archflow-local review and init
+  cli/COMMANDS.md          # archflow-local review, init and config
   review/COUNTER-REVIEW.md # dispatch envelopes, review flow, constitution review, waivers
 ```
 
@@ -123,8 +123,8 @@ ArchFlow is written for models that keep improving. Skills must encode *intent a
 Within an orchestrated plan, these human trust boundaries are hard rules:
 
 - No implementation starts until the human explicitly approves the plan, and every declared STOP is approved explicitly; silence is not approval.
-- A planner sub-agent writes the first plan and revisions that change requirements, architecture or invariants, using the strongest available route unless the human names another. In Claude Code, the default orchestrator and later planner routes are `opus` at `high`, with the skill's explicit model-mismatch approval and planner escalation rules.
-- Every task gets the review depth the approved plan assigns it and at least one in-model reviewer who did not write the work. A task whose depth includes the cross-model counter-review does not merge without it; if a required review cannot run, report the blocker. The human may explicitly waive additional coverage for a named task. Record the waiver in the run's `DECISIONS.md`.
+- A planner sub-agent writes the first plan and revisions that change requirements, architecture or invariants, on the run's strongest route (`first-plan`) unless the human names another. Every route, the orchestrator's and later planners' included, comes from `run.roles` in `.archflow/config.yaml` (the shipped defaults for any role the repository does not set); a session on another CLI or model than the orchestrator route does no run work until the human says to continue, and later planning follows the skill's planner escalation rules.
+- Every task gets the review depth the approved plan assigns it, from fresh reviewers who did not write the work: a `light` task gets Reviewer 1, from another model family than the writer's, and a `full` task also gets Reviewer 2, from the writer's family. A task does not merge without every review its depth names; if a required review cannot run, report the blocker and never substitute self-review. Only the human may lower the depth of a task that changes behavior, for a named task. Record the waiver in the run's `DECISIONS.md`.
 - Never push, deploy, install into machine-global locations, or delete user data without the human asking.
 - Correspondence with the human is conversational and human-readable: what needs attention, why it matters, and the choices in plain language. Keep digests, JSON, internal paths, and protocol codes out of it unless asked for diagnostics.
 - The plan must always reflect reality: update it when implementation deviates. Durable, task-independent conventions get proposed for the project's CLAUDE.md (`.archflow/runs/` is deleted before a PR, so anything permanent must live outside it).

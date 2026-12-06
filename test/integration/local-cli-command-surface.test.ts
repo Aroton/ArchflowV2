@@ -90,12 +90,12 @@ function cli(cwd: string, env: NodeJS.ProcessEnv, ...argv: string[]): Readonly<{
 }
 
 describe("bundled local CLI", () => {
-  it("lists exactly review and init in its usage", () => {
+  it("lists exactly review, init, and config in its usage", () => {
     const help = cli(repositoryRoot, gitEnvironment, "--help");
     expect(help.status).toBe(0);
     const listed = [...help.stdout.matchAll(/^  (\S+)(?=\s{2,})/gmu)].map((match) => match[1]);
-    expect(listed.sort()).toEqual(["init", "review"]);
-    expect([...LOCAL_COMMANDS].sort()).toEqual(["init", "review"]);
+    expect(listed.sort()).toEqual(["config", "init", "review"]);
+    expect([...LOCAL_COMMANDS].sort()).toEqual(["config", "init", "review"]);
     expect(help.stdout).toContain("usage: archflow-local <command>");
     expect(help.stdout).toContain("review --producer <claude|codex|antigravity>");
     expect(help.stdout).not.toContain("--task");
@@ -120,7 +120,43 @@ describe("bundled local CLI", () => {
     expect(cli(fixture.root, fixture.env, "init", "--producer", "claude").stderr).toContain("--producer is supported only by review");
     expect(cli(fixture.root, fixture.env, "init", "--input", "payload.json").stderr).toContain("init accepts no input payload; omit --input");
     expect(cli(fixture.root, fixture.env, "review", "--producer", "claude", "--task", "example").stderr).toMatch(/Unknown option '--task'/u);
+    expect(cli(fixture.root, fixture.env, "config", "--force").stderr).toContain("--force is supported only by init");
+    expect(cli(fixture.root, fixture.env, "config", "--producer", "claude").stderr).toContain("--producer is supported only by review");
+    expect(cli(fixture.root, fixture.env, "config", "--input", "payload.json").stderr).toContain("config accepts no input payload; omit --input");
+    expect(cli(fixture.root, fixture.env, "config", "--worktree", fixture.root).stderr).toContain("--worktree and --changed-path require --subject");
+    expect(cli(fixture.root, fixture.env, "config", "--changed-path", "a.sql").stderr).toContain("--worktree and --changed-path require --subject");
+    expect(cli(fixture.root, fixture.env, "config", "--subject", "design").stderr).toContain("--subject must be phase-design or phase-impl");
+    for (const command of ["init", "review"]) {
+      expect(cli(fixture.root, fixture.env, command, "--subject", "phase-impl").stderr, command).toContain("supported only by config");
+    }
     expect(existsSync(join(fixture.root, ".archflow"))).toBe(false);
+  }, TIMEOUT);
+
+  it("reports effective config and approval triggers without writing the repository", () => {
+    const fixture = repository();
+    const defaults = cli(fixture.root, fixture.env, "config");
+    expect(defaults.status, defaults.stderr).toBe(0);
+    expect(defaults.value).toMatchObject({ ok: true, value: { schema_version: "1", config_source: "template-default", run_source: "template-default", approval_triggers: null } });
+    expect(Object.keys(defaults.value.value.run.roles)).toHaveLength(16);
+    expect(defaults.value.value.constitution.files.every((path: string) => path.startsWith("/") && path.includes("/assets/constitution/default/"))).toBe(true);
+    expect(existsSync(join(fixture.root, ".archflow"))).toBe(false);
+
+    const triggers = cli(fixture.root, fixture.env, "config", "--subject", "phase-impl", "--changed-path", "db/a.sql", "--changed-path", "README.md");
+    expect(triggers.status, triggers.stderr).toBe(0);
+    expect(triggers.value.value.approval_triggers).toMatchObject({
+      subject: "phase-impl", wait: true, match: { kind: "content", paths: ["db/a.sql"] }, evaluated_paths: ["README.md", "db/a.sql"],
+      subject_match: false, content_matches: ["db/a.sql"],
+    });
+  }, TIMEOUT);
+
+  it("fails closed with CONFIG_INVALID and a nonzero exit on a reviewer-family violation", () => {
+    const fixture = repository();
+    mkdirSync(join(fixture.root, ".archflow"));
+    writeFileSync(join(fixture.root, ".archflow/config.yaml"), 'schema_version: "1"\nroles: {}\nrun:\n  roles:\n    implementer: { cli: codex, model: m, effort: high }\n');
+    const result = cli(fixture.root, fixture.env, "config");
+    expect(result.status).toBe(1);
+    expect(result.value).toMatchObject({ ok: false, error: { code: "CONFIG_INVALID" } });
+    expect(result.stderr).toContain("reviewer-1 must use a different CLI family than implementer");
   }, TIMEOUT);
 
   it("initializes a repository with only the review inputs", () => {

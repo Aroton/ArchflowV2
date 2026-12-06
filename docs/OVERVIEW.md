@@ -1,6 +1,6 @@
 # OVERVIEW
 
-**Explored:** 2026-11-11 · **Commit:** `f1fe689` · **Covers:** `src/local/`, `src/review/`, `src/dispatch/`, `src/init/`, `src/contracts/`, `src/repository/`, `assets/`, `skills/`, `skill-resources/`, `install.sh`, `scripts/`
+**Explored:** 2026-12-05 · **Commit:** `ab5ff1d` · **Covers:** `src/local/`, `src/review/`, `src/dispatch/`, `src/init/`, `src/contracts/`, `src/repository/`, `assets/`, `skills/`, `skill-resources/`, `install.sh`, `scripts/`
 
 ArchFlow gives an AI coding agent a second opinion from a different model, and a repository-owned set of rules that opinion is checked against. The agent writes a plan or finishes some work; ArchFlow hands that plan or those changed files to reviewers from another model family, and returns what they found. Nothing more. The agent (and the human it works for) still decides what to do with the findings.
 
@@ -12,8 +12,8 @@ This page is the map. It describes the system as built, for humans auditing it. 
 
 | Surface | What it is | What it is trusted with |
 |---|---|---|
-| **Skills** (`skills/`) | Playbooks for initialization, repository policy, exploration, standalone review, run compaction, and orchestrated implementation on Claude Code. | The agent follows their guidance and honors explicit human approvals. |
-| **`archflow-local` CLI** (`src/local/`) | One bundled program with two commands: `review` and `init`. | Reading the repository and its config, running reviewer processes, printing a result. `init` writes only the scaffold files and removes old registrations it can prove it wrote. |
+| **Skills** (`skills/`) | Playbooks for initialization, repository policy, exploration, standalone review, run compaction, and orchestrated implementation on Archforge sub-agents from Claude Code, Codex or Antigravity. | The agent follows their guidance and honors explicit human approvals. |
+| **`archflow-local` CLI** (`src/local/`) | One bundled program with three commands: `review`, `init` and `config`. | Reading the repository and its config, running reviewer processes, printing a result. `init` writes only the scaffold files and removes old registrations it can prove it wrote; `config` writes nothing. |
 | **Reviewer CLIs** (`claude`, `codex`, `agy`) | The external model command lines the CLI launches as child processes. | Producing review text. Every output is parsed against a strict schema before it counts. |
 
 Two senses of "CLI" are worth keeping apart: `archflow-local` is ArchFlow's own program; `src/dispatch/cli.ts` is the code that *launches* the other tools.
@@ -76,19 +76,25 @@ Input-free (it never reads stdin; `--force` is its only flag). From the reposito
 
 If a scaffold file already differs from the shipped one, init refuses with `scaffold-diverged`; `--force` overwrites shipped files but preserves `custom/`. Review does not need init: with no `.archflow/config.yaml` or constitution it uses the shipped template and rules from the installed bundle.
 
+## `archflow-local config`
+
+Also input-free, and read-only. It answers what an orchestrated run needs to know, so the run skill never parses YAML or guesses defaults itself: the effective `run` routes (each role's CLI, model, effort and escalation steps, with the shipped defaults filling any role the repository does not set) and the context-compaction thresholds, the active constitution rule files, the bundled rubric paths, and, given `--subject`, whether the repository's `approval_rules` ask a human to see that stage or the paths a worktree changed. It refuses a routing where Reviewer 1 is not from another CLI family than the implementer or Reviewer 2 is not from the same one (`CONFIG_INVALID`), and it reuses the same approval-rule evaluator as `review`. Its caller is the run skill's `prepare-spawn.mjs`. See [cli/COMMANDS.md](cli/COMMANDS.md#config-what-an-orchestrated-run-reads).
+
 ## Installation and shape on disk
 
-`install.sh` copies one bundle, `dist/archflow-local.mjs`, with an `assets/` directory beside it, writes an `archflow-local` launcher, and copies the skills for Claude Code, Codex and Antigravity. It gives `archflow-run` and `archflow-compact` each their own copy of the common resources from `skill-resources/arch-plan/`. The CLI finds its assets as siblings of the bundle. From a source checkout it finds `assets/` two levels up. See [DEPENDENCIES.md](DEPENDENCIES.md) for the build.
+`install.sh` copies one bundle, `dist/archflow-local.mjs`, with an `assets/` directory beside it, writes an `archflow-local` launcher, and copies the skills for Claude Code, Codex and Antigravity. It gives `archflow-run-forge` and `archflow-compact` each their own copy of the common resources from `skill-resources/arch-plan/`, and removes the files of the retired Claude Code-only orchestration skill an older install left, only when the old `SKILL.md` is byte-for-byte the last release's, and then only the files that are byte-for-byte what that release shipped; an older or customized install is left whole and reported. The CLI finds its assets as siblings of the bundle. From a source checkout it finds `assets/` two levels up. See [DEPENDENCIES.md](DEPENDENCIES.md) for the build.
 
 In a repository, ArchFlow owns only `.archflow/config.yaml`, `.archflow/constitution/`, `.archflow/.gitignore` (which ignores `/runtime/`) and, for the orchestrated workflow, `.archflow/runs/<name>/`. There is no database and no workflow state file.
 
 ## The orchestrated workflow
 
-`archflow-run` orchestrates from Claude Code and calls `archflow-local review` for counter-reviews. A human approves the plan before implementation. Every task gets an in-model review and `full` tasks also get the cross-model counter-review; each review writes its own markdown document under `.archflow/runs/<name>/reviews/` and each task lands as one local commit. See [workflow/SKILLS.md](workflow/SKILLS.md).
+`archflow-run-forge` orchestrates a large job from Claude Code, Codex or Antigravity, in a chat the Archforge daemon started. Archforge supplies what the skill needs on every client: `spawn_agent` to start a sub-agent on any of the three CLIs (with a working directory, which bounds where it may edit), and `get_context_usage` and `compact_session` so the orchestrator can compact its own context in place. Outside such a chat the skill stops before doing anything. Its `scripts/prepare-spawn.mjs` (Node built-ins only) calls `archflow-local config` and turns a role into a spawn, checks approval rules, builds task packets and decides when to compact.
+
+A human approves the plan before implementation. Each task is implemented in a linked worktree of the checkout and reviewed by fresh sub-agents that did not write it: Reviewer 1, from another model family, on every task, and Reviewer 2, from the writer's family, on `full` tasks. Each review writes its own markdown document under `.archflow/runs/<name>/reviews/`; a task's final diff is checked against the approval rules before it merges, and each task lands as one local commit. A hard-to-check fix and each milestone as a whole get a cross-model review from spawned sub-agents too (a delta review and a whole-milestone review, with a constitution adjudicator at the gate); `archflow-local review` is the standalone counter-review and is not part of an orchestrated run. See [workflow/SKILLS.md](workflow/SKILLS.md).
 
 ## Page map
 
-- [cli/COMMANDS.md](cli/COMMANDS.md): the two commands, flags, input and output.
+- [cli/COMMANDS.md](cli/COMMANDS.md): the three commands, flags, input and output.
 - [review/COUNTER-REVIEW.md](review/COUNTER-REVIEW.md): prompts, rubrics, routing, constitution review, result shape.
 - [mcp/DISPATCH.md](mcp/DISPATCH.md): reviewer child processes, adapters, workspace, failure handling.
 - [workflow/SKILLS.md](workflow/SKILLS.md): the six skills and orchestration workflow.
@@ -108,3 +114,4 @@ In a repository, ArchFlow owns only `.archflow/config.yaml`, `.archflow/constitu
 - **Approval rule**: a `config.yaml` entry (`subjects` or content path globs) that adds a human-review reason to the result.
 - **Dispatch envelope**: the sealed, digested package handed to the child-launching code (`src/review/envelopes.ts`).
 - **Workspace**: the disposable temporary directory a reviewer child runs in; deleted when the review ends.
+- **Archforge**: the separate daemon whose chats host an orchestrated run. Its sub-agent tools start each task's agents on any of the three CLIs. It is general-purpose and knows nothing of ArchFlow's skills or configuration.

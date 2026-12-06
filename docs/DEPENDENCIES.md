@@ -1,6 +1,6 @@
 # DEPENDENCIES
 
-**Explored:** 2026-11-11 · **Commit:** `f1fe689` · **Covers:** `package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`, `src/dispatch/`, `src/init/`, `src/review/simple-context.ts`, `scripts/`, `release/legal/`, `notices/`, `THIRD_PARTY_NOTICES.md`, `install.sh`, `skills/archflow-run/scripts/`
+**Explored:** 2026-12-05 · **Commit:** `ab5ff1d` · **Covers:** `package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`, `src/dispatch/`, `src/init/`, `src/review/simple-context.ts`, `scripts/`, `release/legal/`, `notices/`, `THIRD_PARTY_NOTICES.md`, `install.sh`, `skills/archflow-run-forge/scripts/`
 
 What ArchFlow needs in order to run and to be built, what it launches, what it reads, and what it never touches. The shipped program has two direct dependencies; almost everything else here is the machine it runs on.
 
@@ -30,7 +30,7 @@ What ArchFlow needs in order to run and to be built, what it launches, what it r
 
 Each reviewer CLI is probed before its first use in a review: version, then login state, then whether managed-policy files are present (`src/dispatch/cli.ts`). Failures surface as `CLI_MISSING`, `CLI_VERSION_UNSUPPORTED` or `AUTH_UNAVAILABLE` with a fixed next action, never as a guess at a fix. These CLIs are version-coupled: ArchFlow passes flags that suppress project instructions, user configuration, skills and tools, and a new CLI release can rename or drop one. The exact argv for each is covered by fixtures; see [mcp/DISPATCH.md](mcp/DISPATCH.md) and [LIMITATIONS.md](LIMITATIONS.md).
 
-The `archflow-run` helper scripts (`skills/archflow-run/scripts/counter-review.sh` and `wait.sh`) and the shared cleanup script need `bash`, and `counter-review.sh` needs `jq`. `wait.sh` uses a portable atomic `mkdir` mutex and PID holder files for its FIFO slot queue (so Linux and macOS share one locking protocol without requiring `flock`), `setsid` to detach (falling back to `nohup` and `pgrep -P`), and on Linux optionally uses `systemd-run`/`systemctl` (user cgroup v2 scopes under a runtime-only `archflow-jobs.slice`), `taskset`, `nice`, and `ionice` to balance CPU, RAM, and I/O across worktrees; it degrades cleanly when any of these is absent.
+The `archflow-run-forge` helper scripts live in `skills/archflow-run-forge/scripts/`. `prepare-spawn.mjs` runs on Node 24 built-ins alone (no package is installed for it) and gets every route and rule from `archflow-local config`, which it runs with stdin closed. `wait.sh` and the shared cleanup script need `bash`; the forge skill needs no `jq`. The skill itself runs only in a chat the Archforge daemon started, whose MCP tools (`spawn_agent`, `wait_agents`, `get_context_usage`, `compact_session` and the rest) start its sub-agents and compact its context; ArchFlow does not install or launch Archforge. `wait.sh` uses a portable atomic `mkdir` mutex and PID holder files for its FIFO slot queue (so Linux and macOS share one locking protocol without requiring `flock`), `setsid` to detach (falling back to `nohup` and `pgrep -P`), and on Linux optionally uses `systemd-run`/`systemctl` (user cgroup v2 scopes under a runtime-only `archflow-jobs.slice`), `taskset`, `nice`, and `ionice` to balance CPU, RAM, and I/O across worktrees; it degrades cleanly when any of these is absent.
 
 ## Filesystem and git
 
@@ -46,7 +46,7 @@ The `archflow-run` helper scripts (`skills/archflow-run/scripts/counter-review.s
 | `HOME`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR` | `src/dispatch/workspace.ts` | Where each reviewer CLI finds its login. Passed through unchanged so a token refresh persists in the CLI's own store. |
 | `PATH`, `USER`, `LANG`, `LC_ALL`, `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, `NODE_EXTRA_CA_CERTS` | the same | Forwarded to reviewer children. Everything else, including API keys and provider variables, is dropped. |
 | `ARCHFLOW_HOME`, `ARCHFLOW_BIN` | `install.sh` | Install root (default `~/.archflow`) and launcher directory (default `~/.local/bin`). |
-| `ARCHFLOW_LOCAL` | `counter-review.sh` | Overrides the command, e.g. `node dist/archflow-local.mjs`. |
+| `ARCHFLOW_LOCAL` | `prepare-spawn.mjs` | Overrides the `archflow-local` command, e.g. `node dist/archflow-local.mjs`. |
 | `ARCHFLOW_REAL_HOSTS=1` | `test/helpers/real-host.ts` | Opt in to tests that call real, authenticated model hosts. |
 | `ARCHFLOW_CC_SWITCH_PROVIDER`, `ARCHFLOW_CC_SWITCH_MODEL` | `test/real-host/cc-switch-dispatch.test.ts` | Provider and model for the opt-in cc-switch test. |
 | `ARCHFLOW_WRITE_PROMPT_SNAPSHOTS=1` | `test/unit/standalone-review-prompt-snapshots.test.ts` | Rewrites the rendered-prompt fixtures. |
@@ -72,7 +72,7 @@ ArchFlow opens no sockets and calls no API itself. All network traffic belongs t
 
 ### Install
 
-`install.sh` copies the verified bundle plus `assets/` into `<ARCHFLOW_HOME>/bundle/`, writes a two-line `archflow-local` launcher (`exec node …/dist/archflow-local.mjs "$@"`) into the launcher directory, and copies `skills/` into the Claude Code, Codex and Antigravity skill directories. It also removes artifacts older installs left behind (the `archflow-mcp` launcher and retired skills, owner-checked, and the old Antigravity MCP entry). Installing is always an explicit human action, never part of a task or a test.
+`install.sh` copies the verified bundle plus `assets/` into `<ARCHFLOW_HOME>/bundle/`, writes a two-line `archflow-local` launcher (`exec node …/dist/archflow-local.mjs "$@"`) into the launcher directory, and copies `skills/` into the Claude Code, Codex and Antigravity skill directories. It also removes artifacts older installs left behind (the `archflow-mcp` launcher and retired skills, owner-checked, the retired Claude Code-only orchestration skill file by file where each file is exactly what the last release shipped and only when its `SKILL.md` is that release's too, and the old Antigravity MCP entry). Installing is always an explicit human action, never part of a task or a test.
 
 ## Change checklist
 

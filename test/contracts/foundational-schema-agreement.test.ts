@@ -61,6 +61,44 @@ describe("normative foundational JSON Schemas agree with Zod mirrors", () => {
     expect(repeated).toEqual(before);
   });
 
+  it("agrees for orchestrated run routing and legacy run routes", async () => {
+    const validator = createJsonSchemaValidator(await schema("config"));
+    const base = { schema_version: "1", roles: {} };
+    const step = { cli: "claude", model: "claude-opus-5-5", effort: "high" };
+    for (const run of [
+      { roles: { implementer: { ...step, escalate: [{ ...step, effort: "xhigh" }] }, adjudicator: step } },
+      { compaction: { default: { max_percent: 60 }, models: { "gpt-6.2-sol": { max_tokens: 200000, max_percent: 60 } } } },
+      { roles: { orchestrator: step }, compaction: { default: { max_tokens: 100 } } },
+      { designer: { model: "m", effort: "high" }, implementer: { model: "n", effort: "high" } },
+    ]) expect(assertZodAgreement({ ...base, run }, validator, configV1Schema)).toEqual({ ...base, run });
+    for (const run of [
+      { roles: { reviewer: step } },
+      { roles: { implementer: { ...step, provider: "zai" } } },
+      { roles: { implementer: { model: "m", effort: "high" } } },
+      { roles: { implementer: { ...step, cli: "gemini" } } },
+      { roles: { implementer: { ...step, escalate: [] } } },
+      { roles: { implementer: { ...step, escalate: [{ ...step, escalate: [step] }] } } },
+      { roles: {}, extra: 1 },
+      { compaction: { default: { max_percent: 0 } } },
+      { compaction: { default: { max_percent: 101 } } },
+      { compaction: { default: { max_tokens: 1.5 } } },
+      { compaction: { models: { m: { max_percent: 60 } } } },
+      { designer: { model: "m", effort: "high" } },
+    ]) expect(() => assertZodAgreement({ ...base, run }, validator, configV1Schema), JSON.stringify(run)).toThrow(/schema validation failed|additional properties/);
+    // Refinements the generated document cannot express: Ajv accepts, only the Zod authority rejects.
+    for (const run of [
+      {},
+      { roles: { orchestrator: step }, compaction: { default: {} } },
+      { compaction: { default: { max_percent: 60 }, models: { m: {} } } },
+    ]) {
+      const candidate = { ...base, run };
+      const before = structuredClone(candidate);
+      expect(validator.validate(candidate), JSON.stringify(run)).toBe(true);
+      expect(configV1Schema.safeParse(candidate).success, JSON.stringify(run)).toBe(false);
+      expect(candidate).toEqual(before);
+    }
+  });
+
   it("agrees for rubric and constitution rule shapes", async () => {
     const rubricValidator = createJsonSchemaValidator(await schema("rubric"));
     const rubric = { schema_version: "1", kind: "implementation", mode: "adversarial", criteria: [{ id: "correctness", text: "Behavior matches the approved design.", blocking: true }] };

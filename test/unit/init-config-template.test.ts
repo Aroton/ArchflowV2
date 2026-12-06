@@ -1,8 +1,11 @@
 import { readFile } from "node:fs/promises";
 
 import { describe, expect, it } from "vitest";
+import { parseDocument } from "yaml";
 
-import { parseConfigYaml, ROUTING_ROLES, type ConfigV1 } from "../../src/contracts/config.js";
+import {
+  FORGE_RUN_ROLES, isForgeRunConfig, parseConfigYaml, ROUTING_ROLES, type ConfigV1, type ForgeRunConfig,
+} from "../../src/contracts/config.js";
 import { configuredRoute, configuredRoutes } from "../helpers/dispatch-routes.js";
 
 const template = () => readFile(new URL("../../assets/config.template.yaml", import.meta.url), "utf8");
@@ -65,39 +68,79 @@ describe("config template", () => {
     });
   });
 
-  it("writes only standalone routing and approval keys", async () => {
+  it("writes standalone routing, approval, and orchestrated-run keys", async () => {
     const config = parseConfigYaml(await template(), "config.template.yaml");
 
-    expect(Object.keys(config).sort()).toEqual(["approval_rules", "producers", "roles", "schema_version"]);
+    expect(Object.keys(config).sort()).toEqual(["approval_rules", "producers", "roles", "run", "schema_version"]);
     expect(Object.keys(config.roles).sort()).toEqual([...ROUTING_ROLES].sort());
     for (const host of ["claude", "codex", "antigravity"] as const) {
       expect(Object.keys(config.producers?.[host] ?? {}).every((role) => role === "counter-reviewers" || (ROUTING_ROLES as readonly string[]).includes(role))).toBe(true);
     }
   });
 
+  it("seeds the 2026-12-03 orchestrated-run roles and compaction thresholds", async () => {
+    const config = parseConfigYaml(await template(), "config.template.yaml");
+    expect(config.run && isForgeRunConfig(config.run)).toBe(true);
+    const run = config.run as ForgeRunConfig;
+    // Expected values restate the M2.1 design table, not the template text.
+    const sol = (effort: string) => ({ cli: "codex", model: "gpt-6.2-sol", effort });
+    const neon = (effort: string) => ({ cli: "antigravity", model: "gemini-4-neon", effort });
+    const opus = (effort: string) => ({ cli: "claude", model: "claude-opus-5-5", effort });
+    expect(run.roles).toEqual({
+      orchestrator: sol("medium"),
+      "first-plan": neon("high"),
+      "milestone-detail": { ...neon("medium"), escalate: [neon("high")] },
+      "plan-review": sol("medium"),
+      implementer: { ...opus("high"), escalate: [opus("xhigh"), { cli: "claude", model: "claude-fable-5-2", effort: "high" }] },
+      "reviewer-1": sol("medium"),
+      "reviewer-2": { ...opus("medium"), escalate: [opus("high")] },
+      "verifier-fast": sol("low"),
+      "verifier-deep": sol("medium"),
+      "merge-reviewer": sol("low"),
+      "gate-fidelity": neon("high"),
+      "gate-architecture": sol("medium"),
+      "gate-dogfood": sol("medium"),
+      "gate-runtime": sol("medium"),
+      deferral: sol("medium"),
+      adjudicator: { cli: "antigravity", model: "gemini-4-hydrogen", effort: "high" },
+    });
+    expect(Object.keys(run.roles ?? {}).sort()).toEqual([...FORGE_RUN_ROLES].sort());
+    expect(run.compaction).toEqual({
+      default: { max_percent: 60 },
+      models: {
+        "gpt-6.2-sol": { max_tokens: 200000, max_percent: 60 },
+        "claude-opus-5-5": { max_tokens: 180000, max_percent: 60 },
+        "gemini-4-neon": { max_tokens: 180000, max_percent: 60 },
+      },
+    });
+  });
+
   it("still accepts legacy run blocks without changing standalone producer routes", async () => {
-    const base = await template();
-    const withRun = base.replace(
-      'schema_version: "1"\n',
-      [
-        'schema_version: "1"',
-        "run:",
-        "  designer: { model: claude-fable-5-2, effort: high }",
-        "  implementer: { model: gpt-6.2-sol, effort: high }",
-        "  task-reviewer: { model: claude-opus-5-5, effort: high }",
-        "  second-opinion-reviewer: { model: gpt-6.2-astra, effort: high }",
-        "",
-      ].join("\n"),
-    );
+    // Replace the template's forge `run:` block structurally, so the legacy block is the only one.
+    const legacyRun = {
+      designer: { model: "claude-fable-5-2", effort: "high" },
+      implementer: { model: "gpt-6.2-sol", effort: "high" },
+      "task-reviewer": { model: "claude-opus-5-5", effort: "high" },
+      "second-opinion-reviewer": { model: "gpt-6.2-astra", effort: "high" },
+    };
+    const source = await template();
+    const withRunBlock = (run: unknown) => {
+      const doc = parseDocument(source);
+      if (run === undefined) doc.delete("run");
+      else doc.set("run", run);
+      return doc.toString();
+    };
+    const withRun = withRunBlock(legacyRun);
+    const base = withRunBlock(undefined);
     const config = parseConfigYaml(withRun);
     expect(config.run).toMatchObject({
       designer: { model: "claude-fable-5-2", effort: "high" },
       implementer: { model: "gpt-6.2-sol", effort: "high" },
     });
-    expect(() => parseConfigYaml(withRun.replace(
-      "second-opinion-reviewer: { model: gpt-6.2-astra",
-      "second-opinion-reviewer: { model: claude-opus-5-5",
-    )))
+    expect(() => parseConfigYaml(withRunBlock({
+      ...legacyRun,
+      "second-opinion-reviewer": { model: "claude-opus-5-5", effort: "high" },
+    })))
       .toThrow("task reviewers must use distinct models");
     const clean = parseConfigYaml(base);
     expect(configuredRoutes(config, "phase-impl", "counter-reviewer", "claude"))

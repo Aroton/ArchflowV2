@@ -84,7 +84,7 @@ describe("offline release payload", () => {
     expect(runtimeAssets).toEqual(expect.arrayContaining(["assets/constitution/README.md", "assets/constitution/custom/README.md"]));
     expect(runtimeAssets).not.toContain("assets/review-inputs.yaml");
     expect(runtimeAssets).not.toContain("assets/rubrics/README.md");
-    expect(smoked).toMatchObject({ bundles: ["archflow-local.mjs"], commands: ["help", "init"], runtime_assets: runtimeAssets.length });
+    expect(smoked).toMatchObject({ bundles: ["archflow-local.mjs"], commands: ["help", "init", "config"], runtime_assets: runtimeAssets.length });
   }, TEST_TIMEOUT_MS);
 
   it("reproduces byte-identical payloads in independent roots", () => {

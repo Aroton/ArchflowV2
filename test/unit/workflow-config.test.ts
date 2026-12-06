@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
-import { parseConfigV1, parseConfigYaml } from "../../src/contracts/config.js";
+import { FORGE_RUN_ROLES, isForgeRunConfig, parseConfigV1, parseConfigYaml } from "../../src/contracts/config.js";
 import { PlainJsonError } from "../../src/contracts/plain-json.js";
 
 const fixture = (path: string) => readFile(new URL(`../fixtures/foundation/${path}`, import.meta.url), "utf8");
@@ -61,6 +61,60 @@ describe("model routing configuration", () => {
       { schema_version: "1", roles: { reviewer: route } },
       { schema_version: "1", roles: {}, overrides: { release: { "counter-reviewer": route } } },
     ]) expect(() => parseConfigYaml(JSON.stringify(invalid))).toThrow();
+  });
+
+  describe("orchestrated run routing", () => {
+    const step = { cli: "codex", model: "gpt-6.2-sol", effort: "medium" };
+    const parseRun = (run: unknown) => parseConfigV1({ schema_version: "1", roles: {}, run });
+
+    it("parses forge roles with escalate and compaction, keeping standalone keys", () => {
+      const run = {
+        roles: { implementer: { ...step, cli: "claude", escalate: [{ ...step, effort: "high" }] }, adjudicator: step },
+        compaction: { default: { max_percent: 60 }, models: { "gpt-6.2-sol": { max_tokens: 200000 } } },
+      };
+      const config = parseConfigV1({
+        schema_version: "1", roles: {}, run,
+        producers: { claude: { adjudicator: { model: "x", effort: "high" } } },
+        approval_rules: { subjects: ["phase-impl"], content: [] },
+      });
+      expect(config.run).toEqual(run);
+      expect(config.run && isForgeRunConfig(config.run)).toBe(true);
+      expect(config.producers?.claude?.adjudicator).toEqual({ model: "x", effort: "high" });
+      expect(parseRun({ roles: { orchestrator: step } }).run).toEqual({ roles: { orchestrator: step } });
+      expect(parseRun({ compaction: { default: { max_tokens: 1 } } }).run).toEqual({ compaction: { default: { max_tokens: 1 } } });
+      for (const role of FORGE_RUN_ROLES) expect(() => parseRun({ roles: { [role]: step } })).not.toThrow();
+    });
+
+    it("preserves legacy run routes and tells them apart from forge config", () => {
+      const legacy = { designer: { model: "m", effort: "high" }, implementer: { model: "n", effort: "high" } };
+      const config = parseRun(legacy);
+      expect(config.run).toEqual(legacy);
+      expect(config.run && isForgeRunConfig(config.run)).toBe(false);
+      expect(() => parseRun({ ...legacy, task: "x" })).toThrow();
+    });
+
+    it("rejects unknown keys, provider, unknown clis, empty and malformed forms", () => {
+      for (const run of [
+        {},
+        { roles: {} , extra: 1 },
+        { roles: { reviewer: step } },
+        { roles: { implementer: { ...step, provider: "zai" } } },
+        { roles: { implementer: { model: "m", effort: "high" } } },
+        { roles: { implementer: { ...step, cli: "gemini" } } },
+        { roles: { implementer: { ...step, model: "  " } } },
+        { roles: { implementer: { ...step, escalate: [] } } },
+        { roles: { implementer: { ...step, escalate: [{ ...step, escalate: [step] }] } } },
+        { compaction: {} },
+        { compaction: { default: {} } },
+        { compaction: { default: { max_percent: 0 } } },
+        { compaction: { default: { max_percent: 101 } } },
+        { compaction: { default: { max_tokens: 1.5 } } },
+        { compaction: { default: { max_percent: 60, max_tokens: 0 } } },
+        { compaction: { default: { max_percent: 60 }, models: { "  ": { max_percent: 60 } } } },
+        { compaction: { default: { max_percent: 60 }, models: { m: {} } } },
+        { compaction: { default: { max_percent: 60 }, extra: 1 } },
+      ]) expect(() => parseRun(run), JSON.stringify(run)).toThrow();
+    });
   });
 
   it("plain-JSON preflights the direct unknown boundary without invoking getters", () => {

@@ -8,8 +8,9 @@
 #
 # [roles] is a comma-separated subset of counter-reviewer and adjudicator (the constitution reviewer). Omit it to run
 # all applicable roles (counter-reviewer — covering behavior, code architecture/structure, verification evidence, and
-# test correctness/hygiene in one pass — and, when active rules exist, adjudicator), as plan reviews and milestone gates do. Name
-# counter-reviewer alone for a task's first review or delta review of a fix, or one failed role to retry.
+# test correctness/hygiene in one pass — and, when active rules exist, adjudicator), as a milestone gate does. Name
+# counter-reviewer alone for a delta review of a fix, or one failed role to retry. A task's first review needs no
+# counter-review: its Reviewer 1 is already from another family than the writer's.
 #
 # <out-dir> must hold ask.txt and plan.txt, plus verification.txt for an implementation review. The script writes
 # payload.json, a decision-only markdown review document ([md-out] when given, otherwise <out-dir>/summary.md, generated
@@ -33,7 +34,7 @@ main() {
   cd "$dir" || { echo "counter-review: cannot enter $dir"; exit 2; }
   git rev-parse HEAD > "$out/base" || exit 2
   # NUL-separated so unusual file names survive; a trailing slash is a nested repository, never this one's bytes.
-  { git diff HEAD --name-only -z; git ls-files --others --exclude-standard -z; } \
+  { git diff HEAD --name-only --no-renames -z; git ls-files --others --exclude-standard -z; } \
     | jq -Rs --arg stage "$stage" 'split("\u0000") | map(select(length > 0 and (endswith("/") | not)
         and ($stage != "implementation" or (startswith(".archflow/runs/") | not))
         and ($stage != "plan" or (test("^\\.archflow/runs/[^/]+/reviews/") | not)))) | unique' > "$out/paths.json"

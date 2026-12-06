@@ -1,6 +1,6 @@
 # LIMITATIONS
 
-**Explored:** 2026-11-11 · **Commit:** `f1fe689` · **Covers:** `src/dispatch/`, `src/review/`, `src/init/`, `src/local/`, `src/contracts/config.ts`, `src/contracts/dispatch-failure.ts`, `src/contracts/errors.ts`, `assets/config.template.yaml`, `install.sh`, `skills/archflow-run/`
+**Explored:** 2026-12-05 · **Commit:** `ab5ff1d` · **Covers:** `src/dispatch/`, `src/review/`, `src/init/`, `src/local/`, `src/contracts/config.ts`, `src/contracts/dispatch-failure.ts`, `src/contracts/errors.ts`, `assets/config.template.yaml`, `install.sh`, `skills/archflow-run-forge/`
 
 ArchFlow is a local developer-workflow prototype, not a security sandbox. This page lists what it does *not* guarantee, so a human auditing the system does not have to find out by reading source. Each entry says what is not provided, what mitigates it, and why that trade was accepted. A planted canary that never shows up in a reviewer's output is evidence about that run; it is not proof the reviewer could not read it.
 
@@ -16,7 +16,7 @@ A review reports what other models found when they read the supplied bytes. **No
 
 ### `human_review_reasons` are advice
 
-A matched `approval_rules` entry or constitution `review_trigger` adds a reason to the result. **Not provided:** enforcement. The CLI cannot stop a caller from ignoring a reason; the `archflow-run` skill and the human at its STOPs are what honor it. A skill that skips the question skips the human.
+A matched `approval_rules` entry or constitution `review_trigger` adds a reason to the result. **Not provided:** enforcement. The CLI cannot stop a caller from ignoring a reason; the `archflow-run-forge` skill and the human at its STOPs are what honor it. `archflow-local config` evaluates the same rules for that skill and answers whether a task must wait, but it is the skill that halts. A skill that skips the question skips the human.
 
 ### Reports describe one snapshot
 
@@ -146,4 +146,4 @@ When `install.sh` removes the old Antigravity `archflow` MCP entry from `~/.gemi
 
 ## The orchestrated workflow
 
-`archflow-run` is markdown and git, with no server holding its state, so its guarantees are the skill's: plan approval before code, declared STOPs, and a cross-family review per task are instructions an orchestrating session follows. It needs Claude Code as the orchestrator, `jq` and `bash` for its helper scripts, and an authenticated reviewer CLI of the other family. A session that deviates from the skill leaves no mechanical trace; the per-task commits and `.archflow/runs/<name>/` files are the audit trail.
+`archflow-run-forge` is markdown and git, with no server holding its state, so its guarantees are the skill's: plan approval before code, declared STOPs, a cross-family review per task and the approval check before each merge are instructions an orchestrating session follows. Two pieces are mechanical: `archflow-local config` refuses a routing whose Reviewer 1 shares the implementer's CLI family or whose Reviewer 2 does not, and `prepare-spawn.mjs` refuses a reviewer route that breaks that rule for the CLI that actually wrote the work. Where a sub-agent may edit is bounded by the working directory Archforge gives it, an Archforge guarantee ArchFlow relies on rather than enforces. The skill needs a chat the Archforge daemon started, Node 24 and `bash` for its helper scripts, and authenticated CLIs for the routes the configuration uses. A session that deviates from the skill leaves no mechanical trace; the per-task commits and `.archflow/runs/<name>/` files are the audit trail.

@@ -34,7 +34,7 @@ async function safeParents(root: string, path: string): Promise<void> {
     } catch (error) { if (absent(error)) return; throw error; }
   }
 }
-async function regular(root: string, path: string): Promise<string> {
+export async function regular(root: string, path: string): Promise<string> {
   await safeParents(root, path);
   const handle = await open(join(root, path), constants.O_RDONLY | constants.O_NOFOLLOW);
   try {
@@ -43,21 +43,20 @@ async function regular(root: string, path: string): Promise<string> {
     return new TextDecoder("utf-8", { fatal: true }).decode(await handle.readFile());
   } finally { await handle.close(); }
 }
-export async function loadSimplePolicy(root: string) {
-  const assets = await assetRoot();
-  let configText: string;
-  try { configText = await regular(root, ".archflow/config.yaml"); }
-  catch (error) { if (!absent(error)) throw error; configText = await regular(assets, "config.template.yaml"); }
-  let config;
-  try { config = parseConfigYaml(configText); }
-  catch { throw new SimpleReviewError("CONFIG_INVALID", "Review configuration is invalid. Check .archflow/config.yaml (or the shipped template when absent) against the config schema."); }
+/**
+ * Walk the constitution layers (flat, default, custom) once, for `review` and `config` alike. The repository's
+ * `.archflow/constitution` wins; when it is absent the shipped copy is read. Keys are repository-style paths
+ * under `.archflow/constitution/`; `locate` maps a key to the file's absolute path.
+ */
+export async function loadConstitutionFiles(root: string, assets: string) {
   let policyRoot = root;
   let prefix = ".archflow/constitution";
+  let source: "repo" | "template-default" = "repo";
   try {
     await safeParents(root, `${prefix}/placeholder`);
     const directory = await lstat(join(root, prefix));
     if (!directory.isDirectory() || directory.isSymbolicLink()) throw new SimpleReviewError("CONFIG_INVALID", "Constitution must be a regular directory.");
-  } catch (error) { if (!absent(error)) throw error; policyRoot = assets; prefix = "constitution"; }
+  } catch (error) { if (!absent(error)) throw error; policyRoot = assets; prefix = "constitution"; source = "template-default"; }
   const files: Record<string, string> = {};
   for (const layer of ["", "default", "custom"]) {
     const relative = layer === "" ? prefix : `${prefix}/${layer}`;
@@ -68,6 +67,18 @@ export async function loadSimplePolicy(root: string) {
       files[`.archflow/constitution/${layer === "" ? "" : `${layer}/`}${name}`] = await regular(policyRoot, `${relative}/${name}`);
     }
   }
+  const locate = (key: string) => join(policyRoot, prefix, key.slice(".archflow/constitution/".length));
+  return { files, source, locate };
+}
+export async function loadSimplePolicy(root: string) {
+  const assets = await assetRoot();
+  let configText: string;
+  try { configText = await regular(root, ".archflow/config.yaml"); }
+  catch (error) { if (!absent(error)) throw error; configText = await regular(assets, "config.template.yaml"); }
+  let config;
+  try { config = parseConfigYaml(configText); }
+  catch { throw new SimpleReviewError("CONFIG_INVALID", "Review configuration is invalid. Check .archflow/config.yaml (or the shipped template when absent) against the config schema."); }
+  const { files } = await loadConstitutionFiles(root, assets);
   let registry;
   try { registry = parseConstitutionRuleFiles(files); }
   catch { throw new SimpleReviewError("CONFIG_INVALID", "Constitution rules are invalid. Check rule frontmatter, duplicate IDs, and default/custom layout."); }

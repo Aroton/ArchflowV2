@@ -8,7 +8,8 @@ import { parseSingleYamlDocument } from "./yaml.js";
  * carry keys the standalone review never reads; they parse and are ignored, so those configs keep
  * reviewing unchanged (the parsed value passes through, so their config digest does not move).
  * The shipped template no longer writes them. The legacy allowance:
- * - top level: `implementation`, `repositories`, `max_attempts` accept any value, and `run` keeps its route-map shape;
+ * - top level: `implementation`, `repositories`, `max_attempts` accept any value, and `run` accepts
+ *   the older route map beside the forge shape (`roles` + `compaction`) the template now writes;
  * - roles: the retired `producer`, `test-reviewer`, and `effort-reviewer` routes keep their route shape;
  * - overrides: `explore`, `prd`, `design` keep the roles shape (review routes only
  *   `phase-design` and `phase-impl`);
@@ -47,7 +48,7 @@ export const configRolesSchema = z.object({
 }).strict();
 
 const runRouteSchema = configRouteSchema.omit({ provider: true });
-const runRoutesSchema = z.object({
+const legacyRunRoutesSchema = z.object({
   designer: runRouteSchema,
   implementer: runRouteSchema,
   explorer: runRouteSchema.optional(),
@@ -66,6 +67,66 @@ const runRoutesSchema = z.object({
     routes["task-reviewer"].model !== routes["second-opinion-reviewer"].model,
   { message: "task reviewers must use distinct models", path: ["second-opinion-reviewer"] },
 );
+
+/**
+ * Orchestrated-run (Archforge) routing. Forge routes name a `cli` (never `provider`, which is the
+ * standalone cc-switch wrapper id and is unsupported on spawned routes). Every role is optional so
+ * a repository overrides any subset and inherits the rest from the bundled template. `escalate`
+ * lists the ordered fallbacks the orchestrator moves to when a task needs a stronger route.
+ */
+export const FORGE_CLI_PROVIDERS = ["claude", "codex", "antigravity"] as const;
+export const FORGE_RUN_ROLES = [
+  "orchestrator", "first-plan", "milestone-detail", "plan-review", "implementer",
+  "reviewer-1", "reviewer-2", "verifier-fast", "verifier-deep", "merge-reviewer",
+  "gate-fidelity", "gate-architecture", "gate-dogfood", "gate-runtime", "deferral", "adjudicator",
+] as const;
+export type ForgeRunRole = (typeof FORGE_RUN_ROLES)[number];
+
+const nonEmptyString = z.string().min(1).regex(/\S/, "value must contain a non-whitespace character");
+
+export const forgeRunStepSchema = z.object({
+  cli: z.enum(FORGE_CLI_PROVIDERS),
+  model: nonEmptyString,
+  effort: z.enum(REASONING_EFFORTS),
+}).strict();
+
+export const forgeRunRouteSchema = forgeRunStepSchema.extend({
+  escalate: z.array(forgeRunStepSchema).min(1).optional(),
+}).strict();
+
+const forgeRunRolesSchema = z.object(
+  Object.fromEntries(FORGE_RUN_ROLES.map((role) => [role, forgeRunRouteSchema.optional()])) as
+    Record<ForgeRunRole, z.ZodOptional<typeof forgeRunRouteSchema>>,
+).strict();
+
+export const compactionThresholdSchema = z.object({
+  max_tokens: z.number().int().positive().safe().optional(),
+  max_percent: z.number().positive().max(100).optional(),
+}).strict().refine(
+  (threshold) => threshold.max_tokens !== undefined || threshold.max_percent !== undefined,
+  "compaction threshold must specify max_tokens or max_percent",
+);
+
+const forgeCompactionSchema = z.object({
+  default: compactionThresholdSchema,
+  models: z.record(nonEmptyString, compactionThresholdSchema).optional(),
+}).strict();
+
+const forgeRunConfigSchema = z.object({
+  roles: forgeRunRolesSchema.optional(),
+  compaction: forgeCompactionSchema.optional(),
+}).strict().refine(
+  (run) => run.roles !== undefined || run.compaction !== undefined,
+  "run config must specify roles or compaction",
+);
+
+export type ForgeRunConfig = z.infer<typeof forgeRunConfigSchema>;
+export type LegacyRunRoutes = z.infer<typeof legacyRunRoutesSchema>;
+
+/** The two `run:` shapes are disjoint: legacy requires `designer`/`implementer`, forge allows only `roles`/`compaction`. */
+export function isForgeRunConfig(run: ForgeRunConfig | LegacyRunRoutes): run is ForgeRunConfig {
+  return "roles" in run || "compaction" in run;
+}
 
 const producersSchema = z.object({
   claude: configRolesSchema.optional(),
@@ -110,7 +171,7 @@ export const repositoryNameV1Schema = z.string().regex(REPOSITORY_NAME_PATTERN, 
 export const configV1Schema = z.object({
   schema_version: z.literal("1"),
   roles: configRolesSchema,
-  run: runRoutesSchema.optional(),
+  run: z.union([forgeRunConfigSchema, legacyRunRoutesSchema]).optional(),
   producers: producersSchema.optional(),
   overrides: configOverridesSchema.optional(),
   approval_rules: approvalRulesSchema.optional(),

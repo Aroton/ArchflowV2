@@ -10,6 +10,7 @@ import { INPUT_FREE_COMMANDS, LOCAL_COMMAND_CONTRACTS, LOCAL_COMMANDS, runLocalC
 function usageText(): string {
   return [
     "usage: archflow-local <command> [--producer <claude|codex|antigravity>] [--input <json-file>] [--force]",
+    "       config [--subject <phase-design|phase-impl> [--worktree <path>] [--changed-path <path>]...] reports effective run routing, constitution and rubric paths, and approval-rule triggers",
     "       init --force refreshes shipped defaults and other scaffold files (including config.yaml), preserves custom/, and migrates flat constitution rules",
     "       payload commands read JSON from --input <json-file>, or from stdin when --input is omitted",
     "       input-free commands never read stdin",
@@ -47,7 +48,11 @@ async function readInput(command: LocalCommand, path: string | undefined): Promi
 async function main(): Promise<void> {
   const parsed = parseArgs({
     args: process.argv.slice(2), allowPositionals: true, strict: true,
-    options: { producer: { type: "string" }, input: { type: "string" }, force: { type: "boolean" }, help: { type: "boolean", short: "h" } },
+    options: {
+      producer: { type: "string" }, input: { type: "string" }, force: { type: "boolean" },
+      subject: { type: "string" }, worktree: { type: "string" }, "changed-path": { type: "string", multiple: true },
+      help: { type: "boolean", short: "h" },
+    },
   });
   if (parsed.values.help || parsed.positionals.length === 0) {
     process.stdout.write(usageText());
@@ -63,13 +68,22 @@ async function main(): Promise<void> {
   if (parsed.values.force === true && command !== "init") {
     throw new TypeError(`--force is supported only by init`);
   }
+  if (command !== "config" && (parsed.values.subject !== undefined || parsed.values.worktree !== undefined || parsed.values["changed-path"] !== undefined)) {
+    throw new TypeError("--subject, --worktree and --changed-path are supported only by config");
+  }
+  if (command === "config" && parsed.values.subject === undefined && (parsed.values.worktree !== undefined || parsed.values["changed-path"] !== undefined)) {
+    throw new TypeError("--worktree and --changed-path require --subject");
+  }
   if (command !== "review" && parsed.values.producer !== undefined) throw new TypeError("--producer is supported only by review");
   if (command === "review" && !["claude", "codex", "antigravity"].includes(parsed.values.producer ?? "")) throw new TypeError("review requires --producer claude|codex|antigravity to resolve the cross-family review routes");
   const value = INPUT_FREE_COMMANDS.has(command) ? undefined : await readInput(command, parsed.values.input);
   // Cancel reviewer children and dispose the review workspace on interrupt instead of dying mid-dispatch.
   const controller = new AbortController();
   if (command === "review") for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => controller.abort());
-  const result = await runLocalCommand({ command, working_directory: process.cwd(), signal: controller.signal, ...(parsed.values.producer === undefined ? {} : { producer: parsed.values.producer }), ...(value === undefined ? {} : { value }), ...(parsed.values.force === true ? { force: true } : {}) });
+  const result = await runLocalCommand({ command, working_directory: process.cwd(), signal: controller.signal, ...(parsed.values.producer === undefined ? {} : { producer: parsed.values.producer }),
+    ...(parsed.values.subject === undefined ? {} : { subject: parsed.values.subject }),
+    ...(parsed.values.worktree === undefined ? {} : { worktree: parsed.values.worktree }),
+    ...(parsed.values["changed-path"] === undefined ? {} : { changed_paths: parsed.values["changed-path"] }), ...(value === undefined ? {} : { value }), ...(parsed.values.force === true ? { force: true } : {}) });
   assertPlainJson(result, "local command result");
   if (result !== null && typeof result === "object" && !Array.isArray(result) && (result as Record<string, unknown>).ok === false) {
     process.exitCode = 1;

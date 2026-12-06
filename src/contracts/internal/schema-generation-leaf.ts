@@ -1,4 +1,7 @@
-import { configOverridesSchema, configRolesSchema, configRouteSchema, configV1Schema } from "../config.js";
+import {
+  compactionThresholdSchema, configOverridesSchema, configRolesSchema, configRouteSchema, configV1Schema,
+  forgeRunRouteSchema, forgeRunStepSchema,
+} from "../config.js";
 import { constitutionRuleV1Schema } from "../constitution.js";
 import { pathClaimLexicalV1Schema } from "../path-claims.js";
 import { rubricV1Schema } from "../rubric.js";
@@ -26,6 +29,9 @@ export const leafSchemaGroup: SchemaGenerationGroup = {
         route: configRouteSchema,
         roles: configRolesSchema,
         overrides: configOverridesSchema,
+        forgeRunStep: forgeRunStepSchema,
+        forgeRunRoute: forgeRunRouteSchema,
+        compactionThreshold: compactionThresholdSchema,
       },
       migrated: true,
     },

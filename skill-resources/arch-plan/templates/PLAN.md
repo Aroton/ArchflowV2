@@ -33,7 +33,7 @@ and the architecture lens judge against them.>
 ## 4. Reference and validation
 <What the work is compared against (a reference implementation, a spec, an existing system) and how to validate
 against it: golden tests, probes, docs to diff. When the run has several domains, give each its own reference and
-validation. Generated agents carry this, and a short version in `BRIEF.md` goes to every cross-model counter-review.>
+validation. Generated agents carry this, and a short version in `BRIEF.md` goes to every reviewer, verifier, gate lens and adjudicator.>
 
 **Test policy.** <What a test in this run should cost as well as cover, using the active skill's guidance:
 the layer each kind of behavior is tested at, which changed external boundaries get a real integration test and how few,
@@ -46,59 +46,73 @@ carry it too.>
 |---|---|
 | Task check (implementers and fixers): the task's own test files, by name, plus typecheck such as `tsc --noEmit` or `cargo check`, and lint; never tests selected by what imports the changed files, a whole suite or a full build | `<command taking test files>` |
 | Merge check (orchestrator, once after the tasks in flight together are merged): the task check over those tasks' test files | `<the same command>` |
-| Full validation (orchestrator, at the session handoff and the milestone gate): full build, full suite and slow test groups. Takes <duration> today | `<command>` |
+| Full validation (orchestrator, at each context compaction and milestone gate): full build, full suite and slow test groups. Takes <duration> today | `<command>` |
 | Install dependencies in a fresh worktree: the cheapest setup that is correct, such as an offline or cached install | `<command>` |
 
 <Add a task check row per domain when a domain validates its work differently.> Each run of the tests has one owner
 (the protocol's "Where tests run"): implementers and fixers run the task check, reviewers read the result instead of
-repeating it, and the orchestrator runs the merge check and full validation. In Claude Code, every install, build, typecheck, lint,
-and test command goes through the skill's `scripts/wait.sh`, which keeps a waiting agent's prompt cache warm and
-manages CPU, RAM, and slot concurrency across all worktrees so parallel tasks use the machine without thrashing. Full
-validation uses `wait.sh run --full` between batches to run exclusively across all usable CPUs.
+repeating it, and the orchestrator runs the merge check and full validation. Every install, build, typecheck, lint,
+and test command, from any client, goes through the skill's `scripts/wait.sh`, which keeps a waiting agent's prompt
+cache warm and manages CPU, RAM, and slot concurrency across all worktrees so parallel tasks use the machine without
+thrashing. Full validation uses `wait.sh run --full` between batches to run exclusively across all usable CPUs.
 
 ## 6. Agents and routing (shared)
-The agent follows the kind of work. The model follows the run's routing: implementers write ordinary code on the cheaper model, prompting work (editing an AI prompt or anything that goes into an AI prompt) always runs on `opus` (Opus 5.5) at `high` and never `sonnet`, reviewers judge on the stronger one, and other tasks leave those defaults only through a hatch named below.
+The agent follows the kind of work; the model follows the run's routing. Every sub-agent is spawned with Archforge
+`spawn_agent`, its CLI, model and effort resolved per spawn from `.archflow/config.yaml` `run.roles` (the shipped
+defaults for any role the repository does not set) by the skill's `scripts/prepare-spawn.mjs`. Prompting work (editing
+an AI prompt or anything that goes into an AI prompt) runs on the `implementer` route or an escalation of it, never a
+cheaper one.
 
 ### Agents
-| Agent (`subagent_type`) | Covers | Why it is its own agent | Default model / effort |
-|---|---|---|---|
-| `<name>-<domain>-implementer` | <the domain and its paths> | <what its guidance holds that the rest of the run does not: its reference, how it is validated, how it goes wrong> | `sonnet` / `high` (or `opus` / `high` for a prompting domain) |
-| `<name>-<domain>-reviewer` | task-review, merge, fix-verify and verify for that domain's tasks | <the lenses that work is reviewed through> | `opus` / `high` |
-| `<name>-implementer` | tasks outside every domain | general; the packet carries what a task needs | `sonnet` / `high` |
-| `<name>-reviewer` | reviews of those tasks; deferral, gate lenses | general | `opus` / `high` |
+| Agent (persona file `.claude/agents/<agent>.md`) | Covers | Why it is its own agent |
+|---|---|---|
+| `<name>-<domain>-implementer` | <the domain and its paths> | <what its guidance holds that the rest of the run does not: its reference, how it is validated, how it goes wrong> |
+| `<name>-<domain>-reviewer` | Reviewer 1 and Reviewer 2, merge, fix-verify, delta-review and verify for that domain's tasks | <the lenses that work is reviewed through> |
+| `<name>-implementer` | tasks outside every domain | general; the packet carries what a task needs |
+| `<name>-reviewer` | reviews of those tasks; deferral, gate lenses, milestone-review, constitution adjudication (accounting for every active rule) | general |
 
 <One implementer and reviewer pair per domain, sized by the active skill. When the whole run is one kind of
-work, keep only the general pair and give it that guidance.>
+work, keep only the general pair and give it that guidance. Implementers and fixers run with `cwd` set to the task
+worktree; every other agent runs at the parent repository root.>
 
 ### Model and effort
-| Work | Agent | Model / effort |
-|---|---|---|
-| Orchestrate | this session | `opus` / `high` |
-| Explore during planning | general-purpose + override | `haiku` / `xhigh` |
-| Write the first plan; a human's revision of the requirements, architecture or invariants | general-purpose + override | `fable` / `high` (always the strongest model) |
-| Detail a later milestone; every other revision, including every revision from a review | general-purpose + override | `opus` / `high` (`fable` when the milestone is marked so, or on escalation) |
-| Implement; fix (ordinary code) | the task's implementer agent | `sonnet` / `high` |
-| Implement; fix (prompting work: editing an AI prompt or anything that goes into an AI prompt) | the task's implementer agent (override if default is `sonnet`) | `opus` / `high` (Opus 5.5 — never `sonnet`) |
-| Task review, `full` or `light`; fix verify of a rework, an `opus` fix, or a critical or major fix with no independent test; verify | the domain's reviewer | `opus` / `high` |
-| Fix verify of test- or reference-backed fixes, or of minor fixes | the domain's reviewer + override | `sonnet` / `high` |
-| Counter-review merge (only when many points overlap or human-review triggers need diff verification); check of a purely mechanical fix | the domain's reviewer + override | `sonnet` / `medium` |
-| Deferral pass | `<name>-reviewer` | `opus` / `high` |
-| Fidelity and architecture lenses | `<name>-reviewer` + override | `fable` / `high` |
-| Dogfood and runtime lenses | `<name>-reviewer` | `opus` / `high` |
+<The effective route of each role, as approved at STOP 0: `cli` / `model` / `effort`, and its `escalate` steps.>
+
+| Work | Agent | `run.roles` key | Route |
+|---|---|---|---|
+| Orchestrate | this session | `orchestrator` | <route> |
+| Explore and research during planning | the host's built-in sub-agents | — | host default |
+| Write the first plan; a human's revision of the requirements, architecture or invariants | planner, no persona | `first-plan` | <route> |
+| Detail a later milestone; every other revision, including every revision from a review | planner, no persona | `milestone-detail` (escalation when the milestone is marked so) | <route> |
+| Review the plan | no persona | `plan-review` | <route> |
+| Judge the constitution: on the plan, and at each gate from a family none of the milestone's writers used | `<name>-reviewer`, adjudicator mode | `adjudicator` | <route> |
+| Implement; fix | the task's implementer | `implementer` | <route> |
+| Task review, every task: Reviewer 1, from another model family than the writer's | the domain's reviewer | `reviewer-1` | <route> |
+| Task review, `full` tasks: Reviewer 2, from the writer's model family | the domain's reviewer | `reviewer-2` | <route> |
+| Fix verify of test- or reference-backed fixes, minor fixes, or a purely mechanical fix | the domain's reviewer | `verifier-fast` | <route> |
+| Fix verify of a rework, derived logic, or a critical or major fix with no independent test; verify a doubted finding | the domain's reviewer | `verifier-deep` | <route> |
+| Delta review of a fix to derived logic, a rework, or a defect only another family found, from another family than the fixer's: `reviews/<id>-cr<k>.md` | the domain's reviewer, delta-review mode | `reviewer-1` | <route> |
+| Merge overlapping reviews (only when many points overlap or human-review triggers need diff verification) | the domain's reviewer | `merge-reviewer` | <route> |
+| Deferral pass | `<name>-reviewer` | `deferral` | <route> |
+| Gate lenses: fidelity, architecture, dogfood, runtime | `<name>-reviewer` | `gate-fidelity`, `gate-architecture`, `gate-dogfood`, `gate-runtime` | <routes> |
+| Whole-milestone review at each gate, from another family than the milestone's main writer: `reviews/gate-M<n>-cr.md` | `<name>-reviewer`, milestone-review mode | `reviewer-1` | <route> |
+
+In-session context compaction follows `run.compaction` (thresholds per model, else its `default`).
 
 ### Escape hatches
-Tasks that leave those defaults (see "Escape hatches" in the protocol); prompting work always runs on `opus/high` by default routing rather than as an optional hatch. Each hatch's reason is on its task row: an
-`opus/high` implementer for a task that is hard to write, a `fable` review for one whose errors would hide. At run time
-the orchestrator opens others on what a review shows, and reports them at each handoff.
+Tasks that leave those defaults (see "Escape hatches" in the protocol), each by an escalation step of its role
+(`prepare-spawn.mjs resolve --escalation <n>`). Each hatch's reason is on its task row: an escalated implementer for a
+task that is hard to write, an escalated reviewer for one whose errors would hide. At run time the orchestrator opens
+others on what a review shows, and records each on the round's decision line and the task's log line.
 
-<Total: n `opus` implementers, n `fable` reviews, of n tasks. "None" is a good answer when the rows carry their own
+<Total: n escalated implementers, n escalated reviews, of n tasks. "None" is a good answer when the rows carry their own
 checks.>
 
 ## 7. Milestones and STOPs (shared)
 | Milestone | Goal | Detail | Gate lenses | STOP |
 |---|---|---|---|---|
 | M1 | <goal> | detailed now: `milestones/M1.md` | <fidelity, architecture, …> | — |
-| M2 | <goal> | detailed at start, `opus` <or `fable`: the architecture decision it leaves open> | <…> | STOP 1: <what the human does> |
+| M2 | <goal> | detailed at start, `milestone-detail` <or its escalation: the architecture decision it leaves open> | <…> | STOP 1: <what the human does> |
 
 <A milestone is one complete set of work that is designed together: what must be built and seen working before the
 rest can be designed well. The plan chooses each gate's lenses,
@@ -107,8 +121,10 @@ except that the last milestone always runs fidelity, over every requirement in �
 ## 8. Tasks (shared)
 Sizes: S ≤ ~150 changed lines, M ≤ ~300, L ≤ ~400 (split larger rows before spawning; target well under ~80 turns). `Tn` hard dependency, `Tn (soft)` preference.
 
-Review depth: `full` is the default for tasks that change behavior or fall under an approval rule or constitution trigger.
-`light` is for work whose mistakes are cheap and easy to see, such as wording, formatting, or generated files.
+Review depth: `full` is the default for tasks that change behavior or fall under an approval rule or constitution trigger,
+and gets two reviewers: Reviewer 1 from another model family than the writer's, and Reviewer 2 from the writer's.
+`light` is for work whose mistakes are cheap and easy to see, such as wording, formatting, or generated files, and gets
+Reviewer 1 alone.
 <Name any kind of task in this run that is `light` for a reason not listed here.>
 
 The constitution is judged on the plan and at each milestone gate, not on every task. <Name any rule whose trigger

@@ -2,7 +2,7 @@
 
 **STATUS: PLANNING**
 
-Resume: `/archflow-run <name>` on branch `<run branch>`.
+Resume: `/archflow-run-forge <name>` (`$archflow-run-forge <name>` in Codex) in an Archforge session, on branch `<run branch>`.
 
 <!-- Strictly live state (typically ≤ 5–10 KB): every session reads this file whole and carries it on every turn, so
      it holds only what a session needs in order to act next. Git history is the permanent record of merged work;
@@ -17,9 +17,9 @@ Resume: `/archflow-run <name>` on branch `<run branch>`.
   - Blocked meanwhile: <tasks or none> -->
 
 ## Resume here
-<!-- Rewritten at each handoff to active state only (in flight, environment, next); do not append per-session lesson
+<!-- Rewritten at each context compaction to active state only (in flight, environment, next); do not append per-session lesson
      logs or recaps.
-- In flight: <ids, worktrees, or nothing>
+- In flight: <each id — worktree — agent id — writer CLI>, or nothing
 - Environment: <what the next session must know to run things: a local stack, a path that changes per session, or nothing>
 - Carry-overs: <items the next tasks must take that DEFERRED.md does not already hold; or none>
 - Next: <ordered list> -->
@@ -36,7 +36,7 @@ Resume: `/archflow-run <name>` on branch `<run branch>`.
 ## Task log
 <!-- Active milestone only: one compact line (typically ~100 bytes) per merged task:
 - <id> — <short sha> — <full | light> — <model> — <c/M/m; s> <n fix>
-Review details live in reviews/<id>-r1.md and reviews/<id>-cr<k>.md, not here. Clear this section when the milestone completes and compacts
+Review details live in reviews/<id>-r1.md, reviews/<id>-r2.md (`full`) and reviews/<id>-cr<k>.md, not here. Clear this section when the milestone completes and compacts
 (git history is the permanent record). -->
 
 ## Decisions to report

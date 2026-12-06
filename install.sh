@@ -224,18 +224,29 @@ remove_empty_parents() {
   done
 }
 
-# Exact shipped bytes for paths relocated out of an earlier install.
+# Exact shipped bytes for the files the retired archflow-run skill, the retired forge counter-review.sh, and other relocated paths shipped.
 pristine_legacy_plan_file() {
   local expected
   case "$1" in
-    archflow-run/scripts/cleanup.sh) expected=5b0c5d504cf429492a3e2ce26a3699d672c01a87372288f09d5819ad95021973 ;;
-    archflow-run/templates/DEFERRED.md) expected=2664f196f304025f46f0e8f4e99e978ac9ee1a50ee837b9922802e4ee0dcafb9 ;;
-    archflow-run/templates/HISTORY.md) expected=f80d38f2346e4bac7d4429e58ceb3aa22fd104b8df02e277f17e12c367743279 ;;
-    archflow-run/templates/MILESTONE.md) expected=1acdb450a3dd19f74596283cd1738db1f78a431c6244756fe199a1e43763d64d ;;
-    archflow-run/templates/PLAN.md) expected=b036f05bbe72b6c9a04e990d53cf8a884903133065a8de0fc85fdf72f96f71b3 ;;
-    archflow-run/templates/PROGRESS.md) expected=4f02509d7df405126d0914d27f3e6a5a1daa97652c969667efc7a18c523a893d ;;
-    archflow-run/templates/agents/implementer.md) expected=e3332c601c257215eced4cd147241772a41a2d4204a354fc5849c6656fcd571f ;;
-    archflow-run/templates/agents/reviewer.md) expected=cb46e976bade9228c2061efc163dceb7d03625a663385f7a94e74c912cc8705f ;;
+    archflow-run/PLANNING.md) expected=3ead7aadb28bed0bccdcdc3afe0e34e31aa2d63a8491125d6108868d3cab5b76 ;;
+    archflow-run/PROTOCOL.md) expected=6eec44b141457a53f50e2a3f3100a3e50a4d204992b8d822378178e279afb999 ;;
+    archflow-run/SKILL.md) expected=96d6f0c26af5f699dcb2f39f9eeffcfbf28e4d6708bcdf47039058fc6a4c81f9 ;;
+    archflow-run/scripts/context.sh) expected=5b22e69996450a56bf4c5d7b0634a3aa349b5f722c8549563f7f2181c79e60e4 ;;
+    archflow-run/scripts/counter-review.sh) expected=e3d0bd8c8de6729a8f74716526d985abb7a7c701584d3439a1f63ca6b7f488b6 ;;
+    archflow-run/scripts/wait.sh) expected=5d609c1964d3a1ec09359e1895b602a8f2ea26c885e844b3e71a436670bae407 ;;
+    archflow-run/shared/COMPACT.md) expected=8754eb857b405968c1b17be0de2ba23ab9d524a896545bb7d3f6777fcbb608e6 ;;
+    archflow-run/shared/REVIEW.md) expected=d9b6068aad2e7686925622a9a560d9aa156fb08d0c41b8f7e664f05e8599bba0 ;;
+    archflow-run/shared/WORKTREES.md) expected=7df4ad0324bce88ca4f606d9195e5ef115907576c88f0e1e1581da2af1d17e3b ;;
+    archflow-run/shared/scripts/cleanup.sh) expected=5d6c64ebb63f273af83e50b9464fcf57347fcc3706aaa329e671311932f232ea ;;
+    archflow-run/shared/templates/.gitignore) expected=360f5ca222afe3d844341b11b4e99099bfa15f2e62f5b289d42cbcfbd846001a ;;
+    archflow-run/shared/templates/DEFERRED.md) expected=27e9b728f388a933d728a5e8b84a9d3a26726d1957f98d6c3e2743412186e679 ;;
+    archflow-run/shared/templates/HISTORY.md) expected=a214d933312245c3be3e29b7489181b51b4e6d42de2cf01992d80b94504677ae ;;
+    archflow-run/shared/templates/MILESTONE.md) expected=ec1341365b430cd960577a4907391c08613daf989cc3b5c11083b9d7f5c394c2 ;;
+    archflow-run/shared/templates/PLAN.md) expected=edc5eff09784eb0090eb93061bb48ad4e5d3a68fd67199dcc21c8edb1eaa52a0 ;;
+    archflow-run/shared/templates/PROGRESS.md) expected=e4ab1f22288f51ba2fb1c8ea8a16091babbe6e8af17a51f5c76719329773eb4a ;;
+    archflow-run/shared/templates/agents/implementer.md) expected=3b65ac4b6ecf55227a7ddc82aa58dce856902e169fc0e9a98225eef1601cf176 ;;
+    archflow-run/shared/templates/agents/reviewer.md) expected=949cde20253f7d7eb5a0984c55c5d63d1626bc13f48eb0408b4a44d45ade0702 ;;
+    archflow-run-forge/scripts/counter-review.sh) expected=3d8c89323edd0b87f447a766a9035e7453489a2f671bd7c3a3ccfc944dadec58 ;;
     arch-plan-t3/SKILL.md) expected=9efb6bc6331a7db06c21690250e10cee29e2a0cc6104e5dc3aecb2febc16985c ;;
     arch-plan-t3/T3.md) expected=729960000a1c826835e7670f5e7ae0c62066e044d6b847342674e0afa336fe79 ;;
     arch-plan-t3/scripts/policy.py) expected=49b7643a80992b264ebf40a0676135e186d9979c0d725ab75cdf646dbc248f6e ;;
@@ -254,6 +265,85 @@ pristine_legacy_plan_file() {
     *) return 1 ;;
   esac
   [ "$(node -p 'require("node:crypto").createHash("sha256").update(require("node:fs").readFileSync(process.argv[1])).digest("hex")' "$2")" = "$expected" ]
+}
+
+# Prints each kept-item line once per install, keyed by the path it names, so the manifest pruning and
+# the archflow-run retirement never both report the same file or link.
+REPORTED_KEPT=""
+ARCHFLOW_RUN_REMOVED=false
+report_kept_once() {
+  local key="$1"
+  shift
+  case "$REPORTED_KEPT" in
+    *"|$key|"*) return 0 ;;
+  esac
+  REPORTED_KEPT="$REPORTED_KEPT|$key|"
+  echo "$*" >&2
+}
+
+# Decides whether the former archflow-run skill is the release this installer retires, before any file
+# of it is touched. Prints "none" (nothing there), "retire" (SKILL.md is a regular file with exactly the
+# last archflow-run release's bytes), or "keep" (a link, or any older, customized, or incomplete skill).
+archflow_run_state() {
+  local skill_dir="$1/archflow-run"
+  if [ -L "$skill_dir" ]; then
+    echo keep
+  elif [ ! -d "$skill_dir" ] || [ -z "$(find "$skill_dir" -mindepth 1 -print -quit)" ]; then
+    echo none
+  elif [ -f "$skill_dir/SKILL.md" ] && [ ! -L "$skill_dir/SKILL.md" ] &&
+       pristine_legacy_plan_file archflow-run/SKILL.md "$skill_dir/SKILL.md"; then
+    echo retire
+  else
+    echo keep
+  fi
+}
+
+report_archflow_run_kept() {
+  local skill_dir="$1/archflow-run"
+  if [ -L "$skill_dir" ]; then
+    report_kept_once "$skill_dir" "Kept $skill_dir: it is a symbolic link, so the installer does not remove it or anything it points to."
+  else
+    report_kept_once "$skill_dir" "Kept $skill_dir: an older or customized archflow-run skill is there, so the installer left the whole directory in place."
+  fi
+}
+
+# Retires the files the former archflow-run skill shipped, one file at a time, for installs with no
+# ownership manifest and for what a manifest did not list. It runs only when archflow_run_state said
+# "retire". A file goes only when it is a regular file holding exactly the bytes the last release
+# shipped; a symbolic link, a customized file, and anything a person added are kept and reported.
+# The skill directory is never removed wholesale, because it may hold a person's own files.
+retire_archflow_run_files() {
+  local target_dir="$1"
+  local relative path block removed="$ARCHFLOW_RUN_REMOVED"
+  local legacy_files=(
+    SKILL.md PLANNING.md PROTOCOL.md
+    scripts/context.sh scripts/counter-review.sh scripts/wait.sh
+    shared/COMPACT.md shared/REVIEW.md shared/WORKTREES.md shared/scripts/cleanup.sh
+    shared/templates/.gitignore shared/templates/DEFERRED.md shared/templates/HISTORY.md
+    shared/templates/MILESTONE.md shared/templates/PLAN.md shared/templates/PROGRESS.md
+    shared/templates/agents/implementer.md shared/templates/agents/reviewer.md
+  )
+  [ "$2" = retire ] || return 0
+  for relative in "${legacy_files[@]}"; do
+    path="archflow-run/$relative"
+    block="$(blocked_skill_component "$target_dir" "$path")"
+    if [ -n "$block" ]; then
+      report_kept_once "$block" "Kept $block: it is a symbolic link or not a regular directory or file, so the installer does not remove the old $path through it."
+    elif [ -f "$target_dir/$path" ]; then
+      if pristine_legacy_plan_file "$path" "$target_dir/$path"; then
+        rm -f "$target_dir/$path"
+        remove_empty_parents "$target_dir" "$path"
+        removed=true
+      else
+        report_kept_once "$target_dir/$path" "Kept $target_dir/$path: it differs from the old shipped file."
+      fi
+    fi
+  done
+  if [ -d "$target_dir/archflow-run" ]; then
+    report_kept_once "$target_dir/archflow-run" "Kept $target_dir/archflow-run: it still holds files that are not unmodified files of the retired ArchFlow skill."
+  elif [ "$removed" = true ]; then
+    echo "Removed the retired ArchFlow skill archflow-run from $target_dir/"
+  fi
 }
 
 # Earlier versions of `archflow-local init` registered the MCP server for Antigravity in this
@@ -321,7 +411,7 @@ install_skills() {
   local target_dir="$1"
   local owner_manifest="$target_dir/.archflow-installed"
   local next_manifest installed_manifest block skill relative source destination
-  local kept_blocks=""
+  local archflow_run_state
   local skipped_blocks=""
   local old_t3_entry="arch-plan-t3/SKILL.md"
   local keep_old_t3=false
@@ -329,13 +419,16 @@ install_skills() {
     echo "Kept $owner_manifest: it is a symbolic link. Skipped updating these skills." >&2
     return 0
   fi
+  ARCHFLOW_RUN_REMOVED=false
+  archflow_run_state="$(archflow_run_state "$target_dir")"
+  [ "$archflow_run_state" != keep ] || report_archflow_run_kept "$target_dir"
   next_manifest="$(mktemp)"
   installed_manifest="$(mktemp)"
   (
     cd "$SKILLS_SOURCE_DIR"
-    find . \( -path './archflow-run/shared' -o -path './archflow-compact/shared' \) -prune -o -type f -print | sed 's#^./##'
+    find . \( -path './archflow-run-forge/shared' -o -path './archflow-compact/shared' \) -prune -o -type f -print | sed 's#^./##'
     cd "$PLAN_RESOURCE_DIR"
-    for skill in archflow-run archflow-compact; do
+    for skill in archflow-run-forge archflow-compact; do
       find . -type f -print | sed "s#^./#$skill/shared/#"
     done
   ) > "$next_manifest"
@@ -359,37 +452,36 @@ install_skills() {
       if [ "$keep_old_t3" = true ] && [[ "$owned_path" == arch-plan-t3/* ]]; then
         continue
       fi
+      if [ "$archflow_run_state" != retire ] && [[ "$owned_path" == archflow-run/* ]]; then
+        continue
+      fi
       if ! grep -Fqx "$owned_path" "$next_manifest"; then
         block="$(blocked_skill_component "$target_dir" "$owned_path")"
         if [ -n "$block" ]; then
-          case "$kept_blocks" in
-            *"|$block|"*) ;;
-            *)
-              kept_blocks="$kept_blocks|$block|"
-              if [ -L "$block" ]; then
-                echo "Kept the files an earlier install put under $block: it is a symbolic link, so the installer does not remove anything through it." >&2
-              else
-                echo "Kept $block: its file type blocks pruning the old skill path $owned_path." >&2
-              fi
-              ;;
-          esac
+          if [ -L "$block" ]; then
+            report_kept_once "$block" "Kept the files an earlier install put under $block: it is a symbolic link, so the installer does not remove anything through it."
+          else
+            report_kept_once "$block" "Kept $block: its file type blocks pruning the old skill path $owned_path."
+          fi
           continue
         fi
         destination="$target_dir/$owned_path"
         case "$owned_path" in
-          archflow-run/templates/*|archflow-run/scripts/cleanup.sh|arch-plan-t3/*)
+          archflow-run/*|arch-plan-t3/*|archflow-run-forge/*)
             if [ -f "$destination" ] && ! pristine_legacy_plan_file "$owned_path" "$destination"; then
-              echo "Kept $destination: it differs from the old shipped file." >&2
+              report_kept_once "$destination" "Kept $destination: it differs from the old shipped file."
               continue
             fi
             ;;
         esac
         rm -f "$destination"
         remove_empty_parents "$target_dir" "$owned_path"
+        case "$owned_path" in archflow-run/*) ARCHFLOW_RUN_REMOVED=true ;; esac
       fi
     done < "$owner_manifest"
   fi
   remove_retired_skills "$target_dir"
+  retire_archflow_run_files "$target_dir" "$archflow_run_state"
   while IFS= read -r relative; do
     destination="$target_dir/$relative"
     block="$(blocked_skill_component "$target_dir" "$relative")"
@@ -411,7 +503,7 @@ install_skills() {
       continue
     fi
     case "$relative" in
-      archflow-run/shared/*|archflow-compact/shared/*) source="$PLAN_RESOURCE_DIR/${relative#*/shared/}" ;;
+      archflow-run-forge/shared/*|archflow-compact/shared/*) source="$PLAN_RESOURCE_DIR/${relative#*/shared/}" ;;
       *) source="$SKILLS_SOURCE_DIR/$relative" ;;
     esac
     if [ -f "$destination" ] && ! cmp -s "$source" "$destination" &&
@@ -480,12 +572,12 @@ echo "ArchFlow bundle installed to $BUNDLE_DIR/"
 echo "ArchFlow launcher installed to $ARCHFLOW_BIN_DIR/archflow-local"
 echo ""
 if [ "$install_claude" = true ]; then
-  echo "Claude Code: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review, /archflow-compact, /archflow-run"
+  echo "Claude Code: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review, /archflow-compact, /archflow-run-forge"
 fi
 if [ "$install_codex" = true ]; then
-  echo 'Codex: $archflow-init, $archflow-constitution, $archflow-explore, $archflow-counter-review, $archflow-compact'
+  echo 'Codex: $archflow-init, $archflow-constitution, $archflow-explore, $archflow-counter-review, $archflow-compact, $archflow-run-forge'
   echo "Restart Codex if the skills do not appear immediately."
 fi
 if [ "$install_antigravity" = true ]; then
-  echo "Antigravity: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review, /archflow-compact"
+  echo "Antigravity: /archflow-init, /archflow-constitution, /archflow-explore, /archflow-counter-review, /archflow-compact, /archflow-run-forge"
 fi

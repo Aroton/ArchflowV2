@@ -8,7 +8,7 @@ import type { WorkflowSubject } from "../contracts/config.js";
  * Subject triggers match the review subject wholesale (`phase-design` for a plan review,
  * `phase-impl` for an implementation review). Content rules match when any path the work
  * *changed* matches any rule's glob list. A subject match is checked first and short-circuits
- * content evaluation.
+ * content evaluation; `contentRuleMatches` reports the content matches on their own.
  */
 
 /** Which rule requires human review. */
@@ -86,6 +86,14 @@ export function globPatternMatches(pattern: string, path: string): boolean {
   return segmentsMatch(pattern.split("/"), path.split("/"), 0, 0);
 }
 
+/** Every changed path any content rule matches, deduplicated and sorted, whatever the subject rules say. */
+export function contentRuleMatches(config: ApprovalRulesConfig | undefined, changedPaths: readonly string[]): string[] {
+  const rules = config?.approval_rules;
+  if (rules === undefined) return [];
+  return [...new Set(changedPaths.filter((path) =>
+    rules.content.some((rule) => rule.paths.some((pattern) => globPatternMatches(pattern, path)))))].sort();
+}
+
 /**
  * Decides whether the work needs human review. `config` may be absent — that evaluates as no
  * rules, never as "wait". A content match reports every changed path any rule matched,
@@ -100,12 +108,9 @@ export function evaluateApprovalRules(
   if (rules !== undefined && rules.subjects.includes(subject)) {
     return Object.freeze({ wait: true, match: Object.freeze({ kind: "subject", subject }) });
   }
-  if (rules !== undefined) {
-    const matched = [...new Set(changedPaths.filter((path) =>
-      rules.content.some((rule) => rule.paths.some((pattern) => globPatternMatches(pattern, path)))))].sort();
-    if (matched.length > 0) {
-      return Object.freeze({ wait: true, match: Object.freeze({ kind: "content", paths: Object.freeze(matched) }) });
-    }
+  const matched = contentRuleMatches(config, changedPaths);
+  if (matched.length > 0) {
+    return Object.freeze({ wait: true, match: Object.freeze({ kind: "content", paths: Object.freeze(matched) }) });
   }
   return Object.freeze({ wait: false, match: null });
 }

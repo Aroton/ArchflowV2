@@ -116,6 +116,7 @@ export async function smokeReleasePayload(payloadRoot) {
     assert.match(help.stdout, /usage: archflow-local <command>/u);
     assert.match(help.stdout, /^ {2}init {2,}no payload$/mu);
     assert.match(help.stdout, /^ {2}review {2,}payload /mu);
+    assert.match(help.stdout, /^ {2}config {2,}no payload$/mu);
 
     const repository = join(temporaryRoot, "repository");
     await mkdir(repository);
@@ -133,9 +134,19 @@ export async function smokeReleasePayload(payloadRoot) {
       await readFile(join(bundleRoot, "assets", "config.template.yaml")),
       "init must scaffold the bundled config template",
     );
+    // config is input-free: runChild keeps stdin open, so a config that waited on it would time out.
+    const configured = await runChild({ argv: [bundle, "config", "--subject", "phase-impl", "--changed-path", "schema.sql"], cwd: repository, env });
+    assert.deepEqual({ code: configured.code, signal: configured.signal }, { code: 0, signal: null }, configured.stderr);
+    const configReport = JSON.parse(configured.stdout);
+    assert.equal(configReport.ok, true, configured.stdout);
+    assert.equal(configReport.value.config_source, "repo");
+    assert.equal(Object.keys(configReport.value.run.roles).length, 16);
+    assert.equal(configReport.value.approval_triggers.wait, true, "the shipped template flags changed .sql files");
+    assert.ok(configReport.value.constitution.files.every((path) => path.startsWith(join(repository, ".archflow", "constitution"))));
+    assert.ok(configReport.value.rubrics.plan.startsWith(join(bundleRoot, "assets")));
     return {
       bundles: ["archflow-local.mjs"],
-      commands: ["help", "init"],
+      commands: ["help", "init", "config"],
       init_created: report.value.assets.created.length,
       payload_root: payloadRoot,
       runtime_assets: runtimeAssets.length,

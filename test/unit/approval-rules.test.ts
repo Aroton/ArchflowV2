@@ -4,6 +4,7 @@ import type { ConfigV1, WorkflowSubject } from "../../src/contracts/config.js";
 import { parseConfigV1, WORKFLOW_SUBJECTS } from "../../src/contracts/config.js";
 import {
   approvalRuleMatchSummary,
+  contentRuleMatches,
   evaluateApprovalRules,
   globPatternMatches,
 } from "../../src/review/approval-rules.js";
@@ -102,6 +103,13 @@ describe("evaluateApprovalRules — content rules match the changed paths any su
     // match, so the human review reason names the subject rule rather than a content rule.
     expect(evaluateApprovalRules(forced, "phase-impl", ["src/index.ts"])).toEqual(subjectMatch("phase-impl"));
     expect(evaluateApprovalRules(forced, "phase-impl", ["db/a.sql"])).toEqual(subjectMatch("phase-impl"));
+  });
+
+  it("contentRuleMatches names the content-rule paths a subject match leaves out", () => {
+    const both = configWithRules({ subjects: ["phase-impl"], content: [{ paths: ["**/*.sql"] }] });
+    expect(contentRuleMatches(both, ["README.md", "db/migration.sql", "db/migration.sql"])).toEqual(["db/migration.sql"]);
+    expect(contentRuleMatches(content, ["src/index.ts"])).toEqual([]);
+    expect(contentRuleMatches(undefined, ["db/a.sql"])).toEqual([]);
   });
 });
 
