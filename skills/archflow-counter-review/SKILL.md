@@ -7,7 +7,7 @@ description: Run a standalone cross-model counter-review of the current working 
 
 Have fresh reviewers from another model family review the current working tree, or a proposed plan, and report what they find. The reviewers are Archforge sub-agents spawned with `spawn_agent`; this works in any git repository or worktree with no `/archflow-run-forge` run configured, and leaves `.archflow/config.yaml` untouched.
 
-This skill runs in a chat the Archforge daemon started, which provides the `archforge_subagents` tools (`spawn_agent`, `wait_agents`, `stop_agent`; the host may show them under an MCP prefix). When `spawn_agent` is not available, say that the counter-review needs an Archforge chat, that nothing was reviewed, and stop.
+This skill runs in a chat the Archforge daemon started, which provides the `archforge_subagents` tools (`spawn_agent` and `stop_agent`; the host may show them under an MCP prefix). When `spawn_agent` is not available, say that the counter-review needs an Archforge chat, that nothing was reviewed, and stop.
 
 ## Arguments
 
@@ -53,7 +53,7 @@ Spawn every reviewer in parallel with `spawn_agent`: the resolved `provider`, `m
 - what it judges against: the human's ask from the brief and the rubric in its files. The adjudicator instead judges the subject against each active constitution rule, one by one, and lists every rule id and version it judged with its pass or fail;
 - what it returns, and that it writes no files: a verdict line (`PASS`, or `FAIL` with the count of critical and major findings), then one findings table in the [review contract's format](../archflow-run-forge/shared/REVIEW.md#findings-format), with `counter` as the source for Reviewer 1, `self` or `structure` for Reviewer 2, and `constitution` or `human-review` for the adjudicator, and a short `NOTES` line for anything that needs no decision.
 
-Each report arrives by itself as a message; `wait_agents` collects them when nothing else is useful meanwhile. A reviewer that fails or cannot be spawned is a failed review, and its route is reported with why. Check the adjudicator's list against `active_rules`: a rule it did not judge leaves the constitution review incomplete, so report which rules are missing (and spawn a fresh adjudicator for them when the human wants that) rather than a pass, keeping the findings it did return. Never review the work yourself in its place.
+Each report arrives automatically as a message. Keep working on any independent review preparation. When only reviewer reports remain, end the turn and let Archforge wake the chat as they arrive. A reviewer that fails or cannot be spawned is a failed review, and its route is reported with why. Check the adjudicator's list against `active_rules`: a rule it did not judge leaves the constitution review incomplete, so report which rules are missing (and spawn a fresh adjudicator for them when the human wants that) rather than a pass, keeping the findings it did return. Never review the work yourself in its place.
 
 ## Reporting the result
 

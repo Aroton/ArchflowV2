@@ -166,8 +166,18 @@ describe("canonical skill contracts", () => {
     expect(gate).toBeDefined();
     const [condition, stop] = gate!.split("this is not an Archforge daemon session");
     expect(stop).toBeDefined();
-    for (const tool of ["spawn_agent", "wait_agents", "get_context_usage", "compact_session"]) {
+    for (const tool of ["spawn_agent", "get_context_usage", "compact_session"]) {
       expect(condition, tool).toContain(`\`${tool}\``);
+    }
+    // The inventory names the six parent tools; waiting is event-driven, so no document names a wait tool.
+    const inventory = source.split("\n").find((line) => line.includes("`archforge_subagents` MCP tools"));
+    expect(inventory).toBeDefined();
+    for (const tool of ["spawn_agent", "message_agent", "list_agents", "stop_agent", "get_context_usage", "compact_session"]) {
+      expect(inventory, tool).toContain(`\`${tool}\``);
+    }
+    const protocol = readFileSync(resolve(root, "skills", "archflow-run-forge", "PROTOCOL.md"), "utf8");
+    for (const [file, text] of [["SKILL.md", source], ["PROTOCOL.md", protocol], ["archflow-counter-review/SKILL.md", skill("archflow-counter-review")]] as const) {
+      expect(text, file).not.toContain("wait_agents");
     }
     expect(stop).toContain("Do no run work, read nothing of the run, and stop with one message");
     expect(source).toContain("When the chat is in Archforge's Plan mode, the run cannot work");
