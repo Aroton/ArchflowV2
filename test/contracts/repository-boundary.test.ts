@@ -90,7 +90,6 @@ describe("package.json dependencies and scripts", () => {
       "test:extended",
       "test:integration",
       "test:notices-policy",
-      "test:real-host",
       "test:unit",
       "typecheck",
     ]);
@@ -105,7 +104,6 @@ describe("package.json dependencies and scripts", () => {
       "metrics",
       "model-economics",
       "model-economics:sync",
-      "test:real-host",
     ]) {
       expect(manifest.scripts["check"], excluded).not.toContain(excluded);
     }
@@ -118,6 +116,5 @@ describe("package.json dependencies and scripts", () => {
     ]) {
       expect(manifest.scripts["check:deep"], included).toContain(included);
     }
-    expect(manifest.scripts["check:deep"]).not.toContain("test:real-host");
   });
 });

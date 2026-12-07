@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { availableParallelism, cpus } from "node:os";
 import { defineConfig } from "vitest/config";
 
@@ -6,16 +5,6 @@ import { defineConfig } from "vitest/config";
 const responsiveCoreCount = Math.max(1, (typeof availableParallelism === "function" ? availableParallelism() : cpus().length) - 2);
 
 export default defineConfig({
-  plugins: [{
-    name: "bundled-review-yaml",
-    enforce: "pre",
-    load(id) {
-      if (/[/\\]assets[/\\]review-inputs\.yaml$/u.test(id)) {
-        return `export default ${JSON.stringify(readFileSync(id, "utf8"))};`;
-      }
-      return undefined;
-    },
-  }],
   esbuild: {
     sourcemap: false,
     target: "node24"
@@ -50,14 +39,6 @@ export default defineConfig({
           name: "integration",
           include: ["test/integration/**/*.test.ts"],
           maxWorkers: responsiveCoreCount
-        }
-      },
-      {
-        extends: true,
-        test: {
-          name: "real-host",
-          include: ["test/real-host/**/*.test.ts"],
-          fileParallelism: false
         }
       }
     ],

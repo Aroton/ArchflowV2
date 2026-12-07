@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "digest": "c76f9b74ff99d6d6a880eba850444acfa9d3b5a02236d5f906eb5267d5b8bca4",
+      "digest": "56273eafbc52509f54da586338323f65eda256c203a14d07287981b44ad96f88",
       "path": "archflow-local.mjs",
       "role": "executable",
-      "size": 1005842
+      "size": 875147
     },
     {
       "digest": "65c27bdf45bb01f1715f50e8397577ebe67d5add9f9762c8dfc00e3495773d34",
@@ -29,10 +29,10 @@
       "role": "manifest"
     },
     {
-      "digest": "665036d27e731b77cc27d810e83c794cce5e26cbcf41d01076e5a73d54a989ef",
+      "digest": "995d60341a4147cd3cc7a750d5f112f78ca6d4ecba058801a16ddedd9464060f",
       "path": "metafile.json",
       "role": "metafile",
-      "size": 140987
+      "size": 117120
     }
   ],
   "build_entries": [
@@ -44,18 +44,8 @@
       "role": "local-cli"
     }
   ],
-  "bundle_digest": "c76f9b74ff99d6d6a880eba850444acfa9d3b5a02236d5f906eb5267d5b8bca4",
+  "bundle_digest": "56273eafbc52509f54da586338323f65eda256c203a14d07287981b44ad96f88",
   "bundle_inputs": [
-    {
-      "bytes_in_output": 8337,
-      "digest": "2ebe69c3a80ad716d7a86ea6d8ff0315df7db213fa993e8902ac332fa9f10565",
-      "key": "assets/review-inputs.yaml",
-      "origin": {
-        "kind": "repository",
-        "path": "assets/review-inputs.yaml"
-      },
-      "size": 8234
-    },
     {
       "bytes_in_output": 3237,
       "digest": "a7db11a1a7987d6412df8adbbb85ccd4370171f82265703b2b6af2d13c45d646",
@@ -249,7 +239,7 @@
       "size": 471
     },
     {
-      "bytes_in_output": 12249,
+      "bytes_in_output": 12225,
       "digest": "9bc1c9a56de3902d554e77193125b6aadcfaec743073b3417b22c95a8f7d7923",
       "key": "node_modules/yaml/dist/doc/Document.js",
       "origin": {
@@ -309,7 +299,7 @@
       "size": 6237
     },
     {
-      "bytes_in_output": 2145,
+      "bytes_in_output": 2142,
       "digest": "c389d9c448193ce1bcb9641f5eda62cbe56467b2104357d2fc8dd86df88cb07b",
       "key": "node_modules/yaml/dist/errors.js",
       "origin": {
@@ -345,7 +335,7 @@
       "size": 459
     },
     {
-      "bytes_in_output": 3834,
+      "bytes_in_output": 3830,
       "digest": "80a8109b7cb1d0d73eee18463fdd3095d120fa21f49b282444d90d867e291ea1",
       "key": "node_modules/yaml/dist/nodes/Alias.js",
       "origin": {
@@ -357,7 +347,7 @@
       "size": 3901
     },
     {
-      "bytes_in_output": 5113,
+      "bytes_in_output": 5095,
       "digest": "e2d3ffdc9a997774602e72b296fba641558bc7355c9f12a3ee0502fb1e541306",
       "key": "node_modules/yaml/dist/nodes/Collection.js",
       "origin": {
@@ -369,7 +359,7 @@
       "size": 5221
     },
     {
-      "bytes_in_output": 1485,
+      "bytes_in_output": 1476,
       "digest": "b57b42071f7ebab633626858656ec5187617f2290c272e87edc57467ef591215",
       "key": "node_modules/yaml/dist/nodes/Node.js",
       "origin": {
@@ -489,7 +479,7 @@
       "size": 1799
     },
     {
-      "bytes_in_output": 2055,
+      "bytes_in_output": 2044,
       "digest": "525535fc05841407420be6505804c74d873eb3aaa9319679896f7a24a474ca01",
       "key": "node_modules/yaml/dist/parse/cst-visit.js",
       "origin": {
@@ -813,7 +803,7 @@
       "size": 3775
     },
     {
-      "bytes_in_output": 4070,
+      "bytes_in_output": 4048,
       "digest": "7819679e80222b80c564ea4a9cf3145fa4d5e28a6cfbac248283ac55b0249761",
       "key": "node_modules/yaml/dist/stringify/foldFlowLines.js",
       "origin": {
@@ -909,7 +899,7 @@
       "size": 13345
     },
     {
-      "bytes_in_output": 5559,
+      "bytes_in_output": 5527,
       "digest": "a757e3b924af184b25e2386d1678b1fe341805a516ebf9bccee219b47aebd5e7",
       "key": "node_modules/yaml/dist/visit.js",
       "origin": {
@@ -993,7 +983,7 @@
       "size": 907
     },
     {
-      "bytes_in_output": 16478,
+      "bytes_in_output": 16474,
       "digest": "d8866bf5232e55d12cda032bde6a56a05a0a8b276945c2e4eed66432ef5cc9b2",
       "key": "node_modules/zod/v4/classic/from-json-schema.js",
       "origin": {
@@ -1089,7 +1079,7 @@
       "size": 1088
     },
     {
-      "bytes_in_output": 4681,
+      "bytes_in_output": 4669,
       "digest": "bdd0ed8fd4a6e9d04fe6423b0f9df3a0b403939bc7dcedd8930a4b8df1fb118c",
       "key": "node_modules/zod/v4/core/errors.js",
       "origin": {
@@ -1185,7 +1175,7 @@
       "size": 1512
     },
     {
-      "bytes_in_output": 65781,
+      "bytes_in_output": 65763,
       "digest": "09da9b0cb9b9d2d795c349bc47c7521d5aaffe241885f0c9728f2aa7de3834c9",
       "key": "node_modules/zod/v4/core/schemas.js",
       "origin": {
@@ -1197,7 +1187,7 @@
       "size": 83322
     },
     {
-      "bytes_in_output": 11379,
+      "bytes_in_output": 11365,
       "digest": "fb3c9ab59947582f7671a53c8e20a3ced5eaa92d1c220ce8b27717a59033ad0d",
       "key": "node_modules/zod/v4/core/to-json-schema.js",
       "origin": {
@@ -1209,7 +1199,7 @@
       "size": 17006
     },
     {
-      "bytes_in_output": 19838,
+      "bytes_in_output": 19833,
       "digest": "968e3433e810cf7ba5efb609a1cb6d9a6cfb51215fd1f699938228f7ac25deb3",
       "key": "node_modules/zod/v4/core/util.js",
       "origin": {
@@ -1257,7 +1247,7 @@
       "size": 4511
     },
     {
-      "bytes_in_output": 8704,
+      "bytes_in_output": 8702,
       "digest": "da4bda7fbc940dd9f50efdd914caa9397243be779a505b82bd4be5395d3b795e",
       "key": "node_modules/zod/v4/locales/be.js",
       "origin": {
@@ -1461,7 +1451,7 @@
       "size": 4696
     },
     {
-      "bytes_in_output": 8266,
+      "bytes_in_output": 8264,
       "digest": "0d3bbb96c0f8bc74468a2dfc7d066e838bb56fab64fd5ec03ce9c4d89eccbe99",
       "key": "node_modules/zod/v4/locales/hy.js",
       "origin": {
@@ -1581,7 +1571,7 @@
       "size": 4929
     },
     {
-      "bytes_in_output": 7201,
+      "bytes_in_output": 7198,
       "digest": "dad886e52c56a1329d22e072f8b08dc8730f69c3dc5e5acf8267cac18df1ab28",
       "key": "node_modules/zod/v4/locales/lt.js",
       "origin": {
@@ -1701,7 +1691,7 @@
       "size": 4774
     },
     {
-      "bytes_in_output": 8990,
+      "bytes_in_output": 8988,
       "digest": "c397a473e94d7d189a9c09c7890fe379c4f6f46d9556d52a040a90ffa56f7b93",
       "key": "node_modules/zod/v4/locales/ru.js",
       "origin": {
@@ -1869,17 +1859,7 @@
       "size": 4498
     },
     {
-      "bytes_in_output": 2326,
-      "digest": "226da7653593a4acadd4691b894bc9189b076cd3774668679a5eb5931080c2df",
-      "key": "src/contracts/adjudication.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/contracts/adjudication.ts"
-      },
-      "size": 3409
-    },
-    {
-      "bytes_in_output": 1955,
+      "bytes_in_output": 1448,
       "digest": "79e152a6b01cfd09069e081fdd428cecbf4838cd0ca1eeda56dd44d1df02ca20",
       "key": "src/contracts/canonical.ts",
       "origin": {
@@ -1889,17 +1869,17 @@
       "size": 3049
     },
     {
-      "bytes_in_output": 6335,
-      "digest": "195e5ea8129308f4bb8549b1ae239e57f4d439778837d970f754be41a6d98fe3",
+      "bytes_in_output": 4519,
+      "digest": "dc38524f105756f7b7fe5a6614600e52749c3cfaee6bb250f17b931e12c88a13",
       "key": "src/contracts/config.ts",
       "origin": {
         "kind": "repository",
         "path": "src/contracts/config.ts"
       },
-      "size": 9166
+      "size": 6391
     },
     {
-      "bytes_in_output": 3028,
+      "bytes_in_output": 3013,
       "digest": "34a363b5abfbe51b6d20ff85f395dd02b444696dee3552a473cce51eefcaa289",
       "key": "src/contracts/constitution.ts",
       "origin": {
@@ -1909,34 +1889,14 @@
       "size": 3947
     },
     {
-      "bytes_in_output": 284,
-      "digest": "ebfcfa20c2e3383535b6042d30b88d688c0e0e899fa429f92f4c788e12646c11",
-      "key": "src/contracts/dispatch-failure.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/contracts/dispatch-failure.ts"
-      },
-      "size": 381
-    },
-    {
-      "bytes_in_output": 433,
-      "digest": "8b006672ae268606cad8fce9fb71a95d89bcc04c2afd66f61dcf864860c733a3",
-      "key": "src/contracts/dispatch-usage.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/contracts/dispatch-usage.ts"
-      },
-      "size": 895
-    },
-    {
-      "bytes_in_output": 7913,
-      "digest": "6d8a1a57365fbadb996e66972b53c57adbc155ceb971a91ff36f05d4ba1d7c59",
+      "bytes_in_output": 3892,
+      "digest": "6ffca1027c65f007ba0bdf57a82b2eb5db228a81d59b9f717cb0e26af61dd36e",
       "key": "src/contracts/errors.ts",
       "origin": {
         "kind": "repository",
         "path": "src/contracts/errors.ts"
       },
-      "size": 12608
+      "size": 8762
     },
     {
       "bytes_in_output": 1223,
@@ -1950,16 +1910,16 @@
     },
     {
       "bytes_in_output": 2244,
-      "digest": "cdf57315be2d01b5e5a572562d1fef97b1c7d8fae7f4f7f85ccc833a27a220d8",
+      "digest": "6ec1df9c717a5359806de653de92f9e260ea1b44e50f503c9f4ba5e48d42efbf",
       "key": "src/contracts/path-claims.ts",
       "origin": {
         "kind": "repository",
         "path": "src/contracts/path-claims.ts"
       },
-      "size": 3904
+      "size": 3913
     },
     {
-      "bytes_in_output": 4129,
+      "bytes_in_output": 4105,
       "digest": "b9f023a878bd4035edc3074caf30e0b88896566ea342c4da157938ac276b4fde",
       "key": "src/contracts/plain-json.ts",
       "origin": {
@@ -1967,46 +1927,6 @@
         "path": "src/contracts/plain-json.ts"
       },
       "size": 4595
-    },
-    {
-      "bytes_in_output": 389,
-      "digest": "10808630e04bbd90dc2030dcd49d7daeb42591d6570bd4ce9ba1d2f862140a54",
-      "key": "src/contracts/review.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/contracts/review.ts"
-      },
-      "size": 1334
-    },
-    {
-      "bytes_in_output": 975,
-      "digest": "ddc18ef29186a40eaad66c8c33057c86fd271c898b7c773adc57cf99dd46091d",
-      "key": "src/contracts/rubric.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/contracts/rubric.ts"
-      },
-      "size": 1260
-    },
-    {
-      "bytes_in_output": 4347,
-      "digest": "ca90c8f15cb34f7a61094ea817ad35daf8947e81f9b4602e4b96daab9ed41fde",
-      "key": "src/contracts/simple-review.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/contracts/simple-review.ts"
-      },
-      "size": 4523
-    },
-    {
-      "bytes_in_output": 253,
-      "digest": "d4813735570f15dc4776d42b61d03f0d1036219d06752127db15b0e5a40e2cd6",
-      "key": "src/contracts/trust.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/contracts/trust.ts"
-      },
-      "size": 346
     },
     {
       "bytes_in_output": 1571,
@@ -2019,97 +1939,7 @@
       "size": 1721
     },
     {
-      "bytes_in_output": 3142,
-      "digest": "300a1fb3a12d2f94b882e7f4ad13595d3755e1a456df72f677c63b0815357f30",
-      "key": "src/dispatch/antigravity-output.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/dispatch/antigravity-output.ts"
-      },
-      "size": 4206
-    },
-    {
-      "bytes_in_output": 25055,
-      "digest": "39511ac02361349e006bb62fb3c9549ad82f6b38544671375077f1cfed6e23f0",
-      "key": "src/dispatch/cli.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/dispatch/cli.ts"
-      },
-      "size": 32201
-    },
-    {
-      "bytes_in_output": 4617,
-      "digest": "e42638cc184100f5f989a903479ce087bbe179b659c3ee9076feda67959690e5",
-      "key": "src/dispatch/coordinator.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/dispatch/coordinator.ts"
-      },
-      "size": 7561
-    },
-    {
-      "bytes_in_output": 4237,
-      "digest": "b7c2518f1452cb7f649bfa7af43616ab2825ebab0b227630a9810107f4922701",
-      "key": "src/dispatch/failure-classification.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/dispatch/failure-classification.ts"
-      },
-      "size": 5254
-    },
-    {
-      "bytes_in_output": 7792,
-      "digest": "33362fb99af8ddb3d592c325ac79ebe989c2cd7f91a8a94df492bf51875c4930",
-      "key": "src/dispatch/process.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/dispatch/process.ts"
-      },
-      "size": 10944
-    },
-    {
-      "bytes_in_output": 5058,
-      "digest": "4ee18e3b36dc4ae3427ef180ee1e12f3e62cf48d89f4efb0c1c1103a394ed412",
-      "key": "src/dispatch/routing.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/dispatch/routing.ts"
-      },
-      "size": 7560
-    },
-    {
-      "bytes_in_output": 1571,
-      "digest": "62cfba335a584d6c373db0986c235a8b75406282659266387dd43974ccf131e5",
-      "key": "src/dispatch/usage-log.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/dispatch/usage-log.ts"
-      },
-      "size": 2808
-    },
-    {
-      "bytes_in_output": 3171,
-      "digest": "2146922fa97009da63b1231350746db2647fb78cb8660354231bc0ba028c6de4",
-      "key": "src/dispatch/usage.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/dispatch/usage.ts"
-      },
-      "size": 4199
-    },
-    {
-      "bytes_in_output": 10547,
-      "digest": "c4dc4dc5d49bced67e72110b4a814798b321ee1565a5f74ea4f6b30ab4fcfd1b",
-      "key": "src/dispatch/workspace.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/dispatch/workspace.ts"
-      },
-      "size": 16470
-    },
-    {
-      "bytes_in_output": 6521,
+      "bytes_in_output": 6519,
       "digest": "f698bd66ff71abe91271c6974417a7330fb97071486cd4cef4e9335ac8fbde0b",
       "key": "src/init/assets.ts",
       "origin": {
@@ -2119,7 +1949,7 @@
       "size": 8861
     },
     {
-      "bytes_in_output": 2727,
+      "bytes_in_output": 2717,
       "digest": "23a66ac892ce6f0287a01d1b59d3bf47d6a0d9d495cbc926b7c9ac0ac648cc2a",
       "key": "src/init/constitution.ts",
       "origin": {
@@ -2129,17 +1959,17 @@
       "size": 3526
     },
     {
-      "bytes_in_output": 3854,
-      "digest": "8cbb809ba5cd4cdc33ab4e30f8ad848bdc0ca7c000b405d1ba436750159ef903",
+      "bytes_in_output": 1384,
+      "digest": "537826fc8f71d8c1e7a5401194d119f1943ea1ac70911fcb3b9a0f568255b6cb",
       "key": "src/init/diagnostics.ts",
       "origin": {
         "kind": "repository",
         "path": "src/init/diagnostics.ts"
       },
-      "size": 5372
+      "size": 2116
     },
     {
-      "bytes_in_output": 2084,
+      "bytes_in_output": 2081,
       "digest": "91828f7967ad97f354e090c07efd113cc816b94a561ecdaf4aba929d54572cf1",
       "key": "src/init/index.ts",
       "origin": {
@@ -2149,7 +1979,7 @@
       "size": 3870
     },
     {
-      "bytes_in_output": 4798,
+      "bytes_in_output": 4743,
       "digest": "a97a8d805fabd8a602e5c86c0521bfc1ac2aa7aa2e30e7c3fa5a07705d7c64a3",
       "key": "src/init/legacy-registration-cleanup.ts",
       "origin": {
@@ -2159,47 +1989,57 @@
       "size": 7340
     },
     {
-      "bytes_in_output": 1304,
-      "digest": "2265e268f7a5331c50fe88d009071e3b8d7b69094c985b6ed0b8591e73fa0e3b",
+      "bytes_in_output": 749,
+      "digest": "2aa9dbf8f19ace06cd8f58e7696a8550dc2130fcaad48febdc88f7ac8c608178",
       "key": "src/local/commands.ts",
       "origin": {
         "kind": "repository",
         "path": "src/local/commands.ts"
       },
-      "size": 2324
+      "size": 1524
     },
     {
-      "bytes_in_output": 11441,
-      "digest": "299dae61ba3c484d478d5fbc0b6e3568b34576c4d3866e15fc9b6a81a2afb89a",
+      "bytes_in_output": 11357,
+      "digest": "8f871e1a1f2034b9d05a1901b0cac4bb6ade648dae3317bee449407029ef1083",
       "key": "src/local/config.ts",
       "origin": {
         "kind": "repository",
         "path": "src/local/config.ts"
       },
-      "size": 16487
+      "size": 16474
     },
     {
-      "bytes_in_output": 6278,
-      "digest": "74ba88a90d7c7f96b194e20e59ba6f1a21c6c87f8a23b0a41ed4b9f4db35416c",
+      "bytes_in_output": 3748,
+      "digest": "dc6d7b9c2df9daeb3c919a2acfc27c1486156cd768f162413d9998dabcb2ec50",
       "key": "src/local/main.ts",
       "origin": {
         "kind": "repository",
         "path": "src/local/main.ts"
       },
-      "size": 7095
+      "size": 4332
     },
     {
-      "bytes_in_output": 493,
-      "digest": "1161c94cf83f9ba3161e81fb1cd1282e6449c8f2a856a730dc3dbe642af9f8e2",
-      "key": "src/local/review.ts",
+      "bytes_in_output": 2379,
+      "digest": "dec07bdf46f79f2eef8c44e689f789e84ab88d44e890646c9a66eefaff45ffbc",
+      "key": "src/policy/approval-rules.ts",
       "origin": {
         "kind": "repository",
-        "path": "src/local/review.ts"
+        "path": "src/policy/approval-rules.ts"
       },
-      "size": 1163
+      "size": 5186
     },
     {
-      "bytes_in_output": 5472,
+      "bytes_in_output": 2509,
+      "digest": "ddc645e4e0ef43bb69085360c9f9f51dc022accab28117d68a376d92d6063ffe",
+      "key": "src/policy/files.ts",
+      "origin": {
+        "kind": "repository",
+        "path": "src/policy/files.ts"
+      },
+      "size": 3206
+    },
+    {
+      "bytes_in_output": 5453,
       "digest": "353899ccaba7e6757257cb9f40ac4236f377a16ee5bc9745460b2fc40ba6d4b5",
       "key": "src/repository/git.ts",
       "origin": {
@@ -2209,7 +2049,7 @@
       "size": 8971
     },
     {
-      "bytes_in_output": 3568,
+      "bytes_in_output": 3552,
       "digest": "a9a7cf8bc064d2d3da6dd131b30fca5951571a1499a31f5e4bfd0a65ebe3e460",
       "key": "src/repository/identity.ts",
       "origin": {
@@ -2217,90 +2057,9 @@
         "path": "src/repository/identity.ts"
       },
       "size": 8704
-    },
-    {
-      "bytes_in_output": 2391,
-      "digest": "dec07bdf46f79f2eef8c44e689f789e84ab88d44e890646c9a66eefaff45ffbc",
-      "key": "src/review/approval-rules.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/review/approval-rules.ts"
-      },
-      "size": 5186
-    },
-    {
-      "bytes_in_output": 1563,
-      "digest": "986ae43fa7b381400b0f2bcc2974588d7238fa3183ca755f30800832a2b03a9a",
-      "key": "src/review/envelopes.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/review/envelopes.ts"
-      },
-      "size": 3462
-    },
-    {
-      "bytes_in_output": 10836,
-      "digest": "c5b43be14fbaa285f6c933cda5f836cb9e0119998eac7369ac9e5ef542d571e1",
-      "key": "src/review/inputs.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/review/inputs.ts"
-      },
-      "size": 12694
-    },
-    {
-      "bytes_in_output": 737,
-      "digest": "7abbdc20f116b0a551bff476fb1fe38186f5717ad2b543a1afe5f8b321ee271b",
-      "key": "src/review/internal-error-log.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/review/internal-error-log.ts"
-      },
-      "size": 1859
-    },
-    {
-      "bytes_in_output": 1434,
-      "digest": "75b2dd4cbccdf367f14bd5e46d7b8e354df77609bbe2e325db5f5418fd7f8b99",
-      "key": "src/review/response-schema.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/review/response-schema.ts"
-      },
-      "size": 2283
-    },
-    {
-      "bytes_in_output": 3368,
-      "digest": "36ae87f5ce7ff24895b2cfe6da15c31f42c840c0d25ec1308fd504146ff871e2",
-      "key": "src/review/rubrics.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/review/rubrics.ts"
-      },
-      "size": 5986
-    },
-    {
-      "bytes_in_output": 9017,
-      "digest": "a3631b05a8732bd351a8ee60f58debc7c17bdeabcdc8ecab9b3d8ea8bd2795e7",
-      "key": "src/review/simple-context.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/review/simple-context.ts"
-      },
-      "size": 10257
-    },
-    {
-      "bytes_in_output": 9975,
-      "digest": "33076faf8ffe40aa5c1aa872dcffcce57db381f4398b1662ebb6f3fb282e7782",
-      "key": "src/review/simple-review.ts",
-      "origin": {
-        "kind": "repository",
-        "path": "src/review/simple-review.ts"
-      },
-      "size": 12306
     }
   ],
   "contributing_inputs": [
-    "assets/review-inputs.yaml",
     "node_modules/yaml/dist/compose/compose-collection.js",
     "node_modules/yaml/dist/compose/compose-doc.js",
     "node_modules/yaml/dist/compose/compose-node.js",
@@ -2451,30 +2210,14 @@
     "node_modules/zod/v4/locales/yo.js",
     "node_modules/zod/v4/locales/zh-CN.js",
     "node_modules/zod/v4/locales/zh-TW.js",
-    "src/contracts/adjudication.ts",
     "src/contracts/canonical.ts",
     "src/contracts/config.ts",
     "src/contracts/constitution.ts",
-    "src/contracts/dispatch-failure.ts",
-    "src/contracts/dispatch-usage.ts",
     "src/contracts/errors.ts",
     "src/contracts/evidence.ts",
     "src/contracts/path-claims.ts",
     "src/contracts/plain-json.ts",
-    "src/contracts/review.ts",
-    "src/contracts/rubric.ts",
-    "src/contracts/simple-review.ts",
-    "src/contracts/trust.ts",
     "src/contracts/yaml.ts",
-    "src/dispatch/antigravity-output.ts",
-    "src/dispatch/cli.ts",
-    "src/dispatch/coordinator.ts",
-    "src/dispatch/failure-classification.ts",
-    "src/dispatch/process.ts",
-    "src/dispatch/routing.ts",
-    "src/dispatch/usage-log.ts",
-    "src/dispatch/usage.ts",
-    "src/dispatch/workspace.ts",
     "src/init/assets.ts",
     "src/init/constitution.ts",
     "src/init/diagnostics.ts",
@@ -2483,17 +2226,10 @@
     "src/local/commands.ts",
     "src/local/config.ts",
     "src/local/main.ts",
-    "src/local/review.ts",
+    "src/policy/approval-rules.ts",
+    "src/policy/files.ts",
     "src/repository/git.ts",
-    "src/repository/identity.ts",
-    "src/review/approval-rules.ts",
-    "src/review/envelopes.ts",
-    "src/review/inputs.ts",
-    "src/review/internal-error-log.ts",
-    "src/review/response-schema.ts",
-    "src/review/rubrics.ts",
-    "src/review/simple-context.ts",
-    "src/review/simple-review.ts"
+    "src/repository/identity.ts"
   ],
   "declared_content": {
     "constitution": [
@@ -2516,13 +2252,10 @@
       "src/contracts/schemas/v1/constitution-rule.schema.json",
       "src/contracts/schemas/v1/path-claim.schema.json",
       "src/contracts/schemas/v1/project-error.schema.json",
-      "src/contracts/schemas/v1/release-manifest.schema.json",
-      "src/contracts/schemas/v1/rubric.schema.json",
-      "src/contracts/schemas/v1/simple-review-input.schema.json",
-      "src/contracts/schemas/v1/simple-review-result.schema.json"
+      "src/contracts/schemas/v1/release-manifest.schema.json"
     ]
   },
-  "dependency_inventory_digest": "0b2b630f3c649f762cf9b028238a189fa0b987fba2e7713f22aafdc1e873958e",
+  "dependency_inventory_digest": "4e1aec97649c49193e28d8e19e26ec4ace6c7c1a8e83ad49d17b7740a8ed8e12",
   "dependency_provenance_inputs": [
     {
       "digest": "5bba27375d93e9119f76c1015f7672cf9ad5f70952296e0842fb2243d6376869",
@@ -2565,16 +2298,13 @@
         "node:crypto",
         "node:fs",
         "node:fs/promises",
-        "node:os",
         "node:path",
         "node:process",
-        "node:timers/promises",
         "node:url",
         "node:util",
         "process"
       ],
       "contributing_inputs": [
-        "assets/review-inputs.yaml",
         "node_modules/yaml/dist/compose/compose-collection.js",
         "node_modules/yaml/dist/compose/compose-doc.js",
         "node_modules/yaml/dist/compose/compose-node.js",
@@ -2725,30 +2455,14 @@
         "node_modules/zod/v4/locales/yo.js",
         "node_modules/zod/v4/locales/zh-CN.js",
         "node_modules/zod/v4/locales/zh-TW.js",
-        "src/contracts/adjudication.ts",
         "src/contracts/canonical.ts",
         "src/contracts/config.ts",
         "src/contracts/constitution.ts",
-        "src/contracts/dispatch-failure.ts",
-        "src/contracts/dispatch-usage.ts",
         "src/contracts/errors.ts",
         "src/contracts/evidence.ts",
         "src/contracts/path-claims.ts",
         "src/contracts/plain-json.ts",
-        "src/contracts/review.ts",
-        "src/contracts/rubric.ts",
-        "src/contracts/simple-review.ts",
-        "src/contracts/trust.ts",
         "src/contracts/yaml.ts",
-        "src/dispatch/antigravity-output.ts",
-        "src/dispatch/cli.ts",
-        "src/dispatch/coordinator.ts",
-        "src/dispatch/failure-classification.ts",
-        "src/dispatch/process.ts",
-        "src/dispatch/routing.ts",
-        "src/dispatch/usage-log.ts",
-        "src/dispatch/usage.ts",
-        "src/dispatch/workspace.ts",
         "src/init/assets.ts",
         "src/init/constitution.ts",
         "src/init/diagnostics.ts",
@@ -2757,21 +2471,14 @@
         "src/local/commands.ts",
         "src/local/config.ts",
         "src/local/main.ts",
-        "src/local/review.ts",
+        "src/policy/approval-rules.ts",
+        "src/policy/files.ts",
         "src/repository/git.ts",
-        "src/repository/identity.ts",
-        "src/review/approval-rules.ts",
-        "src/review/envelopes.ts",
-        "src/review/inputs.ts",
-        "src/review/internal-error-log.ts",
-        "src/review/response-schema.ts",
-        "src/review/rubrics.ts",
-        "src/review/simple-context.ts",
-        "src/review/simple-review.ts"
+        "src/repository/identity.ts"
       ],
       "entry_point": "src/local/main.ts",
       "id": "local-cli",
-      "output_digest": "c76f9b74ff99d6d6a880eba850444acfa9d3b5a02236d5f906eb5267d5b8bca4",
+      "output_digest": "56273eafbc52509f54da586338323f65eda256c203a14d07287981b44ad96f88",
       "output_path": "archflow-local.mjs"
     }
   ],
@@ -2779,7 +2486,7 @@
     "package.json",
     "scripts/smoke-release-bundle.mjs",
     "scripts/test-release-integrity.mjs",
-    "test/integration/release-bundle-review.test.ts",
+    "test/integration/release-bundle-assets.test.ts",
     "test/integration/release-offline.test.ts"
   ],
   "release_control_inputs": [
@@ -2799,19 +2506,19 @@
       "size": 10
     },
     {
-      "digest": "16c1331c0073218307bde4c762952ebca5b397182a7630b917b3f45064166370",
+      "digest": "852c521931b5d28515715d253b3eb5c48814478b308498bc01e386caca8c2451",
       "path": "assets/config.template.yaml",
-      "size": 4908
+      "size": 3420
     },
     {
-      "digest": "eb387255ff8c8c6798a9111a84f21bff957cb7783338a27afecd1c45c0df53bf",
+      "digest": "f3d865f9b0250847bcfe641aa9b631541d689ae938705c1f56f03ecc5d9f0daf",
       "path": "assets/constitution/README.md",
-      "size": 4372
+      "size": 4582
     },
     {
-      "digest": "7cd4acfce61a9159eb3161c0ca0b7f58a53d521f242528bd403cfabffd1d2596",
+      "digest": "4fd842e3077fb13b9b53f4af3bf8ef0d0e345c9ed97b7bea1a98f42024033e6f",
       "path": "assets/constitution/custom/README.md",
-      "size": 719
+      "size": 734
     },
     {
       "digest": "0f6199339397592f86799ed779e1cbbe0ee5cee2785f1d34aa874882e16e70fc",
@@ -2869,14 +2576,14 @@
       "size": 474
     },
     {
-      "digest": "cf2e73af2775e298019b1e7663a435e62ef45d99511435b359622b6459adb0b2",
+      "digest": "e8fe937c36ab5cd029137848648cb210aa6bc298db45acb2ad05b1ad4223f9f9",
       "path": "assets/rubrics/implementation.yaml",
-      "size": 6323
+      "size": 6256
     },
     {
-      "digest": "a4ac735a50ec5eebed3def032ffdc26744458b1b375264c33f1ea28fdbedb760",
+      "digest": "b4067069b02bdac72fde4c7aeedc51a95e6d02d7ac866400e854a67cd7edd0b0",
       "path": "assets/rubrics/simple-plan.yaml",
-      "size": 4110
+      "size": 4155
     },
     {
       "digest": "0d0a14a66bf6456c95e9f1905e07f44035864111998c2c93d3daab81247c0400",
@@ -2884,9 +2591,9 @@
       "size": 65124
     },
     {
-      "digest": "33e3b111b809542e522a0030117ebbf55ced5f114ca944f77fd81843c42f17d8",
+      "digest": "42ced64988c407e263fc31b734a57f284f8572ed5f37349131c907b98282fd30",
       "path": "package.json",
-      "size": 2011
+      "size": 1955
     },
     {
       "digest": "5bba27375d93e9119f76c1015f7672cf9ad5f70952296e0842fb2243d6376869",
@@ -2909,9 +2616,9 @@
       "size": 610
     },
     {
-      "digest": "3e454a3c8a680274d7ab18d6189b508a50301c05c41173725ee7be79ad57c3c2",
+      "digest": "3f6edfb08f7ab79ea59938e89e7f4bc57a7b4910938557cd24efeffe0b13bb1d",
       "path": "scripts/release-support.mjs",
-      "size": 50543
+      "size": 50396
     },
     {
       "digest": "ccfbcc8df639e93b98bf292de22364e20c3f45b6e8993d2db8606160d0aa7a8e",
@@ -2919,9 +2626,9 @@
       "size": 510
     },
     {
-      "digest": "2ac4e5c9e69798b00714f964fa1db8a5b4769858e76c8abbe736f629b75b0a5a",
+      "digest": "fb8696190cf8ff835164126dd22ef8b62c5256134b1a163d1c11e09dd716d645",
       "path": "scripts/smoke-release-bundle.mjs",
-      "size": 7851
+      "size": 7862
     },
     {
       "digest": "aaf455a39ef189251eebca68566ac05690b5f7dbd50700bc1ff7f4dba05a3b31",
@@ -2934,9 +2641,9 @@
       "size": 604
     },
     {
-      "digest": "16d30d6418b72940edf7331e167f8af9c332658816406ceebac71d2b2d4b9696",
+      "digest": "7e6701d7c3aa1a8098f9dc7c6b65e1a2c9f6501a561f14603b598e10d697f11a",
       "path": "src/contracts/schemas/v1/config.schema.json",
-      "size": 17821
+      "size": 15511
     },
     {
       "digest": "5009f3ee3d15e846fb6186a2b59feccde6fe490795e4fed9b60dbf3b4662b897",
@@ -2949,9 +2656,9 @@
       "size": 464
     },
     {
-      "digest": "20f5013d5b1d64aa464cc02963bdd27141fb4ea2295add61841f7ea9b1f25572",
+      "digest": "8af5f782248a2248e0237bf8273a4109a65ac8f824fbc2810c535fe5466dca29",
       "path": "src/contracts/schemas/v1/project-error.schema.json",
-      "size": 31734
+      "size": 7046
     },
     {
       "digest": "0efb5ca29c96286a9f28fa82414ab880ee73e9928d6cb3b13175ca70f751bda8",
@@ -2959,24 +2666,9 @@
       "size": 7820
     },
     {
-      "digest": "fd7c79bc4f0576f9b8a6dcec24234b1c104309c62dfd3106867fc58fa5a8d915",
-      "path": "src/contracts/schemas/v1/rubric.schema.json",
-      "size": 1127
-    },
-    {
-      "digest": "93e92b87273152f42d1d95ca9572e353e44a998f35b5e83efc9331fff650e2db",
-      "path": "src/contracts/schemas/v1/simple-review-input.schema.json",
-      "size": 2120
-    },
-    {
-      "digest": "f8650d389b67f9410053f1851fdb768819e181c057165ab75f46fd107f1287f7",
-      "path": "src/contracts/schemas/v1/simple-review-result.schema.json",
-      "size": 15361
-    },
-    {
-      "digest": "2e52218ce3773e10ad6bbd3ad56c3b19e108db53a7566ec0e58f575c8fd55775",
+      "digest": "8feab8b6fe7227c4faf6bedac26395b555f9eec2e52cf5f3ab6f560a42325253",
       "path": "src/contracts/versions.ts",
-      "size": 494
+      "size": 315
     },
     {
       "digest": "720bd195899a9d20e56fe9b279134a0ed10e5462b966eb9f3d04950d23809142",
@@ -2984,9 +2676,9 @@
       "size": 8062
     },
     {
-      "digest": "1cab5a0a9aeef8d914bbbb0d424a08671dc7560800924428eb52e47745dbe65d",
-      "path": "test/integration/release-bundle-review.test.ts",
-      "size": 10531
+      "digest": "2fc32028488fe9225857356a0a373c8ac6e97cd9d9bca99ae9c8d153cca49a85",
+      "path": "test/integration/release-bundle-assets.test.ts",
+      "size": 6264
     },
     {
       "digest": "6e63d526b6c7cd65976af8fe33616e14025945010cc6f26d563fff2950595ab8",
@@ -3001,19 +2693,19 @@
       "size": 10
     },
     {
-      "digest": "16c1331c0073218307bde4c762952ebca5b397182a7630b917b3f45064166370",
+      "digest": "852c521931b5d28515715d253b3eb5c48814478b308498bc01e386caca8c2451",
       "path": "assets/config.template.yaml",
-      "size": 4908
+      "size": 3420
     },
     {
-      "digest": "eb387255ff8c8c6798a9111a84f21bff957cb7783338a27afecd1c45c0df53bf",
+      "digest": "f3d865f9b0250847bcfe641aa9b631541d689ae938705c1f56f03ecc5d9f0daf",
       "path": "assets/constitution/README.md",
-      "size": 4372
+      "size": 4582
     },
     {
-      "digest": "7cd4acfce61a9159eb3161c0ca0b7f58a53d521f242528bd403cfabffd1d2596",
+      "digest": "4fd842e3077fb13b9b53f4af3bf8ef0d0e345c9ed97b7bea1a98f42024033e6f",
       "path": "assets/constitution/custom/README.md",
-      "size": 719
+      "size": 734
     },
     {
       "digest": "0f6199339397592f86799ed779e1cbbe0ee5cee2785f1d34aa874882e16e70fc",
@@ -3071,14 +2763,14 @@
       "size": 474
     },
     {
-      "digest": "cf2e73af2775e298019b1e7663a435e62ef45d99511435b359622b6459adb0b2",
+      "digest": "e8fe937c36ab5cd029137848648cb210aa6bc298db45acb2ad05b1ad4223f9f9",
       "path": "assets/rubrics/implementation.yaml",
-      "size": 6323
+      "size": 6256
     },
     {
-      "digest": "a4ac735a50ec5eebed3def032ffdc26744458b1b375264c33f1ea28fdbedb760",
+      "digest": "b4067069b02bdac72fde4c7aeedc51a95e6d02d7ac866400e854a67cd7edd0b0",
       "path": "assets/rubrics/simple-plan.yaml",
-      "size": 4110
+      "size": 4155
     }
   ],
   "schema_version": "1"

@@ -54,7 +54,6 @@ export const RELEASE_BUILD_PROFILE = Object.freeze({
     Object.freeze({ id: "local-cli", role: "local-cli", entryPoint: "src/local/main.ts", output: "archflow-local.mjs", handlerAuthority: "local-cli-handler" }),
   ]),
   platform: "node",
-  loader: { ".yaml": "text" },
   format: "esm",
   target: "node24",
   bundle: true,
@@ -71,7 +70,7 @@ const PROOF_INPUTS = Object.freeze([
   "package.json",
   "scripts/smoke-release-bundle.mjs",
   "scripts/test-release-integrity.mjs",
-  "test/integration/release-bundle-review.test.ts",
+  "test/integration/release-bundle-assets.test.ts",
   "test/integration/release-offline.test.ts",
 ]);
 
@@ -89,13 +88,13 @@ const REQUIRED_CONTROLS = Object.freeze([
   "src/contracts/schemas/v1/release-manifest.schema.json",
   "src/contracts/versions.ts",
   "test/contracts/release-contracts.test.ts",
-  "test/integration/release-bundle-review.test.ts",
+  "test/integration/release-bundle-assets.test.ts",
   "test/integration/release-offline.test.ts",
 ]);
 
 // The files the installed bundle reads at runtime, beside dist/ in the install root, plus every
-// file under assets/constitution/. Review input YAML is inlined into the bundle by the ".yaml" text
-// loader, and assets/rubrics/README.md documents the rubrics for maintainers, so neither ships.
+// file under assets/constitution/. assets/rubrics/README.md documents the rubrics for maintainers,
+// so it does not ship.
 const RUNTIME_ASSET_FILES = Object.freeze([
   "assets/archflow.gitignore",
   "assets/config.template.yaml",
@@ -810,7 +809,6 @@ export async function buildReleasePayload({ repositoryRoot, stageRoot }) {
     metafile: true,
     bundle: true,
     platform: RELEASE_BUILD_PROFILE.platform,
-    loader: RELEASE_BUILD_PROFILE.loader,
     format: RELEASE_BUILD_PROFILE.format,
     target: RELEASE_BUILD_PROFILE.target,
     splitting: RELEASE_BUILD_PROFILE.splitting,

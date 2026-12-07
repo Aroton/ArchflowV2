@@ -13,7 +13,7 @@ A focus area may be supplied with the invocation.
 
 Every maintained page follows one convention:
 
-- **Caps filename**, either at the docs root (`OVERVIEW.md`) or in a section directory mirroring the source layout (`review/COUNTER-REVIEW.md` for `src/review/`).
+- **Caps filename**, either at the docs root (`OVERVIEW.md`) or in a section directory mirroring the source layout (`auth/SESSIONS.md` for `src/auth/`).
 - **A stamp under the title**: `**Explored:** <date> · **Commit:** <git rev-parse --short HEAD> · **Covers:** <the source paths this page documents>`. The stamp is what makes staleness detectable and refresh incremental.
 - **Human-readable prose**: what each system accomplishes and *why it exists*, in plain language — not an API reference. Use mermaid diagrams where a picture carries the mechanism. Call out trust boundaries, honest limitations, and surprises a maintainer would want to know.
 - **Sized to the subsystem** — a page per major subsystem, not per file.

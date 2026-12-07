@@ -14,25 +14,10 @@ const sourceRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../src")
 
 /** One valid serialized value per registered code; the mapped type keeps the table exhaustive. */
 const samples: { readonly [K in ProjectErrorCode]: Extract<ProjectError, { code: K }> } = {
-  CONTRACT_INVALID: createProjectError("CONTRACT_INVALID", { issue_code: "local-command-invalid", issues: ["review requires --producer"] }),
+  CONTRACT_INVALID: createProjectError("CONTRACT_INVALID", { issue_code: "local-command-invalid", issues: ["unknown archflow-local command"] }),
   CONFIG_INVALID: createProjectError("CONFIG_INVALID", { issue_code: "config-schema-invalid" }),
-  CONFIG_MODEL_UNSUPPORTED: createProjectError("CONFIG_MODEL_UNSUPPORTED", { model: "example-model" }),
-  CONFIG_FAMILY_UNSUPPORTED: createProjectError("CONFIG_FAMILY_UNSUPPORTED", { family: "example-family" }),
   REPOSITORY_NOT_FOUND: createProjectError("REPOSITORY_NOT_FOUND", { repository_candidate_digest: D }),
-  REPOSITORY_VIEW_UNAVAILABLE: createProjectError("REPOSITORY_VIEW_UNAVAILABLE", { repository_name: "primary" }),
-  UNSUPPORTED_HOST: createProjectError("UNSUPPORTED_HOST", { host: "unknown" }),
-  UNSUPPORTED_MODEL: createProjectError("UNSUPPORTED_MODEL", { model: "example-model" }),
-  FAMILY_MISMATCH: createProjectError("FAMILY_MISMATCH", { expected_family: "codex", observed_family: "claude" }),
-  CLI_VERSION_UNSUPPORTED: createProjectError("CLI_VERSION_UNSUPPORTED", { adapter: "codex-cli", version: "0.1.0" }),
-  AUTH_UNAVAILABLE: createProjectError("AUTH_UNAVAILABLE", { adapter: "claude-cli" }),
-  CLI_MISSING: createProjectError("CLI_MISSING", { adapter: "antigravity-cli" }),
-  RATE_LIMITED: createProjectError("RATE_LIMITED", { adapter: "claude-cli", attempt: 1, reason: "session-limit" }),
-  TIMEOUT: createProjectError("TIMEOUT", { adapter: "antigravity-cli", attempt: 1, limit_ms: 900_000, origin: "cli" }),
-  CANCELLED: createProjectError("CANCELLED", { source: "client", attempt: 1 }),
-  MODEL_OUTPUT_INVALID: createProjectError("MODEL_OUTPUT_INVALID", { adapter: "codex-cli", attempt: 1, issue_code: "structured-output-missing" }),
-  IO_ERROR: createProjectError("IO_ERROR", { operation: "spawn", attempt: 1 }),
-  OUTPUT_OVERFLOW: createProjectError("OUTPUT_OVERFLOW", { adapter: "codex-cli", byte_count: 2, byte_cap: 1 }),
-  PROCESS_FAILED: createProjectError("PROCESS_FAILED", { adapter: "codex-cli", exit_class: "transient-transport" }),
+  IO_ERROR: createProjectError("IO_ERROR", { operation: "initialize-repository", attempt: 1 }),
 };
 
 function sourceFiles(directory: string): string[] {
@@ -64,7 +49,7 @@ describe("error JSON Schema authority", () => {
   it("publishes exactly one variant per registered code and rejects any other code", () => {
     const published = (projectErrorSchema.anyOf as readonly { readonly $ref: string }[]).map((entry) => entry.$ref.replace("#/$defs/E_", ""));
     expect(published).toEqual(Object.keys(PROJECT_ERROR_DEFINITIONS));
-    const unregistered = { ...samples.CANCELLED, code: "NOT_A_CODE", diagnostic: { ...samples.CANCELLED.diagnostic, template_id: "NOT_A_CODE" } };
+    const unregistered = { ...samples.IO_ERROR, code: "NOT_A_CODE", diagnostic: { ...samples.IO_ERROR.diagnostic, template_id: "NOT_A_CODE" } };
     expect(projectValidator.validate(unregistered)).toBe(false);
     expect(() => parseProjectError(unregistered)).toThrow();
   });

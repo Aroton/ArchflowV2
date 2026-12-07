@@ -13,7 +13,6 @@
     "test:contracts": "vitest run --project fast test/contracts",
     "test:extended": "vitest run --project extended",
     "test:integration": "vitest run --project integration",
-    "test:real-host": "vitest run --project real-host",
     "release:stage": "node scripts/build-release.mjs",
     "release:check": "node scripts/check-release.mjs",
     "release:reproduce": "node scripts/reproduce-release.mjs",

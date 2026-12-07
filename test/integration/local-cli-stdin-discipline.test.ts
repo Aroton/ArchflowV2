@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const TEST_TIMEOUT_MS = 30_000;
 const PROCESS_TIMEOUT_MS = 5_000;
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const fakeHostCli = resolve(repositoryRoot, "test/fixtures/init/fake-host-cli.mjs");
 const roots: string[] = [];
 let outputDirectory = "";
 let localBundle = "";
@@ -26,7 +25,7 @@ beforeAll(async () => {
     entryPoints: ["src/local/main.ts"],
     outfile: localBundle,
     bundle: true,
-    platform: "node", loader: { ".yaml": "text" },
+    platform: "node",
     format: "esm",
     target: "node24",
     banner: {
@@ -48,9 +47,6 @@ describe("archflow-local process", () => {
     const home = resolve(root, "home");
     const bin = resolve(root, "bin");
     for (const directory of [work, home, bin]) await mkdir(directory);
-    for (const adapter of ["claude", "codex"]) {
-      await writeFile(resolve(bin, adapter), `#!/bin/sh\nFAKE_HOST_ADAPTER=${adapter} exec "${process.execPath}" "${fakeHostCli}" "$@"\n`, { mode: 0o755 });
-    }
     execFileSync("git", ["-c", "init.defaultBranch=main", "init", "-q"], { cwd: work });
     const child = spawn(process.execPath, [localBundle, "init"], {
       cwd: work,
@@ -111,36 +107,6 @@ describe("archflow-local process", () => {
 
     expect(result, stderr).toEqual({ code: 0, signal: null });
     expect(JSON.parse(stdout)).toMatchObject({ schema_version: "1", ok: true, value: { approval_triggers: { subject: "phase-design" } } });
-    child.stdin.destroy();
-  }, TEST_TIMEOUT_MS);
-
-  it("rejects a review without a producer before reading its stdin payload", async () => {
-    const child = spawn(process.execPath, [localBundle, "review"], {
-      cwd: repositoryRoot,
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-    let stderr = "";
-    let stdout = "";
-    child.stderr.setEncoding("utf8");
-    child.stderr.on("data", (chunk: string) => { stderr += chunk; });
-    child.stdout.setEncoding("utf8");
-    child.stdout.on("data", (chunk: string) => { stdout += chunk; });
-
-    const result = await new Promise<Readonly<{ code: number | null; signal: NodeJS.Signals | null }>>((resolveResult, reject) => {
-      const timer = setTimeout(() => {
-        child.kill("SIGKILL");
-        reject(new Error("archflow-local review waited for stdin before checking --producer"));
-      }, PROCESS_TIMEOUT_MS);
-      child.once("error", reject);
-      child.once("exit", (code, signal) => {
-        clearTimeout(timer);
-        resolveResult({ code, signal });
-      });
-    });
-
-    expect(result).toEqual({ code: 1, signal: null });
-    expect(JSON.parse(stdout)).toMatchObject({ schema_version: "1", ok: false, error: { code: "CONTRACT_INVALID" } });
-    expect(stderr).toContain("review requires --producer claude|codex|antigravity");
     child.stdin.destroy();
   }, TEST_TIMEOUT_MS);
 });

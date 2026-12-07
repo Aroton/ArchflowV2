@@ -3,79 +3,15 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { parseDocument } from "yaml";
 
-import {
-  FORGE_RUN_ROLES, isForgeRunConfig, parseConfigYaml, ROUTING_ROLES, type ConfigV1, type ForgeRunConfig,
-} from "../../src/contracts/config.js";
-import { configuredRoute, configuredRoutes } from "../helpers/dispatch-routes.js";
+import { FORGE_RUN_ROLES, isForgeRunConfig, parseConfigYaml, type ForgeRunConfig } from "../../src/contracts/config.js";
 
 const template = () => readFile(new URL("../../assets/config.template.yaml", import.meta.url), "utf8");
 
 describe("config template", () => {
-  it("parses and resolves routes for claude, antigravity, and codex producers", async () => {
+  it("writes only the approval rules and the run routes, with no standalone review routing", async () => {
     const config = parseConfigYaml(await template(), "config.template.yaml");
-
-    // Claude host
-    expect(configuredRoute(config, "phase-impl", "counter-reviewer", "claude")).toMatchObject({
-      model: "gpt-6.2-sol",
-      effort: "high",
-      family: "codex",
-      adapter: "codex-cli",
-    });
-    expect(configuredRoute(config, "phase-impl", "adjudicator", "claude")).toMatchObject({
-      model: "gemini-4-hydrogen-high",
-      effort: "high",
-      family: "gemini",
-      adapter: "antigravity-cli",
-    });
-
-    // Antigravity host (multi-reviewer)
-    expect(configuredRoutes(config, "phase-impl", "counter-reviewer", "antigravity")).toEqual([
-      { model: "gpt-6.2-sol", effort: "high", family: "codex", adapter: "codex-cli" },
-      { model: "claude-opus-5-5", effort: "medium", family: "claude", adapter: "claude-cli" },
-    ]);
-    expect(configuredRoute(config, "phase-impl", "adjudicator", "antigravity")).toMatchObject({
-      model: "gemini-4-hydrogen-high",
-      effort: "high",
-      family: "gemini",
-      adapter: "antigravity-cli",
-    });
-
-    // Codex host
-    expect(configuredRoute(config, "phase-impl", "counter-reviewer", "codex")).toMatchObject({
-      model: "claude-opus-5-5",
-      effort: "medium",
-      family: "claude",
-      adapter: "claude-cli",
-    });
-    expect(configuredRoute(config, "phase-impl", "adjudicator", "codex")).toMatchObject({
-      model: "gemini-4-hydrogen-high",
-      effort: "high",
-      family: "gemini",
-      adapter: "antigravity-cli",
-    });
-
-    // Fallback roles
-    expect(configuredRoute(config, "phase-impl", "counter-reviewer")).toMatchObject({
-      model: "gpt-6.2-sol",
-      effort: "high",
-    });
-
-    expect(config.approval_rules).toEqual({
-      subjects: [],
-      content: [
-        { paths: ["**/*.sql"] },
-      ],
-    });
-  });
-
-  it("writes standalone routing, approval, and orchestrated-run keys", async () => {
-    const config = parseConfigYaml(await template(), "config.template.yaml");
-
-    expect(Object.keys(config).sort()).toEqual(["approval_rules", "producers", "roles", "run", "schema_version"]);
-    expect(Object.keys(config.roles).sort()).toEqual([...ROUTING_ROLES].sort());
-    for (const host of ["claude", "codex", "antigravity"] as const) {
-      expect(Object.keys(config.producers?.[host] ?? {}).every((role) => role === "counter-reviewers" || (ROUTING_ROLES as readonly string[]).includes(role))).toBe(true);
-    }
+    expect(Object.keys(config).sort()).toEqual(["approval_rules", "run", "schema_version"]);
+    expect(config.approval_rules).toEqual({ subjects: [], content: [{ paths: ["**/*.sql"] }] });
   });
 
   it("seeds the 2026-12-03 orchestrated-run roles and compaction thresholds", async () => {
@@ -115,7 +51,7 @@ describe("config template", () => {
     });
   });
 
-  it("still accepts legacy run blocks without changing standalone producer routes", async () => {
+  it("still accepts legacy run blocks", async () => {
     // Replace the template's forge `run:` block structurally, so the legacy block is the only one.
     const legacyRun = {
       designer: { model: "claude-fable-5-2", effort: "high" },
@@ -131,7 +67,6 @@ describe("config template", () => {
       return doc.toString();
     };
     const withRun = withRunBlock(legacyRun);
-    const base = withRunBlock(undefined);
     const config = parseConfigYaml(withRun);
     expect(config.run).toMatchObject({
       designer: { model: "claude-fable-5-2", effort: "high" },
@@ -142,34 +77,19 @@ describe("config template", () => {
       "second-opinion-reviewer": { model: "claude-opus-5-5", effort: "high" },
     })))
       .toThrow("task reviewers must use distinct models");
-    const clean = parseConfigYaml(base);
-    expect(configuredRoutes(config, "phase-impl", "counter-reviewer", "claude"))
-      .toEqual(configuredRoutes(clean, "phase-impl", "counter-reviewer", "claude"));
+    expect(parseConfigYaml(withRunBlock(undefined)).run).toBeUndefined();
   });
 
-  it("reads a config written by the earlier template and resolves the same routes", async () => {
+  it("reads a config written by an earlier template, ignoring its retired review routing", async () => {
     const legacySource = await readFile(new URL("../fixtures/foundation/config/legacy-template.yaml", import.meta.url), "utf8");
-    // The fixture is the template as shipped before review dropped the task workflow's keys.
-    for (const key of ["implementation:", "test-reviewer:", "effort-reviewer:", "max_attempts:", "repositories:", "subjects: [prd, design]"]) {
+    // The fixture is the template as shipped before the task workflow's keys and the standalone review's routing were dropped.
+    for (const key of ["implementation:", "test-reviewer:", "effort-reviewer:", "max_attempts:", "repositories:", "subjects: [prd, design]", "producers:"]) {
       expect(legacySource).toContain(key);
     }
     const legacy = parseConfigYaml(legacySource, "legacy-template.yaml");
     expect(legacy.implementation).toBeDefined();
-    expect(legacy.roles["test-reviewer"]).toBeDefined();
-    expect(legacy.roles["effort-reviewer"]).toBeDefined();
-    const current = parseConfigYaml(await template(), "config.template.yaml");
-    const routes = (config: ConfigV1) => (["phase-design", "phase-impl"] as const).flatMap((stage) =>
-      ([undefined, "claude", "codex", "antigravity"] as const).flatMap((host) =>
-        ROUTING_ROLES.map((role) => ({ stage, host, role, routes: configuredRoutes(config, stage, role, host) }))));
-    // After the fixture was written, the constitution reviewer's shipped route moved to Gemini 4 Hydrogen and the GPT
-    // reviewers moved from Sol 6.1 to Sol 6.2; a repository that still has the earlier template keeps the routes it
-    // names. Apart from the Sol model version, every other role resolves identically.
-    const unchanged = (config: ConfigV1) => routes(config).filter((entry) => entry.role !== "adjudicator").map((entry) => ({
-      ...entry,
-      routes: entry.routes.map((route) => route.model === "gpt-6.1-sol" ? { ...route, model: "gpt-6.2-sol" } : route),
-    }));
-    expect(unchanged(legacy)).toEqual(unchanged(current));
-    expect(configuredRoute(legacy, "phase-impl", "counter-reviewer", "claude")).toMatchObject({ model: "gpt-6.1-sol", effort: "high" });
-    expect(configuredRoute(legacy, "phase-impl", "adjudicator", "claude")).toMatchObject({ model: "claude-opus-5-5", effort: "high" });
+    expect(legacy.roles).toBeDefined();
+    expect(legacy.producers).toBeDefined();
+    expect(legacy.approval_rules?.subjects).toEqual(["prd", "design"]);
   });
 });

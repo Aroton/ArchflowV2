@@ -1,4 +1,3 @@
-import { simpleReviewSchemaGroup } from "./schema-generation-simple-review.js";
 import { z, type ZodType } from "zod";
 
 import { errorSchemaGroup } from "./schema-generation-errors.js";
@@ -37,7 +36,7 @@ export type SchemaDocumentPlan = {
 };
 
 export type SchemaGenerationGroup = {
-  readonly group: "leaf" | "errors" | "simple-review";
+  readonly group: "leaf" | "errors";
   readonly documents: readonly SchemaDocumentPlan[];
 };
 
@@ -54,7 +53,6 @@ export const HAND_WRITTEN_SCHEMA_FILES: readonly string[] = Object.freeze([
 export const SCHEMA_GENERATION_GROUPS: readonly SchemaGenerationGroup[] = Object.freeze([
   leafSchemaGroup,
   errorSchemaGroup,
-  simpleReviewSchemaGroup,
 ]);
 
 /** Keeps annotation order while dropping the per-schema envelope Zod stamps on every emission. */

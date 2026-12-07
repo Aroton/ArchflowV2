@@ -1,9 +1,5 @@
 {
   "inputs": {
-    "assets/review-inputs.yaml": {
-      "bytes": 8234,
-      "imports": []
-    },
     "node_modules/yaml/dist/compose/compose-collection.js": {
       "bytes": 3613,
       "format": "cjs",
@@ -2987,22 +2983,6 @@
         }
       ]
     },
-    "src/contracts/adjudication.ts": {
-      "bytes": 3409,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "zod",
-          "path": "node_modules/zod/index.js"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./plain-json.js",
-          "path": "src/contracts/plain-json.ts"
-        }
-      ]
-    },
     "src/contracts/canonical.ts": {
       "bytes": 3049,
       "format": "esm",
@@ -3025,7 +3005,7 @@
       ]
     },
     "src/contracts/config.ts": {
-      "bytes": 9166,
+      "bytes": 6391,
       "format": "esm",
       "imports": [
         {
@@ -3066,24 +3046,8 @@
         }
       ]
     },
-    "src/contracts/dispatch-failure.ts": {
-      "bytes": 381,
-      "format": "esm",
-      "imports": []
-    },
-    "src/contracts/dispatch-usage.ts": {
-      "bytes": 895,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "zod",
-          "path": "node_modules/zod/index.js"
-        }
-      ]
-    },
     "src/contracts/errors.ts": {
-      "bytes": 12608,
+      "bytes": 8762,
       "format": "esm",
       "imports": [
         {
@@ -3098,11 +3062,6 @@
         },
         {
           "kind": "import-statement",
-          "original": "./config.js",
-          "path": "src/contracts/config.ts"
-        },
-        {
-          "kind": "import-statement",
           "original": "./evidence.js",
           "path": "src/contracts/evidence.ts"
         },
@@ -3110,11 +3069,6 @@
           "kind": "import-statement",
           "original": "./plain-json.js",
           "path": "src/contracts/plain-json.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./review.js",
-          "path": "src/contracts/review.ts"
         }
       ]
     },
@@ -3135,7 +3089,7 @@
       ]
     },
     "src/contracts/path-claims.ts": {
-      "bytes": 3904,
+      "bytes": 3913,
       "format": "esm",
       "imports": [
         {
@@ -3160,79 +3114,6 @@
       "format": "esm",
       "imports": []
     },
-    "src/contracts/review.ts": {
-      "bytes": 1334,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "zod",
-          "path": "node_modules/zod/index.js"
-        }
-      ]
-    },
-    "src/contracts/rubric.ts": {
-      "bytes": 1260,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "zod",
-          "path": "node_modules/zod/index.js"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./plain-json.js",
-          "path": "src/contracts/plain-json.ts"
-        }
-      ]
-    },
-    "src/contracts/simple-review.ts": {
-      "bytes": 4523,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "./review.js",
-          "path": "src/contracts/review.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./dispatch-usage.js",
-          "path": "src/contracts/dispatch-usage.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "zod",
-          "path": "node_modules/zod/index.js"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./config.js",
-          "path": "src/contracts/config.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./adjudication.js",
-          "path": "src/contracts/adjudication.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./plain-json.js",
-          "path": "src/contracts/plain-json.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./path-claims.js",
-          "path": "src/contracts/path-claims.ts"
-        }
-      ]
-    },
-    "src/contracts/trust.ts": {
-      "bytes": 346,
-      "format": "esm",
-      "imports": []
-    },
     "src/contracts/yaml.ts": {
       "bytes": 1721,
       "format": "esm",
@@ -3246,260 +3127,6 @@
           "kind": "import-statement",
           "original": "./plain-json.js",
           "path": "src/contracts/plain-json.ts"
-        }
-      ]
-    },
-    "src/dispatch/antigravity-output.ts": {
-      "bytes": 4206,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "../contracts/plain-json.js",
-          "path": "src/contracts/plain-json.ts"
-        }
-      ]
-    },
-    "src/dispatch/cli.ts": {
-      "bytes": 32201,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "../review/inputs.js",
-          "path": "src/review/inputs.ts"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:path"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/canonical.js",
-          "path": "src/contracts/canonical.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/errors.js",
-          "path": "src/contracts/errors.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/evidence.js",
-          "path": "src/contracts/evidence.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/plain-json.js",
-          "path": "src/contracts/plain-json.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./process.js",
-          "path": "src/dispatch/process.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./antigravity-output.js",
-          "path": "src/dispatch/antigravity-output.ts"
-        }
-      ]
-    },
-    "src/dispatch/coordinator.ts": {
-      "bytes": 7561,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "./usage-log.js",
-          "path": "src/dispatch/usage-log.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./usage.js",
-          "path": "src/dispatch/usage.ts"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:crypto"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:path"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/errors.js",
-          "path": "src/contracts/errors.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./cli.js",
-          "path": "src/dispatch/cli.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./process.js",
-          "path": "src/dispatch/process.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./workspace.js",
-          "path": "src/dispatch/workspace.ts"
-        }
-      ]
-    },
-    "src/dispatch/failure-classification.ts": {
-      "bytes": 5254,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "../contracts/dispatch-failure.js",
-          "path": "src/contracts/dispatch-failure.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/errors.js",
-          "path": "src/contracts/errors.ts"
-        }
-      ]
-    },
-    "src/dispatch/process.ts": {
-      "bytes": 10944,
-      "format": "esm",
-      "imports": [
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:child_process"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/errors.js",
-          "path": "src/contracts/errors.ts"
-        }
-      ]
-    },
-    "src/dispatch/routing.ts": {
-      "bytes": 7560,
-      "format": "esm",
-      "imports": [
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "../contracts/config.js"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/errors.js",
-          "path": "src/contracts/errors.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/evidence.js",
-          "path": "src/contracts/evidence.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/review.js",
-          "path": "src/contracts/review.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/trust.js",
-          "path": "src/contracts/trust.ts"
-        }
-      ]
-    },
-    "src/dispatch/usage-log.ts": {
-      "bytes": 2808,
-      "format": "esm",
-      "imports": [
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:path"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:url"
-        }
-      ]
-    },
-    "src/dispatch/usage.ts": {
-      "bytes": 4199,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "../contracts/dispatch-usage.js",
-          "path": "src/contracts/dispatch-usage.ts"
-        }
-      ]
-    },
-    "src/dispatch/workspace.ts": {
-      "bytes": 16470,
-      "format": "esm",
-      "imports": [
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:child_process"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:os"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:path"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "../contracts/canonical.js"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/config.js",
-          "path": "src/contracts/config.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../review/envelopes.js",
-          "path": "src/review/envelopes.ts"
         }
       ]
     },
@@ -3561,38 +3188,13 @@
       ]
     },
     "src/init/diagnostics.ts": {
-      "bytes": 5372,
+      "bytes": 2116,
       "format": "esm",
       "imports": [
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/errors.js",
-          "path": "src/contracts/errors.ts"
-        },
         {
           "kind": "import-statement",
           "original": "../contracts/evidence.js",
           "path": "src/contracts/evidence.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../dispatch/cli.js",
-          "path": "src/dispatch/cli.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../dispatch/process.js",
-          "path": "src/dispatch/process.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../dispatch/workspace.js",
-          "path": "src/dispatch/workspace.ts"
         },
         {
           "kind": "import-statement",
@@ -3679,7 +3281,7 @@
       ]
     },
     "src/local/commands.ts": {
-      "bytes": 2324,
+      "bytes": 1524,
       "format": "esm",
       "imports": [
         {
@@ -3689,18 +3291,13 @@
         },
         {
           "kind": "import-statement",
-          "original": "./review.js",
-          "path": "src/local/review.ts"
-        },
-        {
-          "kind": "import-statement",
           "original": "../init/index.js",
           "path": "src/init/index.ts"
         }
       ]
     },
     "src/local/config.ts": {
-      "bytes": 16487,
+      "bytes": 16474,
       "format": "esm",
       "imports": [
         {
@@ -3750,25 +3347,20 @@
         },
         {
           "kind": "import-statement",
-          "original": "../review/approval-rules.js",
-          "path": "src/review/approval-rules.ts"
+          "original": "../policy/approval-rules.js",
+          "path": "src/policy/approval-rules.ts"
         },
         {
           "kind": "import-statement",
-          "original": "../review/simple-context.js",
-          "path": "src/review/simple-context.ts"
+          "original": "../policy/files.js",
+          "path": "src/policy/files.ts"
         }
       ]
     },
     "src/local/main.ts": {
-      "bytes": 7095,
+      "bytes": 4332,
       "format": "esm",
       "imports": [
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
         {
           "external": true,
           "kind": "import-statement",
@@ -3801,14 +3393,34 @@
         }
       ]
     },
-    "src/local/review.ts": {
-      "bytes": 1163,
+    "src/policy/approval-rules.ts": {
+      "bytes": 5186,
+      "format": "esm",
+      "imports": []
+    },
+    "src/policy/files.ts": {
+      "bytes": 3206,
       "format": "esm",
       "imports": [
         {
+          "external": true,
           "kind": "import-statement",
-          "original": "../review/simple-review.js",
-          "path": "src/review/simple-review.ts"
+          "path": "node:fs"
+        },
+        {
+          "external": true,
+          "kind": "import-statement",
+          "path": "node:fs/promises"
+        },
+        {
+          "external": true,
+          "kind": "import-statement",
+          "path": "node:path"
+        },
+        {
+          "kind": "import-statement",
+          "original": "../contracts/constitution.js",
+          "path": "src/contracts/constitution.ts"
         }
       ]
     },
@@ -3868,323 +3480,11 @@
           "path": "src/repository/git.ts"
         }
       ]
-    },
-    "src/review/approval-rules.ts": {
-      "bytes": 5186,
-      "format": "esm",
-      "imports": []
-    },
-    "src/review/envelopes.ts": {
-      "bytes": 3462,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "./inputs.js",
-          "path": "src/review/inputs.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./response-schema.js",
-          "path": "src/review/response-schema.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/canonical.js",
-          "path": "src/contracts/canonical.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/plain-json.js",
-          "path": "src/contracts/plain-json.ts"
-        }
-      ]
-    },
-    "src/review/inputs.ts": {
-      "bytes": 12694,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "./response-schema.js",
-          "path": "src/review/response-schema.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../../assets/review-inputs.yaml",
-          "path": "assets/review-inputs.yaml"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:path"
-        },
-        {
-          "kind": "import-statement",
-          "original": "zod",
-          "path": "node_modules/zod/index.js"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/canonical.js",
-          "path": "src/contracts/canonical.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/plain-json.js",
-          "path": "src/contracts/plain-json.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/errors.js",
-          "path": "src/contracts/errors.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/yaml.js",
-          "path": "src/contracts/yaml.ts"
-        }
-      ]
-    },
-    "src/review/internal-error-log.ts": {
-      "bytes": 1859,
-      "format": "esm",
-      "imports": [
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:path"
-        }
-      ]
-    },
-    "src/review/response-schema.ts": {
-      "bytes": 2283,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "../contracts/adjudication.js",
-          "path": "src/contracts/adjudication.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/plain-json.js",
-          "path": "src/contracts/plain-json.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/review.js",
-          "path": "src/contracts/review.ts"
-        }
-      ]
-    },
-    "src/review/rubrics.ts": {
-      "bytes": 5986,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "./inputs.js",
-          "path": "src/review/inputs.ts"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:path"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/canonical.js",
-          "path": "src/contracts/canonical.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/errors.js",
-          "path": "src/contracts/errors.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/rubric.js",
-          "path": "src/contracts/rubric.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/yaml.js",
-          "path": "src/contracts/yaml.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../init/assets.js",
-          "path": "src/init/assets.ts"
-        }
-      ]
-    },
-    "src/review/simple-context.ts": {
-      "bytes": 10257,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "../contracts/plain-json.js",
-          "path": "src/contracts/plain-json.ts"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:child_process"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:path"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:util"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/canonical.js",
-          "path": "src/contracts/canonical.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/config.js",
-          "path": "src/contracts/config.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/constitution.js",
-          "path": "src/contracts/constitution.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/path-claims.js",
-          "path": "src/contracts/path-claims.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../init/assets.js",
-          "path": "src/init/assets.ts"
-        }
-      ]
-    },
-    "src/review/simple-review.ts": {
-      "bytes": 12306,
-      "format": "esm",
-      "imports": [
-        {
-          "kind": "import-statement",
-          "original": "./internal-error-log.js",
-          "path": "src/review/internal-error-log.ts"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:timers/promises"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/adjudication.js",
-          "path": "src/contracts/adjudication.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./inputs.js",
-          "path": "src/review/inputs.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/review.js",
-          "path": "src/contracts/review.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../contracts/simple-review.js",
-          "path": "src/contracts/simple-review.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../dispatch/coordinator.js",
-          "path": "src/dispatch/coordinator.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../dispatch/cli.js",
-          "path": "src/dispatch/cli.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../dispatch/failure-classification.js",
-          "path": "src/dispatch/failure-classification.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../dispatch/routing.js",
-          "path": "src/dispatch/routing.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "../dispatch/workspace.js",
-          "path": "src/dispatch/workspace.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./approval-rules.js",
-          "path": "src/review/approval-rules.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./envelopes.js",
-          "path": "src/review/envelopes.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./rubrics.js",
-          "path": "src/review/rubrics.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "./simple-context.js",
-          "path": "src/review/simple-context.ts"
-        },
-        {
-          "kind": "import-statement",
-          "original": "zod",
-          "path": "node_modules/zod/index.js"
-        }
-      ]
     }
   },
   "outputs": {
     "archflow-local.mjs": {
-      "bytes": 1005842,
+      "bytes": 875147,
       "entryPoint": "src/local/main.ts",
       "exports": [],
       "imports": [
@@ -4211,11 +3511,6 @@
         {
           "external": true,
           "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
           "path": "node:process"
         },
         {
@@ -4231,11 +3526,6 @@
         {
           "external": true,
           "kind": "import-statement",
-          "path": "node:util"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
           "path": "node:child_process"
         },
         {
@@ -4286,11 +3576,6 @@
         {
           "external": true,
           "kind": "import-statement",
-          "path": "node:child_process"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
           "path": "node:fs"
         },
         {
@@ -4306,116 +3591,6 @@
         {
           "external": true,
           "kind": "import-statement",
-          "path": "node:util"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:path"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:timers/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:path"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:path"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:url"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:crypto"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:path"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:path"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:child_process"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:child_process"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:os"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:path"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:path"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
           "path": "node:child_process"
         },
         {
@@ -4432,11 +3607,6 @@
           "external": true,
           "kind": "import-statement",
           "path": "node:path"
-        },
-        {
-          "external": true,
-          "kind": "import-statement",
-          "path": "node:fs/promises"
         },
         {
           "external": true,
@@ -4455,9 +3625,6 @@
         }
       ],
       "inputs": {
-        "assets/review-inputs.yaml": {
-          "bytesInOutput": 8337
-        },
         "node_modules/yaml/dist/compose/compose-collection.js": {
           "bytesInOutput": 3237
         },
@@ -4507,7 +3674,7 @@
           "bytesInOutput": 587
         },
         "node_modules/yaml/dist/doc/Document.js": {
-          "bytesInOutput": 12249
+          "bytesInOutput": 12225
         },
         "node_modules/yaml/dist/doc/anchors.js": {
           "bytesInOutput": 2302
@@ -4522,7 +3689,7 @@
           "bytesInOutput": 5897
         },
         "node_modules/yaml/dist/errors.js": {
-          "bytesInOutput": 2145
+          "bytesInOutput": 2142
         },
         "node_modules/yaml/dist/index.js": {
           "bytesInOutput": 1866
@@ -4531,13 +3698,13 @@
           "bytesInOutput": 576
         },
         "node_modules/yaml/dist/nodes/Alias.js": {
-          "bytesInOutput": 3834
+          "bytesInOutput": 3830
         },
         "node_modules/yaml/dist/nodes/Collection.js": {
-          "bytesInOutput": 5113
+          "bytesInOutput": 5095
         },
         "node_modules/yaml/dist/nodes/Node.js": {
-          "bytesInOutput": 1485
+          "bytesInOutput": 1476
         },
         "node_modules/yaml/dist/nodes/Pair.js": {
           "bytesInOutput": 1343
@@ -4567,7 +3734,7 @@
           "bytesInOutput": 1694
         },
         "node_modules/yaml/dist/parse/cst-visit.js": {
-          "bytesInOutput": 2055
+          "bytesInOutput": 2044
         },
         "node_modules/yaml/dist/parse/cst.js": {
           "bytesInOutput": 2842
@@ -4648,7 +3815,7 @@
           "bytesInOutput": 3470
         },
         "node_modules/yaml/dist/stringify/foldFlowLines.js": {
-          "bytesInOutput": 4070
+          "bytesInOutput": 4048
         },
         "node_modules/yaml/dist/stringify/stringify.js": {
           "bytesInOutput": 4557
@@ -4672,7 +3839,7 @@
           "bytesInOutput": 10960
         },
         "node_modules/yaml/dist/visit.js": {
-          "bytesInOutput": 5559
+          "bytesInOutput": 5527
         },
         "node_modules/zod/index.js": {
           "bytesInOutput": 0
@@ -4693,7 +3860,7 @@
           "bytesInOutput": 6908
         },
         "node_modules/zod/v4/classic/from-json-schema.js": {
-          "bytesInOutput": 16478
+          "bytesInOutput": 16474
         },
         "node_modules/zod/v4/classic/iso.js": {
           "bytesInOutput": 1193
@@ -4717,7 +3884,7 @@
           "bytesInOutput": 924
         },
         "node_modules/zod/v4/core/errors.js": {
-          "bytesInOutput": 4681
+          "bytesInOutput": 4669
         },
         "node_modules/zod/v4/core/index.js": {
           "bytesInOutput": 8866
@@ -4741,13 +3908,13 @@
           "bytesInOutput": 1330
         },
         "node_modules/zod/v4/core/schemas.js": {
-          "bytesInOutput": 65781
+          "bytesInOutput": 65763
         },
         "node_modules/zod/v4/core/to-json-schema.js": {
-          "bytesInOutput": 11379
+          "bytesInOutput": 11365
         },
         "node_modules/zod/v4/core/util.js": {
-          "bytesInOutput": 19838
+          "bytesInOutput": 19833
         },
         "node_modules/zod/v4/core/versions.js": {
           "bytesInOutput": 54
@@ -4759,7 +3926,7 @@
           "bytesInOutput": 4340
         },
         "node_modules/zod/v4/locales/be.js": {
-          "bytesInOutput": 8704
+          "bytesInOutput": 8702
         },
         "node_modules/zod/v4/locales/bg.js": {
           "bytesInOutput": 7825
@@ -4810,7 +3977,7 @@
           "bytesInOutput": 4279
         },
         "node_modules/zod/v4/locales/hy.js": {
-          "bytesInOutput": 8266
+          "bytesInOutput": 8264
         },
         "node_modules/zod/v4/locales/id.js": {
           "bytesInOutput": 3964
@@ -4840,7 +4007,7 @@
           "bytesInOutput": 5145
         },
         "node_modules/zod/v4/locales/lt.js": {
-          "bytesInOutput": 7201
+          "bytesInOutput": 7198
         },
         "node_modules/zod/v4/locales/mk.js": {
           "bytesInOutput": 7000
@@ -4870,7 +4037,7 @@
           "bytesInOutput": 4366
         },
         "node_modules/zod/v4/locales/ru.js": {
-          "bytesInOutput": 8990
+          "bytesInOutput": 8988
         },
         "node_modules/zod/v4/locales/sl.js": {
           "bytesInOutput": 4022
@@ -4911,26 +4078,17 @@
         "node_modules/zod/v4/locales/zh-TW.js": {
           "bytesInOutput": 4609
         },
-        "src/contracts/adjudication.ts": {
-          "bytesInOutput": 2326
-        },
         "src/contracts/canonical.ts": {
-          "bytesInOutput": 1955
+          "bytesInOutput": 1448
         },
         "src/contracts/config.ts": {
-          "bytesInOutput": 6335
+          "bytesInOutput": 4519
         },
         "src/contracts/constitution.ts": {
-          "bytesInOutput": 3028
-        },
-        "src/contracts/dispatch-failure.ts": {
-          "bytesInOutput": 284
-        },
-        "src/contracts/dispatch-usage.ts": {
-          "bytesInOutput": 433
+          "bytesInOutput": 3013
         },
         "src/contracts/errors.ts": {
-          "bytesInOutput": 7913
+          "bytesInOutput": 3892
         },
         "src/contracts/evidence.ts": {
           "bytesInOutput": 1223
@@ -4939,106 +4097,46 @@
           "bytesInOutput": 2244
         },
         "src/contracts/plain-json.ts": {
-          "bytesInOutput": 4129
-        },
-        "src/contracts/review.ts": {
-          "bytesInOutput": 389
-        },
-        "src/contracts/rubric.ts": {
-          "bytesInOutput": 975
-        },
-        "src/contracts/simple-review.ts": {
-          "bytesInOutput": 4347
-        },
-        "src/contracts/trust.ts": {
-          "bytesInOutput": 253
+          "bytesInOutput": 4105
         },
         "src/contracts/yaml.ts": {
           "bytesInOutput": 1571
         },
-        "src/dispatch/antigravity-output.ts": {
-          "bytesInOutput": 3142
-        },
-        "src/dispatch/cli.ts": {
-          "bytesInOutput": 25055
-        },
-        "src/dispatch/coordinator.ts": {
-          "bytesInOutput": 4617
-        },
-        "src/dispatch/failure-classification.ts": {
-          "bytesInOutput": 4237
-        },
-        "src/dispatch/process.ts": {
-          "bytesInOutput": 7792
-        },
-        "src/dispatch/routing.ts": {
-          "bytesInOutput": 5058
-        },
-        "src/dispatch/usage-log.ts": {
-          "bytesInOutput": 1571
-        },
-        "src/dispatch/usage.ts": {
-          "bytesInOutput": 3171
-        },
-        "src/dispatch/workspace.ts": {
-          "bytesInOutput": 10547
-        },
         "src/init/assets.ts": {
-          "bytesInOutput": 6521
+          "bytesInOutput": 6519
         },
         "src/init/constitution.ts": {
-          "bytesInOutput": 2727
+          "bytesInOutput": 2717
         },
         "src/init/diagnostics.ts": {
-          "bytesInOutput": 3854
+          "bytesInOutput": 1384
         },
         "src/init/index.ts": {
-          "bytesInOutput": 2084
+          "bytesInOutput": 2081
         },
         "src/init/legacy-registration-cleanup.ts": {
-          "bytesInOutput": 4798
+          "bytesInOutput": 4743
         },
         "src/local/commands.ts": {
-          "bytesInOutput": 1304
+          "bytesInOutput": 749
         },
         "src/local/config.ts": {
-          "bytesInOutput": 11441
+          "bytesInOutput": 11357
         },
         "src/local/main.ts": {
-          "bytesInOutput": 6278
+          "bytesInOutput": 3748
         },
-        "src/local/review.ts": {
-          "bytesInOutput": 493
+        "src/policy/approval-rules.ts": {
+          "bytesInOutput": 2379
+        },
+        "src/policy/files.ts": {
+          "bytesInOutput": 2509
         },
         "src/repository/git.ts": {
-          "bytesInOutput": 5472
+          "bytesInOutput": 5453
         },
         "src/repository/identity.ts": {
-          "bytesInOutput": 3568
-        },
-        "src/review/approval-rules.ts": {
-          "bytesInOutput": 2391
-        },
-        "src/review/envelopes.ts": {
-          "bytesInOutput": 1563
-        },
-        "src/review/inputs.ts": {
-          "bytesInOutput": 10836
-        },
-        "src/review/internal-error-log.ts": {
-          "bytesInOutput": 737
-        },
-        "src/review/response-schema.ts": {
-          "bytesInOutput": 1434
-        },
-        "src/review/rubrics.ts": {
-          "bytesInOutput": 3368
-        },
-        "src/review/simple-context.ts": {
-          "bytesInOutput": 9017
-        },
-        "src/review/simple-review.ts": {
-          "bytesInOutput": 9975
+          "bytesInOutput": 3552
         }
       }
     }

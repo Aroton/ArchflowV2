@@ -114,9 +114,9 @@ export async function smokeReleasePayload(payloadRoot) {
     assert.deepEqual({ code: help.code, signal: help.signal }, { code: 0, signal: null }, help.stderr);
     assert.equal(help.stderr, "", "help emitted diagnostics");
     assert.match(help.stdout, /usage: archflow-local <command>/u);
-    assert.match(help.stdout, /^ {2}init {2,}no payload$/mu);
-    assert.match(help.stdout, /^ {2}review {2,}payload /mu);
-    assert.match(help.stdout, /^ {2}config {2,}no payload$/mu);
+    assert.match(help.stdout, /^ {2}init /mu);
+    assert.match(help.stdout, /^ {2}config /mu);
+    assert.doesNotMatch(help.stdout, /\breview\b/u, "the retired review command must not be listed");
 
     const repository = join(temporaryRoot, "repository");
     await mkdir(repository);

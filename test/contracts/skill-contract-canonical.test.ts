@@ -66,6 +66,7 @@ const retiredHelperChoreography = [
   "archflow-local gate-preview",
   "archflow-local commit",
   "archflow-local status",
+  "archflow-local review",
   "staged.reference",
 ] as const;
 

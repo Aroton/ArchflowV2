@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import { runInit, type InitReport } from "../../src/init/index.js";
 
-const fixture = fileURLToPath(new URL("../fixtures/init/fake-host-cli.mjs", import.meta.url));
 /** The `.archflow/config.yaml` an earlier init copied from the template it shipped then. */
 const legacyConfig = fileURLToPath(new URL("../fixtures/foundation/config/legacy-template.yaml", import.meta.url));
 const git = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
@@ -39,11 +38,6 @@ async function sandbox(): Promise<Sandbox> {
   await mkdir(bin);
   await writeFile(join(bin, "git"), `#!/bin/sh\nexec "${git}" "$@"\n`);
   await chmod(join(bin, "git"), 0o755);
-  for (const adapter of ["claude", "codex"] as const) {
-    const launcher = join(bin, adapter);
-    await writeFile(launcher, `#!/bin/sh\nFAKE_HOST_ADAPTER=${adapter} exec "${process.execPath}" "${fixture}" "$@"\n`);
-    await chmod(launcher, 0o755);
-  }
   execFileSync(git, ["-c", "init.defaultBranch=main", "init", "-q"], { cwd: repository });
   vi.stubEnv("PATH", bin);
   vi.stubEnv("HOME", home);
@@ -100,9 +94,7 @@ describe("init legacy registration cleanup", () => {
       left_alone: [],
     });
     expect(await exists(path)).toBe(false);
-    expect(report.diagnostics.claude.version).toBe("2.1.220");
-    expect(report.diagnostics.codex.version).toBe("0.146.0");
-    expect(report.diagnostics.limitations.join(" ")).toContain("best-effort");
+    expect(report.diagnostics.ignored_generated_assets).toEqual([]);
   });
 
   it("removes only the archflow server and keeps every other server and key", async () => {

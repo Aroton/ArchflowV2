@@ -2,11 +2,11 @@
 
 Each numbered Markdown file is one repository-wide policy rule. Shipped rules live in `default/`; repository-specific rules and replacements live in `custom/`. YAML frontmatter carries its stable identity and positive version; the prose body is the normative rule text. Rule IDs are append-only across approved revisions: change content or status only with a higher version, deprecate instead of deleting, and never reactivate a deprecated ID.
 
-`archflow-local review` reads these files, together with `.archflow/config.yaml`, from the repository being reviewed. There is no pinning: a change to the rules or the config takes effect for the next review.
+The constitution adjudicator, a reviewer sub-agent that `/archflow-run-forge` spawns for the plan and each milestone and `/archflow-counter-review` spawns for a standalone review, judges the work against these files; `archflow-local config` reads them, together with `.archflow/config.yaml`, from the repository's working tree. There is no pinning: a change to the rules or the config takes effect for the next review.
 
 ## Automated review and human review
 
-Every active rule receives automated compliance review, whether or not it has a `review_trigger`. The rule body tells the AI what must remain true. The optional `review_trigger` is specifically a **human-review trigger**: when its condition matches, the review reports it in `human_review_reasons` and the caller must take that to a human. It does not turn automated review on or off.
+Every active rule receives automated compliance review, whether or not it has a `review_trigger`. The rule body tells the AI what must remain true. The optional `review_trigger` is specifically a **human-review trigger**: when its condition matches, the adjudicator reports it as a human-review row and the skill must take that to a human. It does not turn automated review on or off.
 
 | Rule configuration | Automated review | Human review |
 | --- | --- | --- |

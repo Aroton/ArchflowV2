@@ -1,5 +1,6 @@
-# Counter-review rubric for plan review.
-# `archflow-local review` loads it fresh and strictly validated; criterion order is digest-significant.
+# Rubric for plan review.
+# Every plan reviewer ArchFlow spawns reads this file as its review criteria: the
+# plan reviewer in /archflow-run-forge and a plan-stage /archflow-counter-review.
 # See README.md for editing and installation rules.
 rubric_id: simple-plan-v1
 schema_version: "1"

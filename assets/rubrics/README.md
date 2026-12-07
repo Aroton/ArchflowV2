@@ -1,31 +1,28 @@
 # Review rubrics
 
-Counter-review rubrics for standalone work. `archflow-local review` selects the file
-for the stage under review, reads it fresh from the installed bundle on every
-review, and strictly validates it before use.
+The review criteria every reviewer ArchFlow spawns reads. `archflow-local config` reports the installed path of
+each file, and the `/archflow-run-forge` resolver (`prepare-spawn.mjs resolve`) puts the file for the stage under
+review into the reviewer's spawn `files`. The same resolver serves `/archflow-run-forge` and
+`/archflow-counter-review`, so a run's reviewers and a standalone counter-review judge by the same criteria.
 
-| File | Review subject | `rubric_id` |
+| File | Review subject | Read by |
 | --- | --- | --- |
-| `simple-plan.yaml` | plan stage | `simple-plan-v1` |
-| `implementation.yaml` | implementation stage | `implementation-v1` |
+| `simple-plan.yaml` | plan stage | the run's plan reviewer; a plan-stage counter-review |
+| `implementation.yaml` | implementation stage | Reviewer 1 and Reviewer 2, in a run and in a counter-review |
 
 ## Review intent
 
 These criteria are focus guidance for real, evidence-backed review—not speculative
 edge-case hunting or coverage padding. Use plans as context for intent and
 constraints, not as a checklist or a whitelist of possible defects. Inspect
-existing code, tests, and baseline-vs-primary diffs before claiming behavior or
-verification is missing. Extra coverage needs a concrete, realistic undetected
-failure; equivalent behavioral evidence is sufficient. Test correctness (broken,
+existing code, tests, and the diff before claiming behavior or verification is
+missing. Extra coverage needs a concrete, realistic undetected failure;
+equivalent behavioral evidence is sufficient. Test correctness (broken,
 vacuous, circular, over-mocked, flaky, or weakened/deleted pre-existing tests,
 and missing tests on core behavior or real boundaries) is separated from test
 hygiene (useless, redundant, brittle, or needlessly slow tests, answered with
-the test to remove or the cheaper equivalent). Structure and test-hygiene are
-non-blocking advice labeled `[structure]` and `[test-hygiene]`, kept apart from
-defects so advisory notes alone return `no_issues_found` while still reaching
-the caller in `feedback`. Free-form reports need no finding taxonomy, special
-IDs, or agreement on every suggestion. The producer resolves supported material
-concerns and finishes when none remain.
+the test to remove or the cheaper equivalent). Structure and test hygiene are
+advice, kept apart from defects.
 
 Plan review judges what makes a good plan: fidelity to the ask, real approach
 and security/scaling/assumption risks, feasibility and compatibility against
@@ -40,28 +37,19 @@ compatibility, anti-shortcut integrity, verification evidence, test correctness,
 and non-blocking structure/proportion and test-hygiene advice; implementation
 notes and raw logs are supporting evidence when provided.
 
-The shared reviewer prompt carries this standard to every assigned role. Each
-criterion's `blocking` flag defines when the reviewer reports `issues_found`
-(any supported `blocking: true` finding) versus `no_issues_found` (when only
-`blocking: false` advisory observations or no concerns remain), without turning
-rubric fields into finding-level verdicts or completion authority.
+A criterion marked `blocking: true` is one whose supported failure is a defect
+the work must fix; `blocking: false` criteria are advice. Reviewers report in the
+findings format of the review contract (`skill-resources/arch-plan/REVIEW.md`),
+which sets the severities.
 
 ## Editing rules
 
 - **Edits take effect on an explicitly requested install.** Refresh the tracked
-  release payload and its asset manifest before installing; rubric text itself
-  is read at runtime and is not cached. Never update shared installations
-  without the user’s per-action request.
-- `rubric_id` must match the table above (the review refuses a file whose id
-  does not match its selected stage) and is excluded from the rubric digest.
-- Criterion order is significant. The rubric digest and the review contract
-  both depend on it; keep `schema_version` quoted (`"1"`) so YAML parses it as
-  a string.
-- `counter-reviewer` receives every criterion in the stage rubric — including
-  `test-strategy` and `structure` for plans, and `verification-evidence`,
-  `test-correctness`, `structure`, and `test-hygiene` for implementation.
-- A missing or invalid file fails the review closed with `CONFIG_INVALID`,
-  naming the file — there is no silent fallback to a previous rubric.
+  release payload and its asset manifest (`release:stage` → `release:check` →
+  `release:write`) before installing. Never update shared installations
+  without the user's per-action request.
+- Keep `schema_version` quoted (`"1"`) so YAML parses it as a string.
+- `archflow-local config` fails with `CONFIG_INVALID` when either file is
+  missing from the installed bundle; there is no fallback rubric.
 - These files ship in the install bundle and are never scaffolded into target
-  repositories. The active rubric is read-only to the producer, who cannot
-  substitute their own.
+  repositories.

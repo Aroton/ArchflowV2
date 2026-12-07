@@ -32,20 +32,18 @@ function expectPreflightedBoundary(
 }
 
 describe("model routing configuration", () => {
-  it("accepts only role and phase model/effort selection", async () => {
+  it("accepts run routes and approval rules", async () => {
     const config = parseConfigYaml(await fixture("config/valid.yaml"));
-    const cr = config.overrides?.design?.["counter-reviewer"];
-    expect(Array.isArray(cr) ? cr[0]?.effort : cr?.effort).toBe("xhigh");
+    expect(config.run && isForgeRunConfig(config.run) ? config.run.roles?.["reviewer-1"]?.effort : undefined).toBe("xhigh");
+    expect(config.approval_rules?.subjects).toEqual(["phase-design"]);
   });
 
-  it("accepts the retired producer role on read and rejects unknown roles still", () => {
-    // Configs pinned before the producer role was removed round-trip unchanged; the key is
-    // accepted and ignored because the producer is the connected host, never a config role.
-    const retired = parseConfigYaml('schema_version: "1"\nroles:\n  producer:\n    model: gpt-example\n    effort: high\n  counter-reviewer:\n    model: claude-example\n    effort: high\n');
-    expect(retired.roles.producer).toMatchObject({ model: "gpt-example", effort: "high" });
-    expect(() => parseConfigYaml(JSON.stringify({
-      schema_version: "1", roles: { prodcer: { model: "example", effort: "high" } },
-    }))).toThrow();
+  it("accepts the retired standalone review routing on read, with any value, and rejects unknown top-level keys still", () => {
+    // Configs written before the standalone review was retired keep parsing; nothing reads these keys any more.
+    const retired = parseConfigYaml('schema_version: "1"\nroles:\n  counter-reviewer:\n    model: claude-example\n    effort: high\nproducers:\n  codex: {}\noverrides: anything\n');
+    expect(retired.roles).toEqual({ "counter-reviewer": { model: "claude-example", effort: "high" } });
+    expect(retired.overrides).toBe("anything");
+    expect(() => parseConfigYaml(JSON.stringify({ schema_version: "1", prodcers: {} }))).toThrow();
   });
 
   it("rejects repository and model-family authority", async () => {
@@ -53,33 +51,28 @@ describe("model routing configuration", () => {
     expect(() => parseConfigYaml(source)).toThrow();
   });
 
-  it("rejects task, host, unknown role, and unknown phase keys", () => {
-    const route = { model: "example", effort: "high" };
+  it("rejects task and host keys", () => {
     for (const invalid of [
-      { schema_version: "1", task: "other", roles: {} },
-      { schema_version: "1", host: "codex", roles: {} },
-      { schema_version: "1", roles: { reviewer: route } },
-      { schema_version: "1", roles: {}, overrides: { release: { "counter-reviewer": route } } },
+      { schema_version: "1", task: "other" },
+      { schema_version: "1", host: "codex" },
     ]) expect(() => parseConfigYaml(JSON.stringify(invalid))).toThrow();
   });
 
   describe("orchestrated run routing", () => {
     const step = { cli: "codex", model: "gpt-6.2-sol", effort: "medium" };
-    const parseRun = (run: unknown) => parseConfigV1({ schema_version: "1", roles: {}, run });
+    const parseRun = (run: unknown) => parseConfigV1({ schema_version: "1", run });
 
-    it("parses forge roles with escalate and compaction, keeping standalone keys", () => {
+    it("parses forge roles with escalate and compaction beside approval rules", () => {
       const run = {
         roles: { implementer: { ...step, cli: "claude", escalate: [{ ...step, effort: "high" }] }, adjudicator: step },
         compaction: { default: { max_percent: 60 }, models: { "gpt-6.2-sol": { max_tokens: 200000 } } },
       };
       const config = parseConfigV1({
-        schema_version: "1", roles: {}, run,
-        producers: { claude: { adjudicator: { model: "x", effort: "high" } } },
+        schema_version: "1", run,
         approval_rules: { subjects: ["phase-impl"], content: [] },
       });
       expect(config.run).toEqual(run);
       expect(config.run && isForgeRunConfig(config.run)).toBe(true);
-      expect(config.producers?.claude?.adjudicator).toEqual({ model: "x", effort: "high" });
       expect(parseRun({ roles: { orchestrator: step } }).run).toEqual({ roles: { orchestrator: step } });
       expect(parseRun({ compaction: { default: { max_tokens: 1 } } }).run).toEqual({ compaction: { default: { max_tokens: 1 } } });
       for (const role of FORGE_RUN_ROLES) expect(() => parseRun({ roles: { [role]: step } })).not.toThrow();

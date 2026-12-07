@@ -1,17 +1,15 @@
 import { z } from "zod";
 import { isDeepStrictEqual } from "node:util";
 
-import { REPOSITORY_NAME_PATTERN } from "./config.js";
-import { safeCodeV1Schema, safeIdV1Schema, safeIntegerV1Schema, safeVersionV1Schema, sha256DigestV1Schema } from "./evidence.js";
+import { safeCodeV1Schema, safeIntegerV1Schema, safeVersionV1Schema, sha256DigestV1Schema } from "./evidence.js";
 import { assertPlainJson } from "./plain-json.js";
-import { ADAPTER_IDS, MODEL_FAMILIES } from "./review.js";
 
-export type ErrorOwner = "contracts" | "config" | "repository" | "routing" | "dispatch";
+export type ErrorOwner = "contracts" | "config" | "repository";
 export interface StrictParameterParser<P extends Readonly<Record<string, unknown>>> { readonly parse: (value: unknown) => P }
 export interface ErrorDefinition<P extends Readonly<Record<string, unknown>>, O extends ErrorOwner, R extends boolean, A extends string> { readonly owner: O; readonly retryable: R; readonly parameter_parser: StrictParameterParser<P>; readonly action: A }
 export type CompleteErrorRegistry<C extends string, O extends ErrorOwner> = Readonly<{ [K in C]: ErrorDefinition<Readonly<Record<string, unknown>>, O, boolean, string> }>;
 
-export type ProjectErrorCode = "CONTRACT_INVALID" | "CONFIG_INVALID" | "CONFIG_MODEL_UNSUPPORTED" | "CONFIG_FAMILY_UNSUPPORTED" | "REPOSITORY_NOT_FOUND" | "REPOSITORY_VIEW_UNAVAILABLE" | "UNSUPPORTED_HOST" | "UNSUPPORTED_MODEL" | "FAMILY_MISMATCH" | "CLI_VERSION_UNSUPPORTED" | "AUTH_UNAVAILABLE" | "CLI_MISSING" | "RATE_LIMITED" | "TIMEOUT" | "CANCELLED" | "MODEL_OUTPUT_INVALID" | "IO_ERROR" | "OUTPUT_OVERFLOW" | "PROCESS_FAILED";
+export type ProjectErrorCode = "CONTRACT_INVALID" | "CONFIG_INVALID" | "REPOSITORY_NOT_FOUND" | "IO_ERROR";
 
 /**
  * Every schema instance a generated document registers under `$defs` must be unique to that
@@ -25,21 +23,11 @@ export type ProjectErrorCode = "CONTRACT_INVALID" | "CONFIG_INVALID" | "CONFIG_M
 const documentScoped = <T extends z.ZodType>(schema: T): T => schema.clone(schema.def) as unknown as T;
 
 const digest = documentScoped(sha256DigestV1Schema);
-const id = documentScoped(safeIdV1Schema);
 const code = documentScoped(safeCodeV1Schema);
 const version = documentScoped(safeVersionV1Schema);
 const integer = documentScoped(safeIntegerV1Schema);
-const adapter = z.enum(ADAPTER_IDS);
-const family = z.enum(MODEL_FAMILIES);
-const repositoryName = z.union([z.literal("primary"), z.string().regex(REPOSITORY_NAME_PATTERN)]);
 const object = <T extends z.ZodRawShape>(shape: T) => z.object(shape).strict();
-const adapterAttempt = { adapter, attempt: integer } as const;
 const validationIssues = z.array(z.string().min(1).max(256)).min(1).max(5);
-
-// Shared single instances so the generated schema emits one `$defs` entry with `$ref`s at each
-// use site, mirroring the def layout the hand-written document established.
-const adapterOnlyParams = object({ adapter });
-const adapterAttemptParams = object(adapterAttempt);
 
 /**
  * Bounded projection of a rejected input's validation failure into diagnostic parameters. The
@@ -72,11 +60,8 @@ export function describeValidationIssues(error: unknown): string[] | undefined {
 const PROJECT_PARAMETER_SCHEMAS = {
   CONTRACT_INVALID: object({ issue_code: code, schema_version: version.optional(), issues: validationIssues.optional() }),
   CONFIG_INVALID: object({ issue_code: code, issues: validationIssues.optional() }),
-  CONFIG_MODEL_UNSUPPORTED: object({ model: id }), CONFIG_FAMILY_UNSUPPORTED: object({ family: id }),
-  REPOSITORY_NOT_FOUND: object({ repository_candidate_digest: digest }), REPOSITORY_VIEW_UNAVAILABLE: object({ repository_name: repositoryName }),
-  UNSUPPORTED_HOST: object({ host: id }), UNSUPPORTED_MODEL: object({ model: id }), FAMILY_MISMATCH: object({ expected_family: family, observed_family: family }),
-  CLI_VERSION_UNSUPPORTED: object({ adapter, version }), AUTH_UNAVAILABLE: adapterOnlyParams, CLI_MISSING: adapterOnlyParams,
-  RATE_LIMITED: object({ ...adapterAttempt, reason: z.literal("session-limit").optional() }), TIMEOUT: object({ ...adapterAttempt, limit_ms: integer, origin: z.literal("cli").optional() }), CANCELLED: object({ source: z.enum(["client"]), attempt: integer }), MODEL_OUTPUT_INVALID: object({ ...adapterAttempt, issue_code: code }), IO_ERROR: object({ operation: code, attempt: integer }), OUTPUT_OVERFLOW: object({ adapter, byte_count: integer, byte_cap: integer }), PROCESS_FAILED: object({ adapter, exit_class: code }),
+  REPOSITORY_NOT_FOUND: object({ repository_candidate_digest: digest }),
+  IO_ERROR: object({ operation: code, attempt: integer }),
 } as const satisfies Record<ProjectErrorCode, z.ZodType<Readonly<Record<string, unknown>>>>;
 
 function parser<P extends Readonly<Record<string, unknown>>>(schema: z.ZodType<P>): StrictParameterParser<P> { return Object.freeze({ parse(value: unknown): P { assertPlainJson(value, "error parameters"); return schema.parse(value); } }); }
@@ -84,10 +69,9 @@ function defineError<P extends Readonly<Record<string, unknown>>, O extends Erro
 
 export const PROJECT_ERROR_DEFINITIONS = Object.freeze({
   CONTRACT_INVALID: defineError("contracts", false, PROJECT_PARAMETER_SCHEMAS.CONTRACT_INVALID, "correct-contract"),
-  CONFIG_INVALID: defineError("config", false, PROJECT_PARAMETER_SCHEMAS.CONFIG_INVALID, "repair-config"), CONFIG_MODEL_UNSUPPORTED: defineError("config", false, PROJECT_PARAMETER_SCHEMAS.CONFIG_MODEL_UNSUPPORTED, "select-supported-model"), CONFIG_FAMILY_UNSUPPORTED: defineError("config", false, PROJECT_PARAMETER_SCHEMAS.CONFIG_FAMILY_UNSUPPORTED, "select-supported-family"),
-  REPOSITORY_NOT_FOUND: defineError("repository", false, PROJECT_PARAMETER_SCHEMAS.REPOSITORY_NOT_FOUND, "open-repository"), REPOSITORY_VIEW_UNAVAILABLE: defineError("repository", true, PROJECT_PARAMETER_SCHEMAS.REPOSITORY_VIEW_UNAVAILABLE, "repair-repository-view-and-resume"),
-  UNSUPPORTED_HOST: defineError("routing", false, PROJECT_PARAMETER_SCHEMAS.UNSUPPORTED_HOST, "select-supported-host"), UNSUPPORTED_MODEL: defineError("routing", false, PROJECT_PARAMETER_SCHEMAS.UNSUPPORTED_MODEL, "select-supported-model"), FAMILY_MISMATCH: defineError("routing", false, PROJECT_PARAMETER_SCHEMAS.FAMILY_MISMATCH, "select-correct-family"), CLI_VERSION_UNSUPPORTED: defineError("dispatch", false, PROJECT_PARAMETER_SCHEMAS.CLI_VERSION_UNSUPPORTED, "upgrade-cli"), AUTH_UNAVAILABLE: defineError("dispatch", false, PROJECT_PARAMETER_SCHEMAS.AUTH_UNAVAILABLE, "repair-authentication"), CLI_MISSING: defineError("dispatch", false, PROJECT_PARAMETER_SCHEMAS.CLI_MISSING, "install-cli"),
-  RATE_LIMITED: defineError("dispatch", true, PROJECT_PARAMETER_SCHEMAS.RATE_LIMITED, "retry-after-backoff"), TIMEOUT: defineError("dispatch", true, PROJECT_PARAMETER_SCHEMAS.TIMEOUT, "retry-unchanged-attempt"), CANCELLED: defineError("dispatch", true, PROJECT_PARAMETER_SCHEMAS.CANCELLED, "restart-child-attempt"), MODEL_OUTPUT_INVALID: defineError("dispatch", true, PROJECT_PARAMETER_SCHEMAS.MODEL_OUTPUT_INVALID, "retry-unchanged-attempt"), IO_ERROR: defineError("dispatch", true, PROJECT_PARAMETER_SCHEMAS.IO_ERROR, "retry-unchanged-attempt"), OUTPUT_OVERFLOW: defineError("dispatch", false, PROJECT_PARAMETER_SCHEMAS.OUTPUT_OVERFLOW, "reduce-output"), PROCESS_FAILED: defineError("dispatch", false, PROJECT_PARAMETER_SCHEMAS.PROCESS_FAILED, "repair-before-fresh-attempt"),
+  CONFIG_INVALID: defineError("config", false, PROJECT_PARAMETER_SCHEMAS.CONFIG_INVALID, "repair-config"),
+  REPOSITORY_NOT_FOUND: defineError("repository", false, PROJECT_PARAMETER_SCHEMAS.REPOSITORY_NOT_FOUND, "open-repository"),
+  IO_ERROR: defineError("repository", true, PROJECT_PARAMETER_SCHEMAS.IO_ERROR, "retry-unchanged-attempt"),
 } as const satisfies CompleteErrorRegistry<ProjectErrorCode, ErrorOwner>);
 
 export type ProjectErrorDefinitionByCode = typeof PROJECT_ERROR_DEFINITIONS;
@@ -124,7 +108,7 @@ export function parseProjectError(value: unknown): ProjectError { return parseSe
 export const internalErrorSchemaTables = Object.freeze({
   project: Object.freeze({
     parameters: PROJECT_PARAMETER_SCHEMAS,
-    primitives: Object.freeze({ digest, id, code, version, integer, adapter, family }),
-    shared: Object.freeze({ validationIssues, adapterOnly: adapterOnlyParams, adapterAttempt: adapterAttemptParams }),
+    primitives: Object.freeze({ digest, code, version, integer }),
+    shared: Object.freeze({ validationIssues }),
   }),
 });

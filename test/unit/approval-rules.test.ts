@@ -7,7 +7,7 @@ import {
   contentRuleMatches,
   evaluateApprovalRules,
   globPatternMatches,
-} from "../../src/review/approval-rules.js";
+} from "../../src/policy/approval-rules.js";
 
 /**
  * The pure approval-rule evaluator: subject triggers, content rules over changed paths, the pinned

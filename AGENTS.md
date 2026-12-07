@@ -5,7 +5,7 @@ A lightweight, human-centered development workflow for Claude Code, Codex, and G
 ## Repository Structure
 
 - `skills/` holds the portable Agent Skills. `skill-resources/arch-plan/` holds the shared templates and contracts. The installer copies the skills to each client's skill-discovery directory and includes a local copy of those resources with `archflow-run-forge` and `archflow-compact`.
-- `src/` holds the `archflow-local` CLI: `review` (the counter-review), `init` (the repository scaffold) and `config` (the read-only report of the routing, policy and approval checks an orchestrated run reads). `dist/` is the tracked offline bundle the installer ships; `assets/` holds the shipped config template, constitution rules, and rubrics.
+- `src/` holds the `archflow-local` CLI: `init` (the repository scaffold) and `config` (the read-only report of the routing, policy and approval checks a skill reads before it spawns a sub-agent). It launches no model; Archforge starts every sub-agent. `dist/` is the tracked offline bundle the installer ships; `assets/` holds the shipped config template, constitution rules, and rubrics.
 - `PURPOSE.md` says what ArchFlow is trying to accomplish and how to measure it, with no mechanism. It is written by the maintainer, not produced by `/archflow-explore`.
 - `docs/` holds the maintained documentation set (see Documentation); `test/` holds the vitest suites.
 
@@ -18,11 +18,11 @@ The canonical set contains six skills:
 | `/archflow-init` | Scaffold `.archflow/config.yaml` and the constitution by running `archflow-local init`, and clean up registrations older versions left |
 | `/archflow-constitution` | Explain and configure repository-owned constitution rules |
 | `/archflow-explore` | Explore codebase, produce or refresh the maintained `docs/` documentation set |
-| `/archflow-counter-review [model]` | Run a standalone cross-model counter-review of the working tree or a plan via `archflow-local review`, optionally targeting a specific model or shorthand (e.g. `sol-6.2`, `astra-6.2`, `opus`, `fable`, `hydrogen`, `neon`) |
+| `/archflow-counter-review [model]` | Run a standalone cross-model counter-review of the working tree or a plan with fresh reviewer sub-agents spawned through Archforge, optionally targeting a specific model or shorthand (e.g. `sol-6.2`, `astra-6.2`, `opus`, `fable`, `hydrogen`, `neon`) |
 | `/archflow-run-forge <name> [ask]` | Plan a large job once, then orchestrate it from Claude Code, Codex or Antigravity inside an Archforge session, with per-task Archforge sub-agents, worktrees, cross-family review sized to each task's risk, and in-session context compaction; markdown state |
 | `/archflow-compact [name] [--ship]` | Compact a run's finished milestones, stale artifacts, and generated agents in place, or prepare a Ship & Continue reset from any host |
 
-In Claude Code and Antigravity, invoke skills with `/` (e.g. `/archflow-init`). In Codex, invoke the same skill names with `$` instead of `/`: `$archflow-init`, `$archflow-constitution`, `$archflow-explore`, `$archflow-counter-review`, `$archflow-run-forge`, and `$archflow-compact`. `/archflow-run-forge` works the same from all three clients, but only in a chat the Archforge daemon started, which provides its sub-agent and context-compaction tools; elsewhere it says so and stops. It replaced the older Claude Code-only orchestration skill, which `install.sh` removes from older installs file by file, keeping anything it did not ship unchanged.
+In Claude Code and Antigravity, invoke skills with `/` (e.g. `/archflow-init`). In Codex, invoke the same skill names with `$` instead of `/`: `$archflow-init`, `$archflow-constitution`, `$archflow-explore`, `$archflow-counter-review`, `$archflow-run-forge`, and `$archflow-compact`. `/archflow-run-forge` and `/archflow-counter-review` work the same from all three clients, but only in a chat the Archforge daemon started, which provides their sub-agent tools (and the run's context compaction); elsewhere they say so and stop. `/archflow-run-forge` replaced the older Claude Code-only orchestration skill, which `install.sh` removes from older installs file by file, keeping anything it did not ship unchanged.
 
 ## When ArchFlow applies
 
@@ -32,11 +32,11 @@ A run is markdown-driven: its state lives in `.archflow/runs/<name>/` and git, a
 
 ## How It Works
 
-Working files live in `.archflow/`. `config.yaml` (reviewer routing, approval rules, and the `run` routes each orchestrated role spawns on) and `constitution/` (policy rules) are what `archflow-local review` and `archflow-local config` read; the run skill's `scripts/prepare-spawn.mjs` turns `config`'s answer into Archforge spawns, and a run keeps its own files under `runs/`. Run directories and the run's generated agents in `.claude/agents/` are working files: tracked in git during development to preserve progress across sessions, removed before a PR by the run's `shared/scripts/cleanup.sh`, which the orchestrator runs when the human says to.
+Working files live in `.archflow/`. `config.yaml` (the `run.roles` routes every spawned sub-agent runs on, compaction thresholds, and approval rules) and `constitution/` (policy rules) are what `archflow-local config` reads; the run skill's `scripts/prepare-spawn.mjs` turns `config`'s answer into Archforge spawns for `/archflow-run-forge` and `/archflow-counter-review`, and a run keeps its own files under `runs/`. Run directories and the run's generated agents in `.claude/agents/` are working files: tracked in git during development to preserve progress across sessions, removed before a PR by the run's `shared/scripts/cleanup.sh`, which the orchestrator runs when the human says to.
 
 ```
 .archflow/
-  config.yaml                 # Reviewer routing, approval rules, run routes
+  config.yaml                 # Run routes (run.roles), compaction, approval rules
   constitution/               # Repository-owned policy rules
     default/                  # Shipped rules, refreshed by init --force
     custom/                   # Repository rules and same-ID replacements
@@ -51,7 +51,7 @@ Working files live in `.archflow/`. `config.yaml` (reviewer routing, approval ru
       BRIEF.md                # Reference-and-validation brief for every reviewer and counter-review
       reviews/                # Active-milestone decision-only review files (compacted when completed)
       research/               # Persisted research (stale files compacted on milestone completion)
-      packets/                # Per-task packets, tree ids, counter-review inputs (gitignored)
+      packets/                # Per-task packets and tree ids (gitignored)
       worktrees.tsv           # Task worktree paths and release status
       worktrees/              # Task worktrees and scratch review worktrees (gitignored)
 ```
@@ -82,13 +82,11 @@ docs/
   DEPENDENCIES.md          # dependency surface and toolchain
   TESTING.md               # test layout and validation matrix
   LIMITATIONS.md           # honest reliability/security boundaries
-  workflow/SKILLS.md       # the six skills
-  mcp/DISPATCH.md          # child reviewer dispatch, sandbox, repo views
-  cli/COMMANDS.md          # archflow-local review, init and config
-  review/COUNTER-REVIEW.md # dispatch envelopes, review flow, constitution review, waivers
+  workflow/SKILLS.md       # the six skills, counter-review and orchestration
+  cli/COMMANDS.md          # archflow-local init and config
 ```
 
-**Keep these current.** When a change alters behavior these pages describe — a command, an envelope rule, a routing or sandbox rule, a trust boundary — update the affected caps-named page in the same change. They are written for humans auditing the system: plain language, the *why* behind each part, mermaid diagrams; not API references.
+**Keep these current.** When a change alters behavior these pages describe — a command, a routing or approval rule, how a skill spawns or reviews, a trust boundary — update the affected caps-named page in the same change. They are written for humans auditing the system: plain language, the *why* behind each part, mermaid diagrams; not API references.
 
 ## Engineering Priorities
 
@@ -131,7 +129,8 @@ Within an orchestrated plan, these human trust boundaries are hard rules:
 
 Everything else is a default, not a rule:
 
-- The session running a skill is the orchestrator: conversation, decisions on findings, and synthesis stay there. Delegate substantial parallel work when the active skill calls for it, using complete briefs because sub-agents see none of the conversation; keep small work inline. A cross-model counter-review (`archflow-local review`) is the independent review unless the skill explicitly requests another. Phrase required delegation as a direct instruction, not an availability conditional.
+- The session running a skill is the orchestrator: conversation, decisions on findings, and synthesis stay there. Delegate substantial parallel work when the active skill calls for it, using complete briefs because sub-agents see none of the conversation; keep small work inline. A cross-model counter-review (reviewer sub-agents spawned the way `/archflow-counter-review` does) is the independent review unless the skill explicitly requests another. Phrase required delegation as a direct instruction, not an availability conditional.
+- Sub-agent work that plans, writes or reviews goes through Archforge `spawn_agent` on a route from `run.roles`; cheap read-only exploration (planning explorers, `/archflow-explore` workers) stays on the host CLI's built-in sub-agents. `archflow-local` holds only ArchFlow-specific functionality that is safer as code than prose: the scaffold, and resolving config, policy and approval rules.
 - State the intent and let the model choose the procedure: "return only what the next step needs to decide," not word caps; "sized to the task," not fixed counts.
 - Numbers (agent counts, task counts, chunk counts, conversation rounds) are calibration hints — phrase as "typically" or "default," never "must."
 - Techniques that compensate for model limits (mandatory research, forced sub-agent delegation, fixed decomposition) must be conditional on the task actually needing them.
@@ -141,12 +140,10 @@ Everything else is a default, not a rule:
 
 Learned the hard way in this repository; all apply to any future work.
 
-- **Validate and materialize a caller-owned object once before inspecting it more than once** — `assertPlainJson` then `structuredClone` (`parseSimpleReviewInput` in `src/contracts/simple-review.ts`). An enumerable getter can otherwise return one value to a validation pass and a different value to a later hashing or sending pass, which defeats any assert-don't-filter property: a field the validation rejected can still reach the bytes that are digested or sent.
-- **When reading a value through `Object.getOwnPropertyDescriptor`, require `enumerable` as well as `value`** (`src/dispatch/cli.ts`, `src/dispatch/failure-classification.ts`). The two tests guard different hazards. Rejecting accessors prevents split observation (above). Rejecting non-enumerable *data* properties — which are stable under repeated reads, so the accessor check does not cover them — prevents a field that is invisible to `JSON.stringify` and `canonicalJsonBytes`, and therefore to any digest derived from them, from being treated as present. `assertPlainJson` already rejects non-enumerable properties inside a value; a descriptor check that omits the test is weaker than the check applied to its own contents.
+- **Validate and materialize a caller-owned object once before inspecting it more than once** — `assertPlainJson` (`src/contracts/plain-json.ts`) then `structuredClone`. An enumerable getter can otherwise return one value to a validation pass and a different value to a later hashing or sending pass, which defeats any assert-don't-filter property: a field the validation rejected can still reach the bytes that are digested or sent.
+- **When reading a value through `Object.getOwnPropertyDescriptor`, require `enumerable` as well as `value`** (`assertPlainJson` in `src/contracts/plain-json.ts`). The two tests guard different hazards. Rejecting accessors prevents split observation (above). Rejecting non-enumerable *data* properties — which are stable under repeated reads, so the accessor check does not cover them — prevents a field that is invisible to `JSON.stringify` and `canonicalJsonBytes`, and therefore to any digest derived from them, from being treated as present. A descriptor check elsewhere that omits the test is weaker than the check `assertPlainJson` applies to a value's contents.
 - **A CLI command with no input payload must not read stdin** (`src/local/main.ts`). Parents commonly keep stdin open, so an input-free command that waits for EOF hangs even though it has everything needed to answer. Parse the command first and read stdin only for commands whose contract requires a payload.
 - **Name tests, classes, files, scripts, and identifiers for the behavior they cover, never for the workflow phase that produced them** — a phase or task number is workflow state, not code structure, and finding the right artifact must not require knowing project history.
-- **A reviewer responsibility is defined by its authenticated assignment, never by route availability or current roster position** (`reviewAssignment` in `src/review/rubrics.ts`).
-- **Never place an envelope, prompt, schema, or any other unbounded payload in a single argv element.** Linux rejects one element of `MAX_ARG_STRLEN` (128 KiB) or more with `spawn E2BIG` regardless of the 2 MiB `ARG_MAX` total, and Node reports it as a bare spawn error with no hint of which argument. The Antigravity adapter once passed the whole review envelope as the `-p` value, and a large enough plan with its pinned context crossed the line mid-run. Feed payloads on stdin or through a workspace file (every adapter does now), and keep `MAX_ARGV_ELEMENT_BYTES` in `src/dispatch/process.ts` as the guard.
+- **A reviewer responsibility is defined by its assigned role, never by route availability or current roster position**: the rubric and files follow the role (`RUBRIC_STAGE` in `skills/archflow-run-forge/scripts/prepare-spawn.mjs`), and a model named for one call replaces only the route.
 - **Cleanup of anything an earlier ArchFlow wrote is ownership-guarded** (`src/init/legacy-registration-cleanup.ts`, `install.sh`). Remove an item only when it matches the exact shape ArchFlow wrote, never follow or act through a symbolic link, and keep and report everything else. A person's own file under the same name, in a repository or a machine-global skills folder, must survive an upgrade.
-- **`test/unit/standalone-review-prompt-snapshots.test.ts` pins the bytes every reviewer receives**: the prompt, the files it references, and the response schema each adapter sends. A diff there is a change to review behavior. Regenerate the snapshots only when that change is intended, and say so in the change.
 - **A change to `assets/` or to anything bundled into `archflow-local` regenerates `dist/` in the same change**, through `release:stage` → `release:check` → `release:write`, never by hand. The installer and its integration test verify the tracked payload against the manifest, so a stale `dist/` fails them even when the source is right.

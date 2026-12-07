@@ -1,6 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
-import { loadSimplePolicy } from "../../src/review/simple-context.js";
+import { parseConstitutionRuleFiles } from "../../src/contracts/constitution.js";
+import { assetRoot } from "../../src/init/assets.js";
+import { loadConstitutionFiles } from "../../src/policy/files.js";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -305,12 +307,14 @@ describe("archflow-local config constitution and approval rules", () => {
     expect(names).toEqual(["10-B.md", "10-a.md"]);
   });
 
-  it("reports the same active rules review loads", async () => {
+  it("reports the same active rules the layered constitution parse yields", async () => {
     const root = await repo();
     await put(root, ".archflow/constitution/default/10-b.md", rule("b", "active"));
     await put(root, ".archflow/constitution/custom/05-b.md", rule("b", "active"));
     await put(root, ".archflow/constitution/custom/06-d.md", rule("d", "deprecated"));
-    const loaded = (await loadSimplePolicy(root)).rules.map((entry) => `${entry.id}:${entry.version}`).sort();
+    const { files } = await loadConstitutionFiles(root, await assetRoot());
+    const loaded = [...parseConstitutionRuleFiles(files).values()].filter((entry) => entry.status === "active")
+      .map((entry) => `${entry.id}:${entry.version}`).sort();
     const reported = (await ok(root)).constitution.active_rules.map((entry) => `${entry.id}:${entry.version}`).sort();
     expect(reported).toEqual(loaded);
   });

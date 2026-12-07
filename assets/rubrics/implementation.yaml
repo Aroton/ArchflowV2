@@ -1,10 +1,10 @@
-# Counter-review rubric for implementation review.
+# Rubric for implementation review.
 #
-# `archflow-local review` reads and strictly parses this file fresh on every
-# review; a missing or invalid file fails the review closed. `rubric_id` is
-# cross-checked against the phase kind that selects this file and is excluded
-# from the rubric digest. Criterion order is significant: the digest and the
-# review contract both depend on it. See README.md for the editing rules.
+# Every implementation reviewer ArchFlow spawns reads this file as its review
+# criteria: Reviewer 1 and Reviewer 2 in /archflow-run-forge and in
+# /archflow-counter-review. `archflow-local config` reports its installed path
+# and the run skill's resolver passes it in the reviewer's files. See README.md
+# for the editing rules.
 rubric_id: implementation-v1
 schema_version: "1"
 kind: implementation

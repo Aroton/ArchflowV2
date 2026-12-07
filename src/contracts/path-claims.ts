@@ -50,7 +50,7 @@ const pathClaimLexical = () => z.string()
   .refine((value) => !hasTrailingDotOrSpace(value), "path claim components must not end with a dot or a space")
   .refine((value) => value.normalize("NFC") === value, "path claim components must already be NFC");
 
-/** The `path-claim.schema.json` document root; `simple-review-input` references it for declared paths. */
+/** The `path-claim.schema.json` document root; `archflow-local config` checks each `--changed-path` against it. */
 export const pathClaimLexicalV1Schema = pathClaimLexical();
 export const repositoryPathClaimV1Schema = pathClaimLexical() as unknown as z.ZodType<RepositoryPathClaim>;
 

@@ -6,8 +6,8 @@ A lightweight, human-centered development workflow for Claude Code, Codex, and G
 
 ArchFlow has three parts:
 
-- **`archflow-local review`**: the counter-review. The agent that wrote a plan or finished a change sends it here; reviewers of another model family read it against the repository and its constitution and report what they found. The agent triages the reports; a human is brought in when a constitution rule's trigger or one of the `approval_rules` in `.archflow/config.yaml` matches (by default: SQL/database changes and material changes to an approved plan), and the caller must honor every returned human-review reason.
-- **`archflow-local init`**: scaffolds what the review reads: `.archflow/config.yaml` (reviewer routing) and `.archflow/constitution/` (repository policy rules).
+- **`/archflow-counter-review`**: the counter-review. The agent that wrote a plan or finished a change spawns fresh reviewers through Archforge: one from another model family, one from its own family on request, and a constitution adjudicator when your repository has active rules. They read the work against the repository, a rubric and its constitution, and report what they found. The agent triages the reports; a human is brought in when a constitution rule's trigger or one of the `approval_rules` in `.archflow/config.yaml` matches (by default: SQL/database changes and material changes to an approved plan), and the agent must honor every human-review reason.
+- **`archflow-local`**: a small CLI with two commands. `init` scaffolds `.archflow/config.yaml` (the route each spawned sub-agent runs on, and approval rules) and `.archflow/constitution/` (repository policy rules); `config` reports the effective routes, constitution files, rubrics and approval-rule verdicts the skills read before they spawn anything.
 - **`/archflow-run-forge`**: the workflow. You plan a large job once and approve it; from Claude Code, Codex or Antigravity, inside a chat the Archforge daemon started, the orchestrating session then hands each task to a sub-agent in its own worktree, has every task reviewed by a fresh reviewer from another model family (and a `full` task by one from the writer's family too), and keeps its state in markdown and git. It reads its routes and approval rules through `archflow-local config`.
 
 Six skills put these in front of you:
@@ -17,7 +17,7 @@ Six skills put these in front of you:
 | `/archflow-init` | Runs `archflow-local init` and explains the result |
 | `/archflow-constitution` | Explains and configures the repository's constitution rules |
 | `/archflow-explore` | Maps a codebase into a maintained `docs/` set |
-| `/archflow-counter-review [model]` | Runs a standalone counter-review of the current working tree or a plan, optionally targeting a specific model (e.g. `sol-6.2`, `astra-6.2`, `opus`, `fable`, `hydrogen`, `neon`) |
+| `/archflow-counter-review [model]` | Runs a standalone counter-review of the current working tree or a plan with fresh reviewer sub-agents, optionally targeting a specific model (e.g. `sol-6.2`, `astra-6.2`, `opus`, `fable`, `hydrogen`, `neon`) |
 | `/archflow-run-forge <name> [ask]` | Plans a large job, then orchestrates it on Archforge sub-agents from any of the three clients |
 | `/archflow-compact [name] [--ship]` | Compacts a run's finished milestones, stale artifacts, and generated agents in place—or prepares a Ship & Continue reset—from any client |
 
@@ -40,21 +40,21 @@ This verifies the tracked offline payload, installs the bundle under
 The launcher directory must already be on `PATH`; otherwise the installer prints the exact
 `export PATH=...` line and stops. Install just one client's skills with
 `./install.sh --claude`, `./install.sh --codex`, or `./install.sh --antigravity`. Restart Codex after installing if the skills
-are not listed yet. Reviewer CLIs (Claude, Codex, Antigravity) must be installed and authenticated for the clients your routes use.
+are not listed yet. The CLIs your routes use (Claude, Codex, Antigravity) must be installed and authenticated; Archforge launches them.
 
-In Codex, invoke skills with `$` instead of `/`: `$archflow-init`, `$archflow-constitution`, `$archflow-explore`, `$archflow-counter-review`, `$archflow-run-forge`, `$archflow-compact`. `/archflow-run-forge` works from every client, but only in a chat the Archforge daemon started.
+In Codex, invoke skills with `$` instead of `/`: `$archflow-init`, `$archflow-constitution`, `$archflow-explore`, `$archflow-counter-review`, `$archflow-run-forge`, `$archflow-compact`. `/archflow-run-forge` and `/archflow-counter-review` work from every client, but only in a chat the Archforge daemon started.
 
 ## Usage
 
 ### 1. Initialize
 
-From the repository you want ArchFlow to review:
+From the repository you want ArchFlow to work in:
 
 ```
 /archflow-init
 ```
 
-This runs `archflow-local init`, which scaffolds `.archflow/config.yaml`, `.archflow/constitution/` (shipped rules in `default/`, yours in `custom/`), and `.archflow/.gitignore`. It writes nothing outside the repository and never edits the project root `.gitignore`. If a scaffold file differs from the shipped template, init refuses and names the file; keep your version, or re-run `archflow-local init --force` to replace every diverged scaffold file (this also resets `config.yaml`, while `constitution/custom/` is always preserved). Review reads the working tree, so the next review uses whatever is there; commit the files to share the policy.
+This runs `archflow-local init`, which scaffolds `.archflow/config.yaml`, `.archflow/constitution/` (shipped rules in `default/`, yours in `custom/`), and `.archflow/.gitignore`. It writes nothing outside the repository and never edits the project root `.gitignore`. If a scaffold file differs from the shipped template, init refuses and names the file; keep your version, or re-run `archflow-local init --force` to replace every diverged scaffold file (this also resets `config.yaml`, while `constitution/custom/` is always preserved). `archflow-local config` reads the working tree, so the next spawn uses whatever is there; commit the files to share the policy.
 
 ### 2. Configure constitution rules (optional)
 
@@ -83,13 +83,7 @@ Run a standalone counter-review of the current working tree (or a plan) without 
 /archflow-counter-review neon
 ```
 
-With no argument it uses `.archflow/config.yaml` (or shipped defaults); naming a model or shorthand overrides the route for that call only without modifying your config. You can also call the CLI directly:
-
-```bash
-archflow-local review --producer claude --input review.json
-```
-
-The payload carries the ask, the stage (`plan` before work starts, `implementation` for the finished change) and the paths the work touches; the result lists each reviewer's report. See [docs/cli/COMMANDS.md](docs/cli/COMMANDS.md) for the payload, result, and error codes.
+It runs in a chat the Archforge daemon started. With no argument it spawns Reviewer 1 on the `reviewer-1` route from `run.roles` in `.archflow/config.yaml` (or the shipped default), resolved to another model family than your session's, plus the constitution adjudicator when you have active rules; add `full` for a second reviewer from your own family. Naming a model or shorthand replaces Reviewer 1's route for that call only, without modifying your config. The result is a plain-language summary of each reviewer's findings and any reason a human should look before the work is accepted. See [docs/workflow/SKILLS.md](docs/workflow/SKILLS.md#archflow-counter-review).
 
 ### 5. Orchestrated runs
 
@@ -118,7 +112,7 @@ It needs an Archforge daemon session, the `archflow-local` launcher, Node 24, `b
 ```
 .archflow/
   .gitignore                        # Contains only: /runtime/
-  config.yaml                       # Reviewer routing
+  config.yaml                       # Sub-agent routes (run.roles) and approval rules
   constitution/                     # Repository-owned policy rules
     default/                        # Shipped rules, refreshed only by init --force
     custom/                         # Preserved additions and ID-based replacements
@@ -137,12 +131,12 @@ It needs an Archforge daemon session, the `archflow-local` launcher, Node 24, `b
 
 - **Human-in-the-loop**: The agent does the labor, including verification; you approve the plan and every declared STOP, and are asked about anything irreversible.
 - **Independent review**: The session that wrote the work does not review it. By default reviewers come from the opposite model family, and every task in a run is reviewed by a fresh reviewer from another model family than its writer's before it merges.
-- **Repository-owned policy**: The constitution lives in your repository and is judged on every review; human decisions come from the rules' triggers and the configuration's `approval_rules` — the shipped defaults ask a human about SQL/database changes and material changes to an approved plan — and you can add, replace or retire them.
+- **Repository-owned policy**: The constitution lives in your repository and is judged by a constitution adjudicator on plans, milestones and counter-reviews; human decisions come from the rules' triggers and the configuration's `approval_rules` — the shipped defaults ask a human about SQL/database changes and material changes to an approved plan — and you can add, replace or retire them.
 - **Plain markdown state**: A run's progress lives in files and git, so a lost session is resumed by running the skill again with the same name.
 
 ## Detailed Documentation
 
-- [docs/OVERVIEW.md](docs/OVERVIEW.md) — maintained documentation set: the whole-system map, the CLI, the review flow, child-reviewer dispatch, and the skills.
+- [docs/OVERVIEW.md](docs/OVERVIEW.md) — maintained documentation set: the whole-system map, the CLI, and the skills, including how reviewers are spawned.
 - [PURPOSE.md](PURPOSE.md) — what ArchFlow is trying to accomplish and how workflow changes are judged.
 - [METRICS.md](METRICS.md) — automated baseline and run-over-run metrics (cost per task, model mix, planning/revision tokens, defects caught vs. escaped), generated by `npm run metrics`.
 - [Model Routing & Subscription Calculator](https://aroton.github.io/ArchflowV2/calculator/) ([instant preview](https://htmlpreview.github.io/?https://github.com/Aroton/ArchflowV2/blob/main/docs/calculator/index.html) · [source](docs/calculator/index.html) · [intelligence rankings and tasks per subscription](docs/research/model-economics.md)) — interactive planner for choosing subscriptions and assigning ArchFlow roles with tie-breaker model preferences, refreshed live from Artificial Analysis and `mypriors.com/subsidies` via `npm run model-economics:sync`.
@@ -162,4 +156,4 @@ Anything that does not match is kept and reported. If you registered an `archflo
 
 **A run the retired run skill is still orchestrating.** `/archflow-run-forge` does not take such a run over, and the install removes that skill together with its scripts. So before upgrading, finish the run, or remove it with the `shared/scripts/cleanup.sh` in that skill's folder.
 
-**An old repository.** Run `archflow-local init` (or `/archflow-init`) once. It removes the `archflow` server that older inits registered in `.mcp.json` (when its command is `archflow-mcp`) and the marked ArchFlow block in `.codex/config.toml`, then scaffolds. Since the shipped templates have changed, it will usually then refuse at a diverged scaffold file: your existing `.archflow/config.yaml` keeps working for review as it is (keys it no longer uses are ignored), so keeping it is safe; `archflow-local init --force` refreshes the config and the shipped default rules, preserving `constitution/custom/`. Leftover `.archflow/tasks/`, `workflow.yaml` and `hazards.yaml` are no longer read by anything; delete them by hand when you no longer need the history. Older inits also added the line `.archflow/** -text merge=binary` to the repository's root `.gitattributes`. Nothing needs it now, and it makes git refuse to merge a run's notes line by line, so remove that line by hand; init leaves `.gitattributes` alone.
+**An old repository.** Run `archflow-local init` (or `/archflow-init`) once. It removes the `archflow` server that older inits registered in `.mcp.json` (when its command is `archflow-mcp`) and the marked ArchFlow block in `.codex/config.toml`, then scaffolds. Since the shipped templates have changed, it will usually then refuse at a diverged scaffold file: your existing `.archflow/config.yaml` keeps working as it is (keys nothing reads any more, such as the old top-level `roles` and `producers` review routing, are ignored), so keeping it is safe; `archflow-local init --force` refreshes the config and the shipped default rules, preserving `constitution/custom/`. Leftover `.archflow/tasks/`, `workflow.yaml` and `hazards.yaml` are no longer read by anything; delete them by hand when you no longer need the history. Older inits also added the line `.archflow/** -text merge=binary` to the repository's root `.gitattributes`. Nothing needs it now, and it makes git refuse to merge a run's notes line by line, so remove that line by hand; init leaves `.gitattributes` alone.

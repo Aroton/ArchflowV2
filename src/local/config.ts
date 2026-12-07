@@ -10,8 +10,8 @@ import { parseConstitutionRuleFiles, parseConstitutionRuleMarkdown } from "../co
 import { createProjectError, describeValidationIssues, type ProjectResult } from "../contracts/errors.js";
 import { parseRepositoryPathClaim } from "../contracts/path-claims.js";
 import { assetRoot } from "../init/assets.js";
-import { approvalRuleMatchSummary, contentRuleMatches, evaluateApprovalRules } from "../review/approval-rules.js";
-import { loadConstitutionFiles, regular, SimpleReviewError } from "../review/simple-context.js";
+import { approvalRuleMatchSummary, contentRuleMatches, evaluateApprovalRules } from "../policy/approval-rules.js";
+import { loadConstitutionFiles, PolicyFileError, regular } from "../policy/files.js";
 
 const exec = promisify(execFile);
 
@@ -272,7 +272,7 @@ export async function runLocalConfig(input: LocalConfigInput): Promise<ProjectRe
   } catch (error) {
     if (error instanceof ConfigArgumentError) throw error;
     const failure = error instanceof ConfigFailure ? error
-      : error instanceof SimpleReviewError ? new ConfigFailure("config-unreadable", [error.message.slice(0, 256)])
+      : error instanceof PolicyFileError ? new ConfigFailure("config-unreadable", [error.message.slice(0, 256)])
       : (error as NodeJS.ErrnoException).code === "ELOOP" ? new ConfigFailure("config-unreadable", ["a configuration or constitution file is a symlink; symlinks are refused"])
       : new ConfigFailure("config-unreadable", ["ArchFlow configuration could not be read"]);
     process.stderr.write(`${failure.issues.join("\n")}\n`);
