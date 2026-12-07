@@ -18,7 +18,8 @@
 // ARCHFLOW_LOCAL overrides the command, e.g. ARCHFLOW_LOCAL="node /path/to/dist/archflow-local.mjs". This script never
 // reads stdin, and neither does the `archflow-local config` it runs (its stdin is closed).
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -78,25 +79,45 @@ export function splitCommand(text) {
   return words;
 }
 
-/** Runs `archflow-local config` in `repo` with stdin closed and returns its report (`value`). */
+/**
+ * Runs `archflow-local config` in `repo` with stdin closed and returns its report (`value`).
+ *
+ * The child writes to temporary files, not pipes. Node gives a child its pipes as Unix socket pairs, and under Codex's
+ * Linux sandbox the child's Node cannot identify a socket (its seccomp filter refuses getsockname/getsockopt), so it
+ * treats stdout and stderr as unknown handles, discards everything written to them and still exits 0. Regular files
+ * work in every sandbox.
+ */
 export function readConfig(repo, args = []) {
   const [command, ...prefix] = splitCommand(process.env.ARCHFLOW_LOCAL || "archflow-local");
-  const result = spawnSync(command, [...prefix, "config", ...args], {
-    cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 16 * 1024 * 1024, timeout: 120_000,
-  });
+  const dir = mkdtempSync(join(tmpdir(), "prepare-spawn-"));
+  let result, stdout, stderr;
+  try {
+    const outFd = openSync(join(dir, "stdout"), "w");
+    const errFd = openSync(join(dir, "stderr"), "w");
+    try {
+      result = spawnSync(command, [...prefix, "config", ...args], { cwd: repo, stdio: ["ignore", outFd, errFd], timeout: 120_000 });
+    } finally {
+      closeSync(outFd);
+      closeSync(errFd);
+    }
+    stdout = readFileSync(join(dir, "stdout"), "utf8");
+    stderr = readFileSync(join(dir, "stderr"), "utf8");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
   if (result.error !== undefined) {
     fail(`could not run ${command} (${result.error.code ?? result.error.message}); install ArchFlow or set ARCHFLOW_LOCAL`);
   }
   let document;
   try {
-    document = JSON.parse(result.stdout);
+    document = JSON.parse(stdout);
   } catch {
-    fail(`archflow-local config exited ${result.status} without a JSON result: ${result.stderr.trim().slice(0, 1000)}`);
+    fail(`archflow-local config exited ${result.status} without a JSON result: ${stderr.trim().slice(0, 1000)}`);
   }
   if (document?.ok !== true) {
     const error = document?.error ?? {};
     const issues = error.diagnostic?.parameters?.issues ?? [];
-    fail(`archflow-local config failed (${error.code ?? "unknown error"}): ${issues.join("; ") || result.stderr.trim().slice(0, 1000)}`);
+    fail(`archflow-local config failed (${error.code ?? "unknown error"}): ${issues.join("; ") || stderr.trim().slice(0, 1000)}`);
   }
   return document.value;
 }
