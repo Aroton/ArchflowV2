@@ -1,6 +1,6 @@
 # COMPLEXITY
 
-**Explored:** 2026-12-07 · **Commit:** `0e9f809` · **Covers:** `src/local/`, `src/policy/`, `src/init/`, `src/contracts/`, `src/repository/`, `assets/`, `scripts/`, `test/helpers/`, `skills/archflow-run-forge/scripts/`
+**Explored:** 2026-12-07 · **Commit:** `22d74c7` · **Covers:** `src/local/`, `src/policy/`, `src/init/`, `src/contracts/`, `src/repository/`, `assets/`, `scripts/`, `test/helpers/`, `skills/archflow-run-forge/scripts/`
 
 A per-subsystem audit of the code as it now stands: about 2,600 lines of TypeScript in 24 files, plus the release scripts and the run skill's two helper scripts. The standalone review command, its reviewer-process launcher and its review contracts are gone; review is now a spawned Archforge sub-agent, and the CLI keeps only `init` and `config`. Each item says what the complexity buys, so a simplification can be judged against the engineering priorities in `CLAUDE.md`. Line counts are rounded.
 
@@ -39,11 +39,11 @@ A per-subsystem audit of the code as it now stands: about 2,600 lines of TypeScr
 
 ### 4. Naming debt: workflow words in surviving code
 
-Approval rules name the two stages `phase-design` and `phase-impl`, and `WorkflowSubject` accepts `prd` and `design` that can never match (`src/contracts/config.ts`). The plan rubric is `simple-plan.yaml` with `rubric_id: simple-plan-v1`. The config keys stay because repositories' existing `config.yaml` files and the run skill's scripts use them, but each one makes a reader ask what a "phase" or a "simple" plan is. *Questionable weight at the cost of a compatibility decision; rename only with a config migration story.*
+Approval rules name the two stages `phase-design` and `phase-impl` (`src/contracts/config.ts`). The plan rubric is `simple-plan.yaml` with `rubric_id: simple-plan-v1`. The config keys stay because repositories' existing `config.yaml` files and the run skill's scripts use them, but each one makes a reader ask what a "phase" or a "simple" plan is. *Questionable weight at the cost of a compatibility decision; rename only with a config migration story.*
 
 ### 5. Retired keys accepted forever
 
-`configV1Schema` accepts and ignores the old top-level review routing (`roles`, `producers`, `overrides`) plus `implementation`, `repositories` and `max_attempts`, and `run` still accepts the older `designer`/`implementer` shape, which `config` reports as `legacy-fallback`. This keeps old repositories working with no migration step. It costs little code, but the list only grows. *Residue; prune once repositories have been refreshed with `init --force`.*
+`RETIRED_CONFIG_KEYS` in `src/contracts/config.ts` lists the keys older templates wrote (the old review routing and the task workflow's keys) only so a config that still has one is refused with the `init --force` remedy rather than a bare "unrecognized key". *Residue; drop the list once no repository is likely to carry those keys.*
 
 ### 6. Release and notice tooling
 

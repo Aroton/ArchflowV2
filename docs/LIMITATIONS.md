@@ -1,6 +1,6 @@
 # LIMITATIONS
 
-**Explored:** 2026-12-07 · **Commit:** `0e9f809` · **Covers:** `src/init/`, `src/local/`, `src/policy/`, `src/contracts/config.ts`, `src/contracts/errors.ts`, `assets/config.template.yaml`, `install.sh`, `skills/archflow-run-forge/`, `skills/archflow-counter-review/`
+**Explored:** 2026-12-07 · **Commit:** `22d74c7` · **Covers:** `src/init/`, `src/local/`, `src/policy/`, `src/contracts/config.ts`, `src/contracts/errors.ts`, `assets/config.template.yaml`, `install.sh`, `skills/archflow-run-forge/`, `skills/archflow-counter-review/`
 
 ArchFlow is a local developer-workflow prototype, not a security sandbox. This page lists what it does *not* guarantee, so a human auditing the system does not have to find out by reading source. Each entry says what is not provided, what mitigates it, and why that trade was accepted.
 
@@ -48,7 +48,7 @@ Every route comes from `run.roles` in `.archflow/config.yaml`, merged over the s
 
 ### Config is live, trusted and not migrated
 
-`config` reads `.archflow/config.yaml` and `.archflow/constitution/` from the working tree on every call (falling back to the bundle's template and rules when the repository has none). Anyone with write access can lower an effort, change a route or remove an approval rule, and ArchFlow neither authorizes the edit nor judges whether it weakens policy. In a run, a task that changes those files halts for the human, and the check always reads the parent checkout's policy, never the task's. Configs written by older templates keep working: retired keys (including the old top-level review routing `roles`, `producers` and `overrides`) are accepted and ignored, but nothing migrates other shapes. Unknown or malformed fields fail as `CONFIG_INVALID` with a message pointing at the file to check, not as a guess.
+`config` reads `.archflow/config.yaml` and `.archflow/constitution/` from the working tree on every call (falling back to the bundle's template and rules when the repository has none). Anyone with write access can lower an effort, change a route or remove an approval rule, and ArchFlow neither authorizes the edit nor judges whether it weakens policy. In a run, a task that changes those files halts for the human, and the check always reads the parent checkout's policy, never the task's. Configs written by older templates are refused, not migrated: a retired key (the old top-level review routing `roles`, `producers` and `overrides`, or the task workflow's keys) fails with a message to re-run `archflow-local init --force`, which replaces the file with the current template and so drops any routes the repository had customized. Unknown or malformed fields fail as `CONFIG_INVALID` with a message pointing at the file to check, not as a guess.
 
 ### Content approval triggers are path heuristics
 

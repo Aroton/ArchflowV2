@@ -1,6 +1,6 @@
 # TESTING
 
-**Explored:** 2026-12-07 · **Commit:** `0e9f809` · **Covers:** `vitest.config.ts`, `package.json`, `tsconfig.json`, `test/`, `scripts/`
+**Explored:** 2026-12-07 · **Commit:** `22d74c7` · **Covers:** `vitest.config.ts`, `package.json`, `tsconfig.json`, `test/`, `scripts/`
 
 How the tests are organized, what each layer is for, and which command to run. The everyday gate is deliberately fast: it asks whether an edit broke the typed code, the focused behavior, or a public shape. It does not reproduce a release, and no test calls a model: `archflow-local` launches none, and the sub-agents the skills spawn through Archforge are exercised only by running a skill.
 

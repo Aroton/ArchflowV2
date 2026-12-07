@@ -103,439 +103,87 @@
       "const": "1"
     },
     "run": {
-      "anyOf": [
-        {
+      "type": "object",
+      "properties": {
+        "roles": {
           "type": "object",
           "properties": {
-            "roles": {
-              "type": "object",
-              "properties": {
-                "orchestrator": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                },
-                "first-plan": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                },
-                "milestone-detail": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                },
-                "plan-review": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                },
-                "implementer": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                },
-                "reviewer-1": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                },
-                "reviewer-2": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                },
-                "verifier-fast": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                },
-                "verifier-deep": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                },
-                "merge-reviewer": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                },
-                "gate-fidelity": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                },
-                "gate-architecture": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                },
-                "gate-dogfood": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                },
-                "gate-runtime": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                },
-                "deferral": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                },
-                "adjudicator": {
-                  "$ref": "#/$defs/forgeRunRoute"
-                }
-              },
-              "additionalProperties": false
+            "orchestrator": {
+              "$ref": "#/$defs/forgeRunRoute"
             },
-            "compaction": {
-              "type": "object",
-              "properties": {
-                "default": {
-                  "$ref": "#/$defs/compactionThreshold"
-                },
-                "models": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string",
-                    "minLength": 1,
-                    "pattern": "\\S"
-                  },
-                  "additionalProperties": {
-                    "$ref": "#/$defs/compactionThreshold"
-                  }
-                }
-              },
-              "required": [
-                "default"
-              ],
-              "additionalProperties": false
+            "first-plan": {
+              "$ref": "#/$defs/forgeRunRoute"
+            },
+            "milestone-detail": {
+              "$ref": "#/$defs/forgeRunRoute"
+            },
+            "plan-review": {
+              "$ref": "#/$defs/forgeRunRoute"
+            },
+            "implementer": {
+              "$ref": "#/$defs/forgeRunRoute"
+            },
+            "reviewer-1": {
+              "$ref": "#/$defs/forgeRunRoute"
+            },
+            "reviewer-2": {
+              "$ref": "#/$defs/forgeRunRoute"
+            },
+            "verifier-fast": {
+              "$ref": "#/$defs/forgeRunRoute"
+            },
+            "verifier-deep": {
+              "$ref": "#/$defs/forgeRunRoute"
+            },
+            "merge-reviewer": {
+              "$ref": "#/$defs/forgeRunRoute"
+            },
+            "gate-fidelity": {
+              "$ref": "#/$defs/forgeRunRoute"
+            },
+            "gate-architecture": {
+              "$ref": "#/$defs/forgeRunRoute"
+            },
+            "gate-dogfood": {
+              "$ref": "#/$defs/forgeRunRoute"
+            },
+            "gate-runtime": {
+              "$ref": "#/$defs/forgeRunRoute"
+            },
+            "deferral": {
+              "$ref": "#/$defs/forgeRunRoute"
+            },
+            "adjudicator": {
+              "$ref": "#/$defs/forgeRunRoute"
             }
           },
           "additionalProperties": false
         },
-        {
+        "compaction": {
           "type": "object",
           "properties": {
-            "designer": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string",
-                  "minLength": 1,
-                  "pattern": "\\S"
-                },
-                "effort": {
-                  "type": "string",
-                  "enum": [
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                    "max",
-                    "ultra"
-                  ]
-                }
-              },
-              "required": [
-                "model",
-                "effort"
-              ],
-              "additionalProperties": false
+            "default": {
+              "$ref": "#/$defs/compactionThreshold"
             },
-            "implementer": {
+            "models": {
               "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string",
-                  "minLength": 1,
-                  "pattern": "\\S"
-                },
-                "effort": {
-                  "type": "string",
-                  "enum": [
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                    "max",
-                    "ultra"
-                  ]
-                }
+              "propertyNames": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
               },
-              "required": [
-                "model",
-                "effort"
-              ],
-              "additionalProperties": false
-            },
-            "explorer": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string",
-                  "minLength": 1,
-                  "pattern": "\\S"
-                },
-                "effort": {
-                  "type": "string",
-                  "enum": [
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                    "max",
-                    "ultra"
-                  ]
-                }
-              },
-              "required": [
-                "model",
-                "effort"
-              ],
-              "additionalProperties": false
-            },
-            "milestone-planner": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string",
-                  "minLength": 1,
-                  "pattern": "\\S"
-                },
-                "effort": {
-                  "type": "string",
-                  "enum": [
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                    "max",
-                    "ultra"
-                  ]
-                }
-              },
-              "required": [
-                "model",
-                "effort"
-              ],
-              "additionalProperties": false
-            },
-            "fidelity-reviewer": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string",
-                  "minLength": 1,
-                  "pattern": "\\S"
-                },
-                "effort": {
-                  "type": "string",
-                  "enum": [
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                    "max",
-                    "ultra"
-                  ]
-                }
-              },
-              "required": [
-                "model",
-                "effort"
-              ],
-              "additionalProperties": false
-            },
-            "runtime-reviewer": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string",
-                  "minLength": 1,
-                  "pattern": "\\S"
-                },
-                "effort": {
-                  "type": "string",
-                  "enum": [
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                    "max",
-                    "ultra"
-                  ]
-                }
-              },
-              "required": [
-                "model",
-                "effort"
-              ],
-              "additionalProperties": false
-            },
-            "hard-task-implementer": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string",
-                  "minLength": 1,
-                  "pattern": "\\S"
-                },
-                "effort": {
-                  "type": "string",
-                  "enum": [
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                    "max",
-                    "ultra"
-                  ]
-                }
-              },
-              "required": [
-                "model",
-                "effort"
-              ],
-              "additionalProperties": false
-            },
-            "hard-task-reviewer": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string",
-                  "minLength": 1,
-                  "pattern": "\\S"
-                },
-                "effort": {
-                  "type": "string",
-                  "enum": [
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                    "max",
-                    "ultra"
-                  ]
-                }
-              },
-              "required": [
-                "model",
-                "effort"
-              ],
-              "additionalProperties": false
-            },
-            "task-reviewer": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string",
-                  "minLength": 1,
-                  "pattern": "\\S"
-                },
-                "effort": {
-                  "type": "string",
-                  "enum": [
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                    "max",
-                    "ultra"
-                  ]
-                }
-              },
-              "required": [
-                "model",
-                "effort"
-              ],
-              "additionalProperties": false
-            },
-            "second-opinion-reviewer": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string",
-                  "minLength": 1,
-                  "pattern": "\\S"
-                },
-                "effort": {
-                  "type": "string",
-                  "enum": [
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                    "max",
-                    "ultra"
-                  ]
-                }
-              },
-              "required": [
-                "model",
-                "effort"
-              ],
-              "additionalProperties": false
-            },
-            "test-reviewer": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string",
-                  "minLength": 1,
-                  "pattern": "\\S"
-                },
-                "effort": {
-                  "type": "string",
-                  "enum": [
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                    "max",
-                    "ultra"
-                  ]
-                }
-              },
-              "required": [
-                "model",
-                "effort"
-              ],
-              "additionalProperties": false
-            },
-            "minor-fix-verifier": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string",
-                  "minLength": 1,
-                  "pattern": "\\S"
-                },
-                "effort": {
-                  "type": "string",
-                  "enum": [
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                    "max",
-                    "ultra"
-                  ]
-                }
-              },
-              "required": [
-                "model",
-                "effort"
-              ],
-              "additionalProperties": false
-            },
-            "major-fix-verifier": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string",
-                  "minLength": 1,
-                  "pattern": "\\S"
-                },
-                "effort": {
-                  "type": "string",
-                  "enum": [
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                    "max",
-                    "ultra"
-                  ]
-                }
-              },
-              "required": [
-                "model",
-                "effort"
-              ],
-              "additionalProperties": false
+              "additionalProperties": {
+                "$ref": "#/$defs/compactionThreshold"
+              }
             }
           },
           "required": [
-            "designer",
-            "implementer"
+            "default"
           ],
           "additionalProperties": false
         }
-      ]
+      },
+      "additionalProperties": false
     },
     "approval_rules": {
       "type": "object",
@@ -545,8 +193,6 @@
           "items": {
             "type": "string",
             "enum": [
-              "prd",
-              "design",
               "phase-design",
               "phase-impl"
             ]
@@ -578,13 +224,7 @@
         "content"
       ],
       "additionalProperties": false
-    },
-    "roles": {},
-    "producers": {},
-    "overrides": {},
-    "max_attempts": {},
-    "repositories": {},
-    "implementation": {}
+    }
   },
   "required": [
     "schema_version"

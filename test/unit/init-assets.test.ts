@@ -223,13 +223,7 @@ describe("repository asset scaffolding", () => {
       ".archflow/config.yaml",
     );
 
-    // Only phase-design and phase-impl subjects ever match a review; prd and design are legacy values
-    // an older repository config may still carry, so the comparison is over the rules that apply.
-    const applied = (config: typeof template) => ({
-      subjects: config.approval_rules?.subjects.filter((subject) => subject === "phase-design" || subject === "phase-impl"),
-      content: config.approval_rules?.content,
-    });
-    expect(applied(repositoryConfig)).toEqual(applied(template));
+    expect(repositoryConfig.approval_rules).toEqual(template.approval_rules);
     expect(template.approval_rules).toEqual({
       subjects: [],
       content: [

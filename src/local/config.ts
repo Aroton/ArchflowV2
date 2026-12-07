@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 
 import {
-  FORGE_RUN_ROLES, isForgeRunConfig, parseConfigYaml, type ConfigV1, type ForgeRunConfig, type WorkflowSubject,
+  FORGE_RUN_ROLES, parseConfigYaml, type ConfigV1, type ForgeRunConfig, type WorkflowSubject,
 } from "../contracts/config.js";
 import { parseConstitutionRuleFiles, parseConstitutionRuleMarkdown } from "../contracts/constitution.js";
 import { createProjectError, describeValidationIssues, type ProjectResult } from "../contracts/errors.js";
@@ -26,7 +26,7 @@ export type LocalConfigReport = Readonly<{
   schema_version: "1";
   repository_root: string;
   config_source: "template-default" | "repo";
-  run_source: "template-default" | "legacy-fallback" | "repo";
+  run_source: "template-default" | "repo";
   run: Run;
   approval_rules: ConfigV1["approval_rules"] | null;
   constitution: Readonly<{
@@ -155,7 +155,7 @@ function parseConfig(text: string, label: string): ConfigV1 {
 
 function templateRunOf(template: ConfigV1): Run {
   const run = template.run;
-  if (run === undefined || !isForgeRunConfig(run) || run.compaction === undefined ||
+  if (run === undefined || run.compaction === undefined ||
     run.roles === undefined || FORGE_RUN_ROLES.some((role) => run.roles?.[role] === undefined)) {
     throw new ConfigFailure("template-run-invalid", ["the bundled config template must define every run role and run.compaction; reinstall ArchFlow"]);
   }
@@ -242,9 +242,8 @@ export async function runLocalConfig(input: LocalConfigInput): Promise<ProjectRe
       if (!absent(error)) throw new ConfigFailure("config-unreadable", [".archflow/config.yaml is not a readable regular file (symlinks are refused)"]);
     }
     const effective = repo ?? template;
-    const run = repo?.run !== undefined && isForgeRunConfig(repo.run) ? mergeRun(templateRun, repo.run) : templateRun;
-    const run_source = repo === undefined || repo.run === undefined ? "template-default" as const
-      : isForgeRunConfig(repo.run) ? "repo" as const : "legacy-fallback" as const;
+    const run = repo?.run !== undefined ? mergeRun(templateRun, repo.run) : templateRun;
+    const run_source = repo?.run === undefined ? "template-default" as const : "repo" as const;
     const familyIssues = reviewerFamilyIssues(run.roles);
     if (familyIssues.length > 0) throw new ConfigFailure("run-reviewer-family-invalid", familyIssues.slice(0, 5));
 

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
-import { FORGE_RUN_ROLES, isForgeRunConfig, parseConfigV1, parseConfigYaml } from "../../src/contracts/config.js";
+import { FORGE_RUN_ROLES, parseConfigV1, parseConfigYaml, RETIRED_CONFIG_KEYS } from "../../src/contracts/config.js";
 import { PlainJsonError } from "../../src/contracts/plain-json.js";
 
 const fixture = (path: string) => readFile(new URL(`../fixtures/foundation/${path}`, import.meta.url), "utf8");
@@ -34,15 +34,18 @@ function expectPreflightedBoundary(
 describe("model routing configuration", () => {
   it("accepts run routes and approval rules", async () => {
     const config = parseConfigYaml(await fixture("config/valid.yaml"));
-    expect(config.run && isForgeRunConfig(config.run) ? config.run.roles?.["reviewer-1"]?.effort : undefined).toBe("xhigh");
+    expect(config.run?.roles?.["reviewer-1"]?.effort).toBe("xhigh");
     expect(config.approval_rules?.subjects).toEqual(["phase-design"]);
   });
 
-  it("accepts the retired standalone review routing on read, with any value, and rejects unknown top-level keys still", () => {
-    // Configs written before the standalone review was retired keep parsing; nothing reads these keys any more.
-    const retired = parseConfigYaml('schema_version: "1"\nroles:\n  counter-reviewer:\n    model: claude-example\n    effort: high\nproducers:\n  codex: {}\noverrides: anything\n');
-    expect(retired.roles).toEqual({ "counter-reviewer": { model: "claude-example", effort: "high" } });
-    expect(retired.overrides).toBe("anything");
+  it("refuses every retired key with the init --force remedy, and rejects unknown top-level keys", () => {
+    // The standalone review's routing and the task workflow's keys are retired: a config that still
+    // carries one is refused, naming the key and how to refresh the file, never half-read.
+    for (const key of RETIRED_CONFIG_KEYS) {
+      expect(() => parseConfigV1({ schema_version: "1", [key]: {} }), key).toThrow(new RegExp(`retired config key \`${key}\`.*init --force`, "u"));
+    }
+    expect(() => parseConfigYaml('schema_version: "1"\nroles:\n  counter-reviewer:\n    model: x\n    effort: high\nproducers: {}\n'))
+      .toThrow("retired config keys `roles`, `producers`");
     expect(() => parseConfigYaml(JSON.stringify({ schema_version: "1", prodcers: {} }))).toThrow();
   });
 
@@ -72,18 +75,14 @@ describe("model routing configuration", () => {
         approval_rules: { subjects: ["phase-impl"], content: [] },
       });
       expect(config.run).toEqual(run);
-      expect(config.run && isForgeRunConfig(config.run)).toBe(true);
       expect(parseRun({ roles: { orchestrator: step } }).run).toEqual({ roles: { orchestrator: step } });
       expect(parseRun({ compaction: { default: { max_tokens: 1 } } }).run).toEqual({ compaction: { default: { max_tokens: 1 } } });
       for (const role of FORGE_RUN_ROLES) expect(() => parseRun({ roles: { [role]: step } })).not.toThrow();
     });
 
-    it("preserves legacy run routes and tells them apart from forge config", () => {
-      const legacy = { designer: { model: "m", effort: "high" }, implementer: { model: "n", effort: "high" } };
-      const config = parseRun(legacy);
-      expect(config.run).toEqual(legacy);
-      expect(config.run && isForgeRunConfig(config.run)).toBe(false);
-      expect(() => parseRun({ ...legacy, task: "x" })).toThrow();
+    it("refuses the retired designer/implementer route map with the init --force remedy", () => {
+      expect(() => parseRun({ designer: { model: "m", effort: "high" }, implementer: { model: "n", effort: "high" } }))
+        .toThrow(/retired route map.*init --force/u);
     });
 
     it("rejects unknown keys, provider, unknown clis, empty and malformed forms", () => {
@@ -111,6 +110,6 @@ describe("model routing configuration", () => {
   });
 
   it("plain-JSON preflights the direct unknown boundary without invoking getters", () => {
-    expectPreflightedBoundary(parseConfigV1, { schema_version: "1", roles: {} }, "schema_version");
+    expectPreflightedBoundary(parseConfigV1, { schema_version: "1" }, "schema_version");
   });
 });

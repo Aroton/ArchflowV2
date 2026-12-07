@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "digest": "56273eafbc52509f54da586338323f65eda256c203a14d07287981b44ad96f88",
+      "digest": "4cf68cdc9350fa5ebab7b16ff859faab5c517f849c99b1b12f8679a10faf6960",
       "path": "archflow-local.mjs",
       "role": "executable",
-      "size": 875147
+      "size": 874225
     },
     {
       "digest": "65c27bdf45bb01f1715f50e8397577ebe67d5add9f9762c8dfc00e3495773d34",
@@ -29,7 +29,7 @@
       "role": "manifest"
     },
     {
-      "digest": "995d60341a4147cd3cc7a750d5f112f78ca6d4ecba058801a16ddedd9464060f",
+      "digest": "f8a8ad1fc67e059c1f5763480a45e19e94c7c55128a8d77048db546dd81229dd",
       "path": "metafile.json",
       "role": "metafile",
       "size": 117120
@@ -44,7 +44,7 @@
       "role": "local-cli"
     }
   ],
-  "bundle_digest": "56273eafbc52509f54da586338323f65eda256c203a14d07287981b44ad96f88",
+  "bundle_digest": "4cf68cdc9350fa5ebab7b16ff859faab5c517f849c99b1b12f8679a10faf6960",
   "bundle_inputs": [
     {
       "bytes_in_output": 3237,
@@ -1869,14 +1869,14 @@
       "size": 3049
     },
     {
-      "bytes_in_output": 4519,
-      "digest": "dc38524f105756f7b7fe5a6614600e52749c3cfaee6bb250f17b931e12c88a13",
+      "bytes_in_output": 3720,
+      "digest": "f6538b35a23f94890d7ad0f9622cbf426f27d12b1160d518e3df0e6c60502e7e",
       "key": "src/contracts/config.ts",
       "origin": {
         "kind": "repository",
         "path": "src/contracts/config.ts"
       },
-      "size": 6391
+      "size": 5194
     },
     {
       "bytes_in_output": 3013,
@@ -1999,14 +1999,14 @@
       "size": 1524
     },
     {
-      "bytes_in_output": 11357,
-      "digest": "8f871e1a1f2034b9d05a1901b0cac4bb6ade648dae3317bee449407029ef1083",
+      "bytes_in_output": 11234,
+      "digest": "2c4562bcb3a2d6d03a70e0524b0498f1096b172f5042bee98185a063129fb520",
       "key": "src/local/config.ts",
       "origin": {
         "kind": "repository",
         "path": "src/local/config.ts"
       },
-      "size": 16474
+      "size": 16295
     },
     {
       "bytes_in_output": 3748,
@@ -2478,7 +2478,7 @@
       ],
       "entry_point": "src/local/main.ts",
       "id": "local-cli",
-      "output_digest": "56273eafbc52509f54da586338323f65eda256c203a14d07287981b44ad96f88",
+      "output_digest": "4cf68cdc9350fa5ebab7b16ff859faab5c517f849c99b1b12f8679a10faf6960",
       "output_path": "archflow-local.mjs"
     }
   ],
@@ -2641,9 +2641,9 @@
       "size": 604
     },
     {
-      "digest": "7e6701d7c3aa1a8098f9dc7c6b65e1a2c9f6501a561f14603b598e10d697f11a",
+      "digest": "e8feeaa4c8ff9ab0fca628f54d56bf33718d24347e1b380ca4c2adce13374ba4",
       "path": "src/contracts/schemas/v1/config.schema.json",
-      "size": 15511
+      "size": 5436
     },
     {
       "digest": "5009f3ee3d15e846fb6186a2b59feccde6fe490795e4fed9b60dbf3b4662b897",

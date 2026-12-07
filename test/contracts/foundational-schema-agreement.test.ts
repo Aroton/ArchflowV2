@@ -12,34 +12,26 @@ describe("normative foundational JSON Schemas agree with Zod mirrors", () => {
     const validator = createJsonSchemaValidator(await schema("config"));
     const valid = { schema_version: "1" };
     expect(assertZodAgreement(valid, validator, configV1Schema)).toEqual(valid);
-    expect(assertZodAgreement({ ...valid, max_attempts: 5 }, validator, configV1Schema)).toEqual({ ...valid, max_attempts: 5 });
     // The declarative approval triggers: subject list order is free (human-authored config), an
     // empty section is the autonomous default, and the content globs are plain non-empty strings.
-    const rules = { subjects: ["design", "prd"], content: [{ paths: ["**/*.sql"] }, { paths: ["docs/**"] }] };
+    const rules = { subjects: ["phase-impl", "phase-design"], content: [{ paths: ["**/*.sql"] }, { paths: ["docs/**"] }] };
     expect(assertZodAgreement({ ...valid, approval_rules: rules }, validator, configV1Schema))
       .toEqual({ ...valid, approval_rules: rules });
     expect(assertZodAgreement({ ...valid, approval_rules: { subjects: [], content: [] } }, validator, configV1Schema))
       .toEqual({ ...valid, approval_rules: { subjects: [], content: [] } });
-    // Keys older templates wrote are accepted with any value and ignored, and pass through unchanged.
-    for (const legacy of [
-      { max_attempts: 0 },
-      { max_attempts: Number.MAX_SAFE_INTEGER + 1 },
-      { repositories: { apis: { path: "../apis" }, stripe: { path: "/srv/stripe", mode: "writable" } } },
-      { repositories: { primary: { path: "../other" }, "Not-Lowercase": { path: "   ", mode: "read-only", extra: true } } },
-      { implementation: { enabled_profiles: ["glm-5-3-flash"], cost_priority: ["zai"], minimum_score: 19 } },
-      { implementation: "anything" },
-      // The retired standalone review's routing, in the shapes older templates wrote.
-      { roles: { "counter-reviewer": { model: "gpt-6.2-sol", effort: "high" }, "test-reviewer": { model: "gpt-6.2-sol", effort: "low" } } },
-      { producers: { claude: { adjudicator: { model: "gemini-4-hydrogen-high", effort: "high", provider: "zai" } } } },
-      { overrides: { explore: {}, prd: { "counter-reviewer": { model: "x", effort: "high" } }, design: {} } },
-      { roles: "anything" },
-      { approval_rules: { subjects: ["prd", "design"], content: [] } },
-    ]) expect(assertZodAgreement({ ...valid, ...legacy }, validator, configV1Schema)).toEqual({ ...valid, ...legacy });
     for (const invalid of [
       { ...valid, repository: "/tmp/repo" },
       { ...valid, prodcers: {} },
+      // Keys older templates wrote are retired: refused, not ignored.
+      { ...valid, max_attempts: 5 },
+      { ...valid, repositories: { apis: { path: "../apis" } } },
+      { ...valid, implementation: "anything" },
+      { ...valid, roles: { "counter-reviewer": { model: "gpt-6.2-sol", effort: "high" } } },
+      { ...valid, producers: { claude: {} } },
+      { ...valid, overrides: { "phase-impl": {} } },
+      { ...valid, approval_rules: { subjects: ["prd", "design"], content: [] } },
       { ...valid, approval_rules: { subjects: ["explore"], content: [] } },
-      { ...valid, approval_rules: { subjects: ["prd", "PRD"], content: [] } },
+      { ...valid, approval_rules: { subjects: ["phase-impl", "PHASE-IMPL"], content: [] } },
       { ...valid, approval_rules: { subjects: [], content: [{ paths: ["**/*.sql"], note: "x" }] } },
       { ...valid, approval_rules: { subjects: [], content: [{ paths: ["   "] }] } },
       { ...valid, approval_rules: { subjects: [] } },
@@ -47,14 +39,14 @@ describe("normative foundational JSON Schemas agree with Zod mirrors", () => {
     ]) expect(() => assertZodAgreement(invalid, validator, configV1Schema)).toThrow(/schema validation failed|additional properties/);
     // A repeated subject is the one rule the generated document cannot see: uniqueness keywords
     // are retired from generation, so Ajv accepts and only the Zod authority rejects.
-    const repeated = { ...valid, approval_rules: { subjects: ["prd", "design", "prd"], content: [] } };
+    const repeated = { ...valid, approval_rules: { subjects: ["phase-impl", "phase-design", "phase-impl"], content: [] } };
     const before = structuredClone(repeated);
     expect(validator.validate(repeated)).toBe(true);
     expect(configV1Schema.safeParse(repeated).success).toBe(false);
     expect(repeated).toEqual(before);
   });
 
-  it("agrees for orchestrated run routing and legacy run routes", async () => {
+  it("agrees for orchestrated run routing and refuses the retired run map", async () => {
     const validator = createJsonSchemaValidator(await schema("config"));
     const base = { schema_version: "1" };
     const step = { cli: "claude", model: "claude-opus-5-5", effort: "high" };
@@ -62,7 +54,6 @@ describe("normative foundational JSON Schemas agree with Zod mirrors", () => {
       { roles: { implementer: { ...step, escalate: [{ ...step, effort: "xhigh" }] }, adjudicator: step } },
       { compaction: { default: { max_percent: 60 }, models: { "gpt-6.2-sol": { max_tokens: 200000, max_percent: 60 } } } },
       { roles: { orchestrator: step }, compaction: { default: { max_tokens: 100 } } },
-      { designer: { model: "m", effort: "high" }, implementer: { model: "n", effort: "high" } },
     ]) expect(assertZodAgreement({ ...base, run }, validator, configV1Schema)).toEqual({ ...base, run });
     for (const run of [
       { roles: { reviewer: step } },

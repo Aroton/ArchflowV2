@@ -4,43 +4,17 @@ import { assertPlainJson } from "./plain-json.js";
 import { parseSingleYamlDocument } from "./yaml.js";
 
 /**
- * Config is read tolerantly and written minimally. Repositories initialized by older templates
- * carry keys nothing reads any more; they parse and are ignored, so those configs keep working.
- * The shipped template no longer writes them. The legacy allowance:
- * - top level: `roles`, `producers` and `overrides` (the retired standalone review's routing),
- *   `implementation`, `repositories` and `max_attempts` accept any value, and `run` accepts the
- *   older route map beside the forge shape (`roles` + `compaction`) the template now writes;
- * - `approval_rules.subjects`: `prd` and `design` are accepted and never match, because a plan
- *   is evaluated as `phase-design` and a task's implementation as `phase-impl`.
+ * Keys earlier templates wrote that nothing reads any more: the standalone review's routing
+ * (`roles`, `producers`, `overrides`) and the task workflow's `implementation`, `repositories` and
+ * `max_attempts`. A config that still carries one is refused with the fix, rather than half-read:
+ * `archflow-local init --force` replaces `.archflow/config.yaml` with the current template.
  */
+export const RETIRED_CONFIG_KEYS = ["roles", "producers", "overrides", "implementation", "repositories", "max_attempts"] as const;
+const REINIT = "re-run `archflow-local init --force` to replace .archflow/config.yaml with the current template";
 
 const REASONING_EFFORTS = ["low", "medium", "high", "xhigh", "max", "ultra"] as const;
-export const WORKFLOW_SUBJECTS = ["prd", "design", "phase-design", "phase-impl"] as const;
+export const WORKFLOW_SUBJECTS = ["phase-design", "phase-impl"] as const;
 export type WorkflowSubject = (typeof WORKFLOW_SUBJECTS)[number];
-
-const runRouteSchema = z.object({
-  model: z.string().min(1).regex(/\S/, "model must contain a non-whitespace character"),
-  effort: z.enum(REASONING_EFFORTS),
-}).strict();
-const legacyRunRoutesSchema = z.object({
-  designer: runRouteSchema,
-  implementer: runRouteSchema,
-  explorer: runRouteSchema.optional(),
-  "milestone-planner": runRouteSchema.optional(),
-  "fidelity-reviewer": runRouteSchema.optional(),
-  "runtime-reviewer": runRouteSchema.optional(),
-  "hard-task-implementer": runRouteSchema.optional(),
-  "hard-task-reviewer": runRouteSchema.optional(),
-  "task-reviewer": runRouteSchema.optional(),
-  "second-opinion-reviewer": runRouteSchema.optional(),
-  "test-reviewer": runRouteSchema.optional(),
-  "minor-fix-verifier": runRouteSchema.optional(),
-  "major-fix-verifier": runRouteSchema.optional(),
-}).strict().refine(
-  (routes) => !routes["task-reviewer"] || !routes["second-opinion-reviewer"] ||
-    routes["task-reviewer"].model !== routes["second-opinion-reviewer"].model,
-  { message: "task reviewers must use distinct models", path: ["second-opinion-reviewer"] },
-);
 
 /**
  * Orchestrated-run (Archforge) routing. Forge routes name a `cli`. Every role is optional so
@@ -94,12 +68,6 @@ const forgeRunConfigSchema = z.object({
 );
 
 export type ForgeRunConfig = z.infer<typeof forgeRunConfigSchema>;
-export type LegacyRunRoutes = z.infer<typeof legacyRunRoutesSchema>;
-
-/** The two `run:` shapes are disjoint: legacy requires `designer`/`implementer`, forge allows only `roles`/`compaction`. */
-export function isForgeRunConfig(run: ForgeRunConfig | LegacyRunRoutes): run is ForgeRunConfig {
-  return "roles" in run || "compaction" in run;
-}
 
 /**
  * Declarative approval triggers: `subjects` names review subjects that always need a human
@@ -118,21 +86,22 @@ const approvalRulesSchema = z.object({
 
 export const configV1Schema = z.object({
   schema_version: z.literal("1"),
-  run: z.union([forgeRunConfigSchema, legacyRunRoutesSchema]).optional(),
+  run: forgeRunConfigSchema.optional(),
   approval_rules: approvalRulesSchema.optional(),
-  // Legacy, accepted with any value and ignored (see above).
-  roles: z.unknown().optional(),
-  producers: z.unknown().optional(),
-  overrides: z.unknown().optional(),
-  max_attempts: z.unknown().optional(),
-  repositories: z.unknown().optional(),
-  implementation: z.unknown().optional(),
 }).strict();
 
 export type ConfigV1 = z.infer<typeof configV1Schema>;
 
 export function parseConfigV1(value: unknown): ConfigV1 {
   assertPlainJson(value, "config");
+  if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+    const retired = RETIRED_CONFIG_KEYS.filter((key) => Object.hasOwn(value, key));
+    if (retired.length > 0) throw new TypeError(`retired config key${retired.length === 1 ? "" : "s"} ${retired.map((key) => `\`${key}\``).join(", ")}: ${REINIT}`);
+    const run = (value as Record<string, unknown>).run;
+    if (run !== null && typeof run === "object" && !Array.isArray(run) && (Object.hasOwn(run, "designer") || Object.hasOwn(run, "implementer"))) {
+      throw new TypeError(`\`run\` has the retired route map (designer/implementer); the run routes live under run.roles: ${REINIT}`);
+    }
+  }
   return configV1Schema.parse(value);
 }
 

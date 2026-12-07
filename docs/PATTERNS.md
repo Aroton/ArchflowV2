@@ -1,6 +1,6 @@
 # PATTERNS
 
-**Explored:** 2026-12-07 · **Commit:** `0e9f809` · **Covers:** `src/`, `test/helpers/`, `tsconfig.json`, `vitest.config.ts`, `CLAUDE.md`, `skills/archflow-run-forge/scripts/prepare-spawn.mjs`
+**Explored:** 2026-12-07 · **Commit:** `22d74c7` · **Covers:** `src/`, `test/helpers/`, `tsconfig.json`, `vitest.config.ts`, `CLAUDE.md`, `skills/archflow-run-forge/scripts/prepare-spawn.mjs`
 
 The idioms the surviving code actually uses, with the file that shows each one, and the reason it exists. Most are small defenses against a failure that really happened; read the reason before bending the rule. `CLAUDE.md` holds the standing conventions; this page shows them in the code.
 
@@ -22,7 +22,7 @@ The idioms the surviving code actually uses, with the file that shows each one, 
 
 - **Data shapes are `type` aliases, not `interface`s.** A type reachable from a persisted or schema-generated root must be an alias: TypeScript gives index-signature compatibility only to aliases, so an `interface` nested inside fails the plain-JSON constraint with a misleading error about index signatures. Aliases also close declaration merging, so a shape is exactly what its schema says. The remaining `interface`s are behavioral contracts and in-process records (`GitRunner` in `src/repository/git.ts`, the error-registry definitions in `src/contracts/errors.ts`), the recursive `PlainJsonObject`, and the parsed-from-file `ConstitutionRuleV1`.
 - **Branded strings for validated values.** `GitOid`, `Sha256Digest`, `SafeCode`, `RepositoryPathClaim` are `string & { [brand]: true }` with a module-private `unique symbol` (`src/contracts/canonical.ts`, `evidence.ts`, `path-claims.ts`). Only a `parse…` function mints one, so "this value was checked" is carried by the type. `RootBoundGitRunner` (`src/repository/identity.ts`) applies the same trick to a runner proven to be at the worktree root.
-- **Closed objects.** Every zod object is `.strict()`; unknown keys are rejected, so a misspelled config key fails with its path instead of being ignored. The one exception is deliberate: config accepts retired keys (the old top-level review routing among them) with `z.unknown().optional()` and ignores them, so existing repositories keep working (`src/contracts/config.ts`).
+- **Closed objects.** Every zod object is `.strict()`; unknown keys are rejected, so a misspelled config key fails with its path instead of being ignored. Retired config keys get a clearer message than "unrecognized key": `parseConfigV1` checks `RETIRED_CONFIG_KEYS` first and names the remedy, `init --force` (`src/contracts/config.ts`).
 - **Exhaustive tables keyed by a union.** The handler table is `Record<LocalCommand, …>` (`src/local/commands.ts`), so adding a command without its handler is a compile error.
 - **Honest failure shapes.** Commands return `ProjectResult<T>`, an `ok`-discriminated union with a registry error (`createProjectError` in `src/contracts/errors.ts`: owner, retryable, strict parameters, a `next_action`), not a thrown exception, for anything a caller can act on.
 

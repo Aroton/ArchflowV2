@@ -31,7 +31,7 @@ async function put(root: string, path: string, text: string) {
   await writeFile(join(root, path), text);
 }
 const config = (extra: string, approval = "approval_rules:\n  subjects: []\n  content:\n    - paths: [\"db/**\"]\n") =>
-  `schema_version: "1"\nroles:\n  counter-reviewer: { model: m, effort: high }\n${approval}${extra}`;
+  `schema_version: "1"\n${approval}${extra}`;
 
 async function ok(root: string, input: Partial<Parameters<typeof runLocalConfig>[0]> = {}): Promise<LocalConfigReport> {
   const result = await runLocalConfig({ working_directory: root, ...input });
@@ -60,17 +60,23 @@ describe("archflow-local config run resolution", () => {
     expect(report.approval_triggers).toBeNull();
   });
 
-  it("uses the template run when run: is missing or legacy, keeping the repository approval rules", async () => {
+  it("uses the template run when run: is missing, keeping the repository approval rules", async () => {
     const missing = await repo();
     await put(missing, ".archflow/config.yaml", config(""));
-    const legacy = await repo();
-    await put(legacy, ".archflow/config.yaml", config("run:\n  designer: { model: d, effort: high }\n  implementer: { model: i, effort: high }\n"));
     const template = parseConfigYaml(await readFile(new URL("../../assets/config.template.yaml", import.meta.url), "utf8"));
-    for (const [root, source] of [[missing, "template-default"], [legacy, "legacy-fallback"]] as const) {
-      const report = await ok(root);
-      expect(report).toMatchObject({ config_source: "repo", run_source: source });
-      expect(report.run).toEqual(template.run);
-      expect(report.approval_rules).toEqual({ subjects: [], content: [{ paths: ["db/**"] }] });
+    const report = await ok(missing);
+    expect(report).toMatchObject({ config_source: "repo", run_source: "template-default" });
+    expect(report.run).toEqual(template.run);
+    expect(report.approval_rules).toEqual({ subjects: [], content: [{ paths: ["db/**"] }] });
+  });
+
+  it("refuses a config with retired keys or the retired run map, naming init --force", async () => {
+    for (const extra of ["roles:\n  counter-reviewer: { model: m, effort: high }\n", "run:\n  designer: { model: d, effort: high }\n  implementer: { model: i, effort: high }\n"]) {
+      const root = await repo();
+      await put(root, ".archflow/config.yaml", config(extra));
+      const error = await failure(root);
+      expect(error.code).toBe("CONFIG_INVALID");
+      expect(issuesOf(error).join(" ")).toContain("init --force");
     }
   });
 
@@ -90,7 +96,7 @@ describe("archflow-local config run resolution", () => {
 
   it("fails closed on an invalid existing config, a symlinked config, and invalid constitution rules", async () => {
     const invalid = await repo();
-    await put(invalid, ".archflow/config.yaml", "schema_version: \"1\"\nroles: {}\nrun:\n  roles:\n    implementer: { provider: x, cli: claude, model: m, effort: high }\n");
+    await put(invalid, ".archflow/config.yaml", "schema_version: \"1\"\nrun:\n  roles:\n    implementer: { provider: x, cli: claude, model: m, effort: high }\n");
     expect((await failure(invalid)).code).toBe("CONFIG_INVALID");
 
     const linked = await repo();

@@ -1,6 +1,6 @@
 # OVERVIEW
 
-**Explored:** 2026-12-07 · **Commit:** `0e9f809` · **Covers:** `src/local/`, `src/policy/`, `src/init/`, `src/contracts/`, `src/repository/`, `assets/`, `skills/`, `skill-resources/`, `install.sh`, `scripts/`
+**Explored:** 2026-12-07 · **Commit:** `22d74c7` · **Covers:** `src/local/`, `src/policy/`, `src/init/`, `src/contracts/`, `src/repository/`, `assets/`, `skills/`, `skill-resources/`, `install.sh`, `scripts/`
 
 ArchFlow gives an AI coding agent a second opinion from a different model, and a repository-owned set of rules that opinion is checked against. The agent writes a plan or finishes some work; ArchFlow has fresh reviewers from another model family read it, and reports what they found. The agent (and the human it works for) still decides what to do with the findings. For large jobs it also orchestrates the whole thing: a plan the human approves, then tasks written and reviewed by sub-agents.
 

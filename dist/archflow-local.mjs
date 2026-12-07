@@ -22158,30 +22158,10 @@ function parseSingleYamlDocument(source, label) {
 }
 
 // src/contracts/config.ts
+var RETIRED_CONFIG_KEYS = ["roles", "producers", "overrides", "implementation", "repositories", "max_attempts"];
+var REINIT = "re-run `archflow-local init --force` to replace .archflow/config.yaml with the current template";
 var REASONING_EFFORTS = ["low", "medium", "high", "xhigh", "max", "ultra"];
-var WORKFLOW_SUBJECTS = ["prd", "design", "phase-design", "phase-impl"];
-var runRouteSchema = external_exports.object({
-  model: external_exports.string().min(1).regex(/\S/, "model must contain a non-whitespace character"),
-  effort: external_exports.enum(REASONING_EFFORTS)
-}).strict();
-var legacyRunRoutesSchema = external_exports.object({
-  designer: runRouteSchema,
-  implementer: runRouteSchema,
-  explorer: runRouteSchema.optional(),
-  "milestone-planner": runRouteSchema.optional(),
-  "fidelity-reviewer": runRouteSchema.optional(),
-  "runtime-reviewer": runRouteSchema.optional(),
-  "hard-task-implementer": runRouteSchema.optional(),
-  "hard-task-reviewer": runRouteSchema.optional(),
-  "task-reviewer": runRouteSchema.optional(),
-  "second-opinion-reviewer": runRouteSchema.optional(),
-  "test-reviewer": runRouteSchema.optional(),
-  "minor-fix-verifier": runRouteSchema.optional(),
-  "major-fix-verifier": runRouteSchema.optional()
-}).strict().refine(
-  (routes) => !routes["task-reviewer"] || !routes["second-opinion-reviewer"] || routes["task-reviewer"].model !== routes["second-opinion-reviewer"].model,
-  { message: "task reviewers must use distinct models", path: ["second-opinion-reviewer"] }
-);
+var WORKFLOW_SUBJECTS = ["phase-design", "phase-impl"];
 var FORGE_CLI_PROVIDERS = ["claude", "codex", "antigravity"];
 var FORGE_RUN_ROLES = [
   "orchestrator",
@@ -22231,9 +22211,6 @@ var forgeRunConfigSchema = external_exports.object({
   (run) => run.roles !== void 0 || run.compaction !== void 0,
   "run config must specify roles or compaction"
 );
-function isForgeRunConfig(run) {
-  return "roles" in run || "compaction" in run;
-}
 var approvalRulesSchema = external_exports.object({
   subjects: external_exports.array(external_exports.enum(WORKFLOW_SUBJECTS)).refine((subjects) => new Set(subjects).size === subjects.length, "approval rule subjects must not repeat"),
   content: external_exports.array(external_exports.object({
@@ -22242,18 +22219,19 @@ var approvalRulesSchema = external_exports.object({
 }).strict();
 var configV1Schema = external_exports.object({
   schema_version: external_exports.literal("1"),
-  run: external_exports.union([forgeRunConfigSchema, legacyRunRoutesSchema]).optional(),
-  approval_rules: approvalRulesSchema.optional(),
-  // Legacy, accepted with any value and ignored (see above).
-  roles: external_exports.unknown().optional(),
-  producers: external_exports.unknown().optional(),
-  overrides: external_exports.unknown().optional(),
-  max_attempts: external_exports.unknown().optional(),
-  repositories: external_exports.unknown().optional(),
-  implementation: external_exports.unknown().optional()
+  run: forgeRunConfigSchema.optional(),
+  approval_rules: approvalRulesSchema.optional()
 }).strict();
 function parseConfigV1(value) {
   assertPlainJson(value, "config");
+  if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+    const retired = RETIRED_CONFIG_KEYS.filter((key) => Object.hasOwn(value, key));
+    if (retired.length > 0) throw new TypeError(`retired config key${retired.length === 1 ? "" : "s"} ${retired.map((key) => `\`${key}\``).join(", ")}: ${REINIT}`);
+    const run = value.run;
+    if (run !== null && typeof run === "object" && !Array.isArray(run) && (Object.hasOwn(run, "designer") || Object.hasOwn(run, "implementer"))) {
+      throw new TypeError(`\`run\` has the retired route map (designer/implementer); the run routes live under run.roles: ${REINIT}`);
+    }
+  }
   return configV1Schema.parse(value);
 }
 function parseConfigYaml(source, label = "config.yaml") {
@@ -22759,7 +22737,7 @@ function parseConfig(text, label) {
 }
 function templateRunOf(template) {
   const run = template.run;
-  if (run === void 0 || !isForgeRunConfig(run) || run.compaction === void 0 || run.roles === void 0 || FORGE_RUN_ROLES.some((role) => run.roles?.[role] === void 0)) {
+  if (run === void 0 || run.compaction === void 0 || run.roles === void 0 || FORGE_RUN_ROLES.some((role) => run.roles?.[role] === void 0)) {
     throw new ConfigFailure("template-run-invalid", ["the bundled config template must define every run role and run.compaction; reinstall ArchFlow"]);
   }
   return { roles: run.roles, compaction: run.compaction };
@@ -22835,8 +22813,8 @@ async function runLocalConfig(input) {
       if (!absent2(error51)) throw new ConfigFailure("config-unreadable", [".archflow/config.yaml is not a readable regular file (symlinks are refused)"]);
     }
     const effective = repo ?? template;
-    const run = repo?.run !== void 0 && isForgeRunConfig(repo.run) ? mergeRun(templateRun, repo.run) : templateRun;
-    const run_source = repo === void 0 || repo.run === void 0 ? "template-default" : isForgeRunConfig(repo.run) ? "repo" : "legacy-fallback";
+    const run = repo?.run !== void 0 ? mergeRun(templateRun, repo.run) : templateRun;
+    const run_source = repo?.run === void 0 ? "template-default" : "repo";
     const familyIssues = reviewerFamilyIssues(run.roles);
     if (familyIssues.length > 0) throw new ConfigFailure("run-reviewer-family-invalid", familyIssues.slice(0, 5));
     const constitution = await loadConstitution(root, assets);

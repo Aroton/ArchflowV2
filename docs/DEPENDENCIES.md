@@ -1,6 +1,6 @@
 # DEPENDENCIES
 
-**Explored:** 2026-12-07 · **Commit:** `0e9f809` · **Covers:** `package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`, `src/init/`, `src/local/config.ts`, `src/policy/`, `scripts/`, `release/legal/`, `notices/`, `THIRD_PARTY_NOTICES.md`, `install.sh`, `skills/archflow-run-forge/scripts/`
+**Explored:** 2026-12-07 · **Commit:** `22d74c7` · **Covers:** `package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`, `src/init/`, `src/local/config.ts`, `src/policy/`, `scripts/`, `release/legal/`, `notices/`, `THIRD_PARTY_NOTICES.md`, `install.sh`, `skills/archflow-run-forge/scripts/`
 
 What ArchFlow needs in order to run and to be built, what it calls, what it reads, and what it never touches. The shipped program has two direct dependencies; almost everything else here is the machine it runs on.
 

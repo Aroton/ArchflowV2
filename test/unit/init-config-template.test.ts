@@ -1,9 +1,8 @@
 import { readFile } from "node:fs/promises";
 
 import { describe, expect, it } from "vitest";
-import { parseDocument } from "yaml";
 
-import { FORGE_RUN_ROLES, isForgeRunConfig, parseConfigYaml, type ForgeRunConfig } from "../../src/contracts/config.js";
+import { FORGE_RUN_ROLES, parseConfigYaml, type ForgeRunConfig } from "../../src/contracts/config.js";
 
 const template = () => readFile(new URL("../../assets/config.template.yaml", import.meta.url), "utf8");
 
@@ -16,7 +15,7 @@ describe("config template", () => {
 
   it("seeds the 2026-12-03 orchestrated-run roles and compaction thresholds", async () => {
     const config = parseConfigYaml(await template(), "config.template.yaml");
-    expect(config.run && isForgeRunConfig(config.run)).toBe(true);
+    expect(config.run?.roles).toBeDefined();
     const run = config.run as ForgeRunConfig;
     // Expected values restate the M2.1 design table, not the template text.
     const sol = (effort: string) => ({ cli: "codex", model: "gpt-6.2-sol", effort });
@@ -51,45 +50,10 @@ describe("config template", () => {
     });
   });
 
-  it("still accepts legacy run blocks", async () => {
-    // Replace the template's forge `run:` block structurally, so the legacy block is the only one.
-    const legacyRun = {
-      designer: { model: "claude-fable-5-2", effort: "high" },
-      implementer: { model: "gpt-6.2-sol", effort: "high" },
-      "task-reviewer": { model: "claude-opus-5-5", effort: "high" },
-      "second-opinion-reviewer": { model: "gpt-6.2-astra", effort: "high" },
-    };
-    const source = await template();
-    const withRunBlock = (run: unknown) => {
-      const doc = parseDocument(source);
-      if (run === undefined) doc.delete("run");
-      else doc.set("run", run);
-      return doc.toString();
-    };
-    const withRun = withRunBlock(legacyRun);
-    const config = parseConfigYaml(withRun);
-    expect(config.run).toMatchObject({
-      designer: { model: "claude-fable-5-2", effort: "high" },
-      implementer: { model: "gpt-6.2-sol", effort: "high" },
-    });
-    expect(() => parseConfigYaml(withRunBlock({
-      ...legacyRun,
-      "second-opinion-reviewer": { model: "claude-opus-5-5", effort: "high" },
-    })))
-      .toThrow("task reviewers must use distinct models");
-    expect(parseConfigYaml(withRunBlock(undefined)).run).toBeUndefined();
-  });
-
-  it("reads a config written by an earlier template, ignoring its retired review routing", async () => {
+  it("refuses a config written by an earlier template, naming the retired keys and init --force", async () => {
     const legacySource = await readFile(new URL("../fixtures/foundation/config/legacy-template.yaml", import.meta.url), "utf8");
-    // The fixture is the template as shipped before the task workflow's keys and the standalone review's routing were dropped.
-    for (const key of ["implementation:", "test-reviewer:", "effort-reviewer:", "max_attempts:", "repositories:", "subjects: [prd, design]", "producers:"]) {
-      expect(legacySource).toContain(key);
-    }
-    const legacy = parseConfigYaml(legacySource, "legacy-template.yaml");
-    expect(legacy.implementation).toBeDefined();
-    expect(legacy.roles).toBeDefined();
-    expect(legacy.producers).toBeDefined();
-    expect(legacy.approval_rules?.subjects).toEqual(["prd", "design"]);
+    // The fixture is the template as shipped before the task workflow's keys and the standalone review's routing were retired.
+    for (const key of ["implementation:", "max_attempts:", "repositories:", "roles:", "producers:"]) expect(legacySource).toContain(key);
+    expect(() => parseConfigYaml(legacySource, "legacy-template.yaml")).toThrow(/retired config keys .*`roles`.*init --force/u);
   });
 });

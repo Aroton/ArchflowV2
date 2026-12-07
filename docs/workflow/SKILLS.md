@@ -1,6 +1,6 @@
 # workflow/SKILLS
 
-**Explored:** 2026-12-07 · **Commit:** `0e9f809` · **Covers:** `skills/`, `skill-resources/`, `install.sh`, `src/init/`, `src/local/`, `assets/rubrics/`, `assets/constitution/`, `assets/config.template.yaml`, `skills/archflow-run-forge/scripts/prepare-spawn.mjs`, `skill-resources/arch-plan/scripts/cleanup.sh`, `skills/archflow-run-forge/scripts/wait.sh`
+**Explored:** 2026-12-07 · **Commit:** `22d74c7` · **Covers:** `skills/`, `skill-resources/`, `install.sh`, `src/init/`, `src/local/`, `assets/rubrics/`, `assets/constitution/`, `assets/config.template.yaml`, `skills/archflow-run-forge/scripts/prepare-spawn.mjs`, `skill-resources/arch-plan/scripts/cleanup.sh`, `skills/archflow-run-forge/scripts/wait.sh`
 
 ArchFlow ships six skills in `skills/`. The installer copies the same set into Claude Code, Codex and Antigravity. `archflow-run-forge` orchestrates on Archforge sub-agents from any of the three and keeps durable state in the repository and Git.
 

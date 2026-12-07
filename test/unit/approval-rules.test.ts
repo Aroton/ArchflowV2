@@ -23,11 +23,10 @@ const configWithRules = (approvalRules?: unknown): ConfigV1 | undefined =>
     ? undefined
     : parseConfigV1({
       schema_version: "1",
-      roles: {},
       approval_rules: approvalRules,
     });
 
-const noRules = (): ConfigV1 => parseConfigV1({ schema_version: "1", roles: {} });
+const noRules = (): ConfigV1 => parseConfigV1({ schema_version: "1" });
 
 const autonomous = { wait: false, match: null };
 const subjectMatch = (subject: WorkflowSubject) => ({ wait: true, match: { kind: "subject", subject } });
@@ -35,16 +34,16 @@ const contentMatch = (...paths: readonly string[]) => ({ wait: true, match: { ki
 
 describe("evaluateApprovalRules — subject triggers", () => {
   it("waits exactly for the subjects the config lists, for each subject", () => {
-    const config = configWithRules({ subjects: ["design"], content: [] });
+    const config = configWithRules({ subjects: ["phase-design"], content: [] });
     for (const subject of SUBJECTS) {
       expect(evaluateApprovalRules(config, subject, [])).toEqual(
-        subject === "design" ? subjectMatch("design") : autonomous,
+        subject === "phase-design" ? subjectMatch("phase-design") : autonomous,
       );
     }
   });
 
   it("waits for every listed subject without regard to order", () => {
-    const config = configWithRules({ subjects: ["phase-impl", "prd", "phase-design", "design"], content: [] });
+    const config = configWithRules({ subjects: ["phase-impl", "phase-design"], content: [] });
     for (const subject of SUBJECTS) {
       expect(evaluateApprovalRules(config, subject, [])).toEqual(subjectMatch(subject));
     }
