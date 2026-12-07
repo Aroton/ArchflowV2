@@ -224,7 +224,7 @@ remove_empty_parents() {
   done
 }
 
-# Exact shipped bytes for the files the retired archflow-run skill, the retired forge counter-review.sh, and other relocated paths shipped.
+# Exact shipped bytes for the files the retired archflow-run skill, the retired forge scripts, and other relocated paths shipped.
 pristine_legacy_plan_file() {
   local expected
   case "$1" in
@@ -247,6 +247,7 @@ pristine_legacy_plan_file() {
     archflow-run/shared/templates/agents/implementer.md) expected=3b65ac4b6ecf55227a7ddc82aa58dce856902e169fc0e9a98225eef1601cf176 ;;
     archflow-run/shared/templates/agents/reviewer.md) expected=949cde20253f7d7eb5a0984c55c5d63d1626bc13f48eb0408b4a44d45ade0702 ;;
     archflow-run-forge/scripts/counter-review.sh) expected=3d8c89323edd0b87f447a766a9035e7453489a2f671bd7c3a3ccfc944dadec58 ;;
+    archflow-run-forge/scripts/wait.sh) expected=5d609c1964d3a1ec09359e1895b602a8f2ea26c885e844b3e71a436670bae407 ;;
     arch-plan-t3/SKILL.md) expected=9efb6bc6331a7db06c21690250e10cee29e2a0cc6104e5dc3aecb2febc16985c ;;
     arch-plan-t3/T3.md) expected=729960000a1c826835e7670f5e7ae0c62066e044d6b847342674e0afa336fe79 ;;
     arch-plan-t3/scripts/policy.py) expected=49b7643a80992b264ebf40a0676135e186d9979c0d725ab75cdf646dbc248f6e ;;

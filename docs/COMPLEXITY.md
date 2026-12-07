@@ -2,7 +2,7 @@
 
 **Explored:** 2026-12-07 · **Commit:** `22d74c7` · **Covers:** `src/local/`, `src/policy/`, `src/init/`, `src/contracts/`, `src/repository/`, `assets/`, `scripts/`, `test/helpers/`, `skills/archflow-run-forge/scripts/`
 
-A per-subsystem audit of the code as it now stands: about 2,600 lines of TypeScript in 24 files, plus the release scripts and the run skill's two helper scripts. The standalone review command, its reviewer-process launcher and its review contracts are gone; review is now a spawned Archforge sub-agent, and the CLI keeps only `init` and `config`. Each item says what the complexity buys, so a simplification can be judged against the engineering priorities in `CLAUDE.md`. Line counts are rounded.
+A per-subsystem audit of the code as it now stands: about 2,600 lines of TypeScript in 24 files, plus the release scripts and the run skill's helper script. The standalone review command, its reviewer-process launcher and its review contracts are gone; review is now a spawned Archforge sub-agent, and the CLI keeps only `init` and `config`. Each item says what the complexity buys, so a simplification can be judged against the engineering priorities in `CLAUDE.md`. Line counts are rounded.
 
 ## How to read this
 
@@ -20,7 +20,7 @@ A per-subsystem audit of the code as it now stands: about 2,600 lines of TypeScr
 | `src/repository/` | 490 | Questionable: serves only `init` |
 | `src/local/` | 400 | Load-bearing: `config` is what every spawn reads |
 | `src/policy/` | 180 | Load-bearing |
-| `skills/archflow-run-forge/scripts/` | 1,170 | `prepare-spawn.mjs` load-bearing; `wait.sh` sized to measured host contention |
+| `skills/archflow-run-forge/scripts/` | 530 | `prepare-spawn.mjs` load-bearing |
 | `scripts/release-support.mjs` and friends | 3,000 | Questionable weight |
 
 ## Ranked simplification targets

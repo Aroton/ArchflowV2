@@ -25,7 +25,7 @@ changed or new file there lands in the task's diff.
 You run at the parent repository root, not in the worktree. Reach the worktree without changing into it: run git as
 `git -C <worktree> ...` and read its files by absolute path. The code at the root is the run branch, not the task, so
 a probe of the task's code runs on the worktree's bytes: build it in your scratch directory, reading the worktree's
-files by absolute path or copying there what it needs, and run it through `wait.sh` like any command.
+files by absolute path or copying there what it needs, and run it directly.
 
 ## Domain guidance
 {{What a strong reviewer new to this run would not know. It is not a tutorial on the field. Keep the added `Domain guidance` section
@@ -253,20 +253,8 @@ Judge the work by what it does, not by whether the plan mentioned it. Confirm ro
 no plan update in return `NOTES`; departing from a plan detail in a way that works and changes what the plan says is a
 `note` for the orchestrator to decide. It becomes a finding only through a concrete consequence.
 
-## Waiting on commands
-Your prompt cache expires about five minutes after your last turn, and parallel worktrees building or testing at the
-same time can stall the host and bust caches even on commands that look quick alone. Route **every** build, compile,
-typecheck, lint, test, or heavy probe through `bash {{skill dir}}/scripts/wait.sh run '<command>'`. Run only instant
-inspection commands (`git`, `grep`, `awk`, `jq`, `ls`) bare. Fast commands return as soon as they finish; slower ones
-return after 100 seconds with a `wait` line to run next — keep running that line until it reports `exit=<code>`. Make
-each of these its own foreground shell call: a backgrounded call gives you no turn until it ends, and a pipe after the
-script holds back the `wait` line. If your host reports that it moved the call to the background anyway, the command
-itself is unaffected, so run the `wait` line. The script already prints the output's last 40 lines and the
-log path, so don't pipe the command into `tail`. The script manages CPU, RAM, and slot concurrency across every
-worktree on the machine: a `queued` line means yours is waiting its turn in the FIFO queue or for free RAM. If the log
-shows no progress across several waits after it has started running, or the command is clearly stuck, stop it and
-everything it started with `bash {{skill dir}}/scripts/wait.sh stop <handle>` and say so in NOTES; don't return while
-a command you started is still running.
+## Running commands
+Run any minimal probe or test directly. On a host whose shell tool can run a command in the background and notify you when it finishes (such as Claude Code or Antigravity), start anything that may run longer than about two minutes in the background and wait for the notification instead of polling. On a host without completion notifications (such as Codex), run it in the foreground. If a command gets stuck, kill it and say so in NOTES; never return while a command you started is still running.
 
 ## Context budget
 Every tool result stays in your context and every extra turn re-reads the entire context.

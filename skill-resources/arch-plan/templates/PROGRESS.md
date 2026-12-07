@@ -19,7 +19,7 @@ Resume: `/archflow-run-forge <name>` (`$archflow-run-forge <name>` in Codex) in 
 ## Resume here
 <!-- Rewritten at each context compaction to active state only (in flight, environment, next); do not append per-session lesson
      logs or recaps.
-- In flight: <each id — worktree — agent id — writer CLI>, or nothing
+- In flight: <each id — worktree — agent id — writer CLI (note when a fix round resumed the same implementer)>, or nothing
 - Environment: <what the next session must know to run things: a local stack, a path that changes per session, or nothing>
 - Carry-overs: <items the next tasks must take that DEFERRED.md does not already hold; or none>
 - Next: <ordered list> -->

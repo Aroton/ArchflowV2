@@ -26,7 +26,7 @@ What ArchFlow needs in order to run and to be built, what it calls, what it read
 
 `archflow-local` launches no model CLI. The sub-agents that plan, write and review run on `claude`, `codex` or `agy`, but Archforge starts them through its `spawn_agent` tool; ArchFlow neither installs nor version-checks those CLIs, and their flags, sandboxes and logins are Archforge's and the CLI's business (see [LIMITATIONS.md](LIMITATIONS.md)).
 
-The `archflow-run-forge` helper scripts live in `skills/archflow-run-forge/scripts/`. `prepare-spawn.mjs` runs on Node 24 built-ins alone (no package is installed for it) and gets every route and rule from `archflow-local config`, which it runs with stdin closed. `wait.sh` and the shared cleanup script need `bash`; the forge skill needs no `jq`. The skill itself, like `/archflow-counter-review`, runs only in a chat the Archforge daemon started, whose six MCP tools (`spawn_agent`, `message_agent`, `list_agents`, `stop_agent`, `get_context_usage` and `compact_session`) start its sub-agents and compact its context, while sub-agent reports and interim messages wake the chat by themselves; ArchFlow does not install or launch Archforge. `wait.sh` uses a portable atomic `mkdir` mutex and PID holder files for its FIFO slot queue (so Linux and macOS share one locking protocol without requiring `flock`), `setsid` to detach (falling back to `nohup` and `pgrep -P`), and on Linux optionally uses `systemd-run`/`systemctl` (user cgroup v2 scopes under a runtime-only `archflow-jobs.slice`), `taskset`, `nice`, and `ionice` to balance CPU, RAM, and I/O across worktrees; it degrades cleanly when any of these is absent.
+The `archflow-run-forge` helper script lives in `skills/archflow-run-forge/scripts/`. `prepare-spawn.mjs` runs on Node 24 built-ins alone (no package is installed for it) and gets every route and rule from `archflow-local config`, which it runs with stdin closed. The shared cleanup script needs `bash`; the forge skill needs no `jq`. The skill itself, like `/archflow-counter-review`, runs only in a chat the Archforge daemon started, whose six MCP tools (`spawn_agent`, `message_agent`, `list_agents`, `stop_agent`, `get_context_usage` and `compact_session`) start its sub-agents and compact its context, while sub-agent reports and interim messages wake the chat by themselves; ArchFlow does not install or launch Archforge.
 
 ## Filesystem and git
 
@@ -40,7 +40,6 @@ The `archflow-run-forge` helper scripts live in `skills/archflow-run-forge/scrip
 |---|---|---|
 | `ARCHFLOW_HOME`, `ARCHFLOW_BIN` | `install.sh` | Install root (default `~/.archflow`) and launcher directory (default `~/.local/bin`). |
 | `ARCHFLOW_LOCAL` | `prepare-spawn.mjs` | Overrides the `archflow-local` command, e.g. `node dist/archflow-local.mjs`. |
-| `ARCHFLOW_WAIT_*` | `skills/archflow-run-forge/scripts/wait.sh` | Slot count, CPU and memory limits and the wait slice for the run's command runner. |
 
 ## Network and authentication boundary
 

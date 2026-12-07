@@ -255,7 +255,8 @@ describe("installer", () => {
       expect(await readFile(join(skillRoot, "archflow-run-forge", "SKILL.md"), "utf8")).toBe(runSkill);
       expect(await readFile(join(skillRoot, "archflow-compact", "SKILL.md"), "utf8")).toBe(compactSkill);
       expect(await exists(join(skillRoot, "archflow-run-forge", "scripts", "counter-review.sh"))).toBe(false);
-      for (const shipped of ["prepare-spawn.mjs", "wait.sh"]) expect((await lstat(join(skillRoot, "archflow-run-forge", "scripts", shipped))).isFile()).toBe(true);
+      expect(await exists(join(skillRoot, "archflow-run-forge", "scripts", "wait.sh"))).toBe(false);
+      expect((await lstat(join(skillRoot, "archflow-run-forge", "scripts", "prepare-spawn.mjs"))).isFile()).toBe(true);
       expect(await exists(join(skillRoot, "archflow-run"))).toBe(false);
       const manifest = await readFile(join(skillRoot, ".archflow-installed"), "utf8");
       expect(manifest).toContain("archflow-compact/SKILL.md\n");
@@ -518,19 +519,28 @@ describe("installer", () => {
     expect(await exists(join(skillRoot, "archflow-compact", "shared", "extra.md"))).toBe(false);
   }, TEST_TIMEOUT_MS);
 
-  describe("retiring the forge counter-review script", () => {
-    const RETIRED = join("archflow-run-forge", "scripts", "counter-review.sh");
+  describe.each([
+    {
+      name: "counter-review.sh",
+      fixture: "archflow-run-forge-counter-review.sh",
+      digest: "3d8c89323edd0b87f447a766a9035e7453489a2f671bd7c3a3ccfc944dadec58",
+    },
+    {
+      name: "wait.sh",
+      fixture: "archflow-run-forge-wait.sh",
+      digest: "5d609c1964d3a1ec09359e1895b602a8f2ea26c885e844b3e71a436670bae407",
+    },
+  ])("retiring the forge $name script", ({ name, fixture, digest }) => {
+    const RETIRED = join("archflow-run-forge", "scripts", name);
     // The last release that shipped the script, checked in so the test needs no branch history. install.sh
     // hard-codes the digest of these bytes as the unmodified copy it may remove.
-    const SHIPPED_DIGEST = "3d8c89323edd0b87f447a766a9035e7453489a2f671bd7c3a3ccfc944dadec58";
-
     function shippedBytes(): Buffer {
-      return readFileSync(join(repositoryRoot, "test", "fixtures", "install", "archflow-run-forge-counter-review.sh"));
+      return readFileSync(join(repositoryRoot, "test", "fixtures", "install", fixture));
     }
 
     it("pins the fixture to the digest install.sh recognizes", () => {
-      expect(createHash("sha256").update(shippedBytes()).digest("hex")).toBe(SHIPPED_DIGEST);
-      expect(readFileSync(join(repositoryRoot, "install.sh"), "utf8")).toContain(`archflow-run-forge/scripts/counter-review.sh) expected=${SHIPPED_DIGEST}`);
+      expect(createHash("sha256").update(shippedBytes()).digest("hex")).toBe(digest);
+      expect(readFileSync(join(repositoryRoot, "install.sh"), "utf8")).toContain(`archflow-run-forge/scripts/${name}) expected=${digest}`);
     });
 
     /** An earlier install's ownership manifest naming the script, plus the script itself with the given bytes. */
@@ -550,9 +560,9 @@ describe("installer", () => {
       const installed = runInstaller(root, home, join(home, "bin"));
       expect(installed.status, installed.stderr).toBe(0);
       expect(await exists(join(skillRoot, RETIRED))).toBe(false);
-      expect(installed.stderr).not.toContain("counter-review.sh");
+      expect(installed.stderr).not.toContain(name);
       expect((await lstat(join(skillRoot, "archflow-run-forge", "scripts", "prepare-spawn.mjs"))).isFile()).toBe(true);
-      expect(await readFile(join(skillRoot, ".archflow-installed"), "utf8")).not.toContain("counter-review.sh");
+      expect(await readFile(join(skillRoot, ".archflow-installed"), "utf8")).not.toContain(name);
       expect(await realHomeFingerprint()).toEqual(realHomeBefore);
     }, TEST_TIMEOUT_MS);
 
@@ -568,7 +578,7 @@ describe("installer", () => {
       expect(installed.status, installed.stderr).toBe(0);
       expect(await readFile(join(skillRoot, RETIRED), "utf8")).toBe(edited);
       expect(installed.stderr).toContain(`Kept ${join(skillRoot, RETIRED)}: it differs from the old shipped file.`);
-      expect(installed.stderr.split("\n").filter((line) => line.includes("counter-review.sh"))).toHaveLength(1);
+      expect(installed.stderr.split("\n").filter((line) => line.includes(name))).toHaveLength(1);
       expect(await realHomeFingerprint()).toEqual(realHomeBefore);
     }, TEST_TIMEOUT_MS);
 
@@ -594,7 +604,7 @@ describe("installer", () => {
       const home = join(root, "home");
       const skillRoot = join(home, ".claude", "skills");
       const realHomeBefore = await realHomeFingerprint();
-      const outside = join(root, "dotfiles", "counter-review.sh");
+      const outside = join(root, "dotfiles", name);
       await mkdir(dirname(outside), { recursive: true });
       await writeFile(outside, shippedBytes());
       await mkdir(join(skillRoot, "archflow-run-forge", "scripts"), { recursive: true });

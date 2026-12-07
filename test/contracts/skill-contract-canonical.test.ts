@@ -345,9 +345,10 @@ describe("canonical skill contracts", () => {
     expect(planTemplate).toMatch(/^\| `<name>-reviewer` \| reviews of those tasks;.*milestone-review/mu);
   });
 
-  it("ships no forge counter-review script and carries no legacy adoption clauses in the compaction guide", () => {
+  it("ships no retired forge scripts and carries no legacy adoption clauses in the compaction guide", () => {
     expect(existsSync(resolve(root, "skills", "archflow-run-forge", "scripts", "counter-review.sh"))).toBe(false);
-    expect(readdirSync(resolve(root, "skills", "archflow-run-forge", "scripts")).sort()).toEqual(["prepare-spawn.mjs", "wait.sh"]);
+    expect(existsSync(resolve(root, "skills", "archflow-run-forge", "scripts", "wait.sh"))).toBe(false);
+    expect(readdirSync(resolve(root, "skills", "archflow-run-forge", "scripts")).sort()).toEqual(["prepare-spawn.mjs"]);
     const compact = readFileSync(resolve(root, "skill-resources", "arch-plan", "COMPACT.md"), "utf8");
     for (const legacy of ["Claude-Code-only `model`", "packets/<id>-cr*/", "rewrite the `Resume:` line", "rewriting the `/archflow-run`"]) {
       expect(compact, legacy).not.toContain(legacy);
