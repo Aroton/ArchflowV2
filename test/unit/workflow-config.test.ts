@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
-import { FORGE_RUN_ROLES, parseConfigV1, parseConfigYaml, RETIRED_CONFIG_KEYS } from "../../src/contracts/config.js";
+import { FORGE_PANEL_ROLES, FORGE_RUN_ROLES, parseConfigV1, parseConfigYaml, RETIRED_CONFIG_KEYS } from "../../src/contracts/config.js";
 import { PlainJsonError } from "../../src/contracts/plain-json.js";
 
 const fixture = (path: string) => readFile(new URL(`../fixtures/foundation/${path}`, import.meta.url), "utf8");
@@ -77,7 +77,20 @@ describe("model routing configuration", () => {
       expect(config.run).toEqual(run);
       expect(parseRun({ roles: { orchestrator: step } }).run).toEqual({ roles: { orchestrator: step } });
       expect(parseRun({ compaction: { default: { max_tokens: 1 } } }).run).toEqual({ compaction: { default: { max_tokens: 1 } } });
-      for (const role of FORGE_RUN_ROLES) expect(() => parseRun({ roles: { [role]: step } })).not.toThrow();
+      for (const role of FORGE_RUN_ROLES) {
+        const route = (FORGE_PANEL_ROLES as readonly string[]).includes(role) ? [step] : step;
+        expect(() => parseRun({ roles: { [role]: route } })).not.toThrow();
+      }
+    });
+
+    it("takes a panel role as a list of seats on distinct clis, and no other shape", () => {
+      const seats = [step, { ...step, cli: "claude" }, { ...step, cli: "antigravity" }];
+      expect(parseRun({ roles: { "solution-research": seats } }).run).toEqual({ roles: { "solution-research": seats } });
+      expect(() => parseRun({ roles: { "alternative-design": [step, { ...step, model: "other" }] } })).toThrow(/different cli/u);
+      for (const bad of [step, [], [{ ...step, escalate: [step] }]]) {
+        expect(() => parseRun({ roles: { "solution-research": bad } }), JSON.stringify(bad)).toThrow();
+      }
+      expect(() => parseRun({ roles: { implementer: [step] } })).toThrow();
     });
 
     it("refuses the retired designer/implementer route map with the init --force remedy", () => {

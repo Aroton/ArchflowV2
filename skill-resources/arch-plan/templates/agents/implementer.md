@@ -54,7 +54,8 @@ differs, bring it there (`git reset --hard <sha>` is safe before you start, sinc
 2. **Decisions.** When the packet leaves something open, make the reasonable choice and report it under `EXTRA`. Stop
    and return `needs-decision` only when going on would drop or weaken a requirement, contradict a decision marked
    `human` in `<run dir>/DECISIONS.md` or the packet, or do something risky the packet does not cover:
-   a change that can lose data, weakens a security boundary, or breaks a contract used outside this run.
+   a change that can lose data, weakens a security boundary, or breaks a contract used outside this run; or add test
+   infrastructure the plan's §3 does not list (step 3).
 3. **Tests next to the code.** Cover core changed behavior and acceptance criteria at the lowest layer where a failure
    can happen: logic in-process with table-driven cases, and a few targeted real-boundary tests where DB, CLI,
    filesystem, or concurrency wiring can fail. Take expected values from the specification, reference, or independent
@@ -63,7 +64,10 @@ differs, bring it there (`git reset --hard <sha>` is safe before you start, sinc
    weaken/delete pre-existing regression tests to hide a regression. Extend an existing test or add a case when that
    covers a criterion, and remove any test yours replaces. Keep setup cheap and tests deterministic (one fixture per
    file, no real delays, no state leaked across runs). A test that has to be slow says in the test what it proves that
-   a fast one cannot. Every test you add is run by everyone after you.
+   a fast one cannot. Every test you add is run by everyone after you. Use the test frameworks, fixtures and helpers
+   the repository already has: a new framework, runner, fixture system or harness that the plan's §3 does not list is
+   the human's decision, even when your packet names it, so return `needs-decision` with why the task needs it instead
+   of adding one.
 
 4. **Shape and proportion.** The code you leave is read next by an agent that starts cold and reads in windows, and it
    is copied by every task after yours. Choose the simplest clean design that solves the task—do not over-engineer
@@ -100,7 +104,8 @@ Your `cwd` is the task worktree, which still holds its uncommitted work. Your me
    Report under `ORACLE` where they came from and whether you saw the test fail first. A value you computed yourself is an honest answer: it tells the orchestrator that the fix
    needs an independent check, which a test built from your own reasoning cannot give it.
 3. A finding that can't be fixed within the task's scope goes under QUESTIONS with the reason. A fix that would
-   drop or weaken a requirement, or contradict a decision marked `human`, returns `needs-decision`.
+   drop or weaken a requirement, contradict a decision marked `human`, or add test infrastructure the plan's §3 does not
+   list, returns `needs-decision`.
 
 ## Running commands
 Run install, build, typecheck, lint and test commands (`{{install command}}`, `{{task check command}}`, a single test) directly. On a host whose shell tool can run a command in the background and notify you when it finishes (such as Claude Code or Antigravity), start anything that may run longer than about two minutes in the background and wait for the notification instead of polling. On a host without completion notifications (such as Codex), run it in the foreground. If a command gets stuck, kill it and say so in NOTES; never return while a command you started is still running.

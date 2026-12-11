@@ -111,6 +111,9 @@
             "orchestrator": {
               "$ref": "#/$defs/forgeRunRoute"
             },
+            "plan-orchestrator": {
+              "$ref": "#/$defs/forgeRunRoute"
+            },
             "first-plan": {
               "$ref": "#/$defs/forgeRunRoute"
             },
@@ -155,6 +158,20 @@
             },
             "adjudicator": {
               "$ref": "#/$defs/forgeRunRoute"
+            },
+            "solution-research": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/forgeRunStep"
+              }
+            },
+            "alternative-design": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/forgeRunStep"
+              }
             }
           },
           "additionalProperties": false

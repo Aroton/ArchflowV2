@@ -132,7 +132,7 @@ describe("bundled local CLI", () => {
     const defaults = cli(fixture.root, fixture.env, "config");
     expect(defaults.status, defaults.stderr).toBe(0);
     expect(defaults.value).toMatchObject({ ok: true, value: { schema_version: "1", config_source: "template-default", run_source: "template-default", approval_triggers: null } });
-    expect(Object.keys(defaults.value.value.run.roles)).toHaveLength(16);
+    expect(Object.keys(defaults.value.value.run.roles)).toHaveLength(19);
     expect(defaults.value.value.constitution.files.every((path: string) => path.startsWith("/") && path.includes("/assets/constitution/default/"))).toBe(true);
     expect(existsSync(join(fixture.root, ".archflow"))).toBe(false);
 

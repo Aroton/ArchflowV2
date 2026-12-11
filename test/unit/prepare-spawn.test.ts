@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -8,7 +9,7 @@ type Route = Step & { escalate?: Step[] };
 type Report = {
   repository_root: string;
   run_source: string;
-  run: { roles: Record<string, Route>; compaction: { default: Threshold; models?: Record<string, Threshold> } };
+  run: { roles: Record<string, Route | Step[]>; compaction: { default: Threshold; models?: Record<string, Threshold> } };
   rubrics: { implementation: string; plan: string };
   constitution: { files: string[]; active_rules: { id: string; version: number; path: string; review_trigger?: string }[] };
   approval_triggers: Record<string, unknown> | null;
@@ -16,7 +17,7 @@ type Report = {
 type Threshold = { max_tokens?: number; max_percent?: number };
 type SpawnOptions = {
   role: string; run?: string; domain?: string; task?: string; worktree?: string; writerCli?: string | string[];
-  escalation?: number; stage?: string; extraFiles?: string[]; baseDir?: string;
+  escalation?: number; seat?: number; stage?: string; extraFiles?: string[]; baseDir?: string;
 };
 type Helper = {
   MAX_SPAWN_FILES: number;
@@ -45,7 +46,7 @@ const REPO = "/repo";
 const RUN_DIR = "/repo/.archflow/runs/demo";
 
 /** A config report shaped like `archflow-local config` output, with the shipped pairing (Claude writes, Codex reviews first). */
-function report(overrides: Partial<Report> = {}, roleOverrides: Record<string, Route> = {}): Report {
+function report(overrides: Partial<Report> = {}, roleOverrides: Record<string, Route | Step[]> = {}): Report {
   return {
     repository_root: REPO,
     run_source: "template-default",
@@ -67,6 +68,8 @@ function report(overrides: Partial<Report> = {}, roleOverrides: Record<string, R
         "gate-runtime": step("codex", "gpt-6.2-sol", "medium"),
         deferral: step("codex", "gpt-6.2-sol", "medium"),
         adjudicator: step("antigravity", "gemini-4-hydrogen", "high"),
+        "solution-research": [step("codex", "gpt-6.2-sol", "high"), step("claude", "claude-opus-5-5", "high"), step("antigravity", "gemini-4-neon", "high")],
+        "alternative-design": [step("antigravity", "gemini-4-neon", "high"), step("codex", "gpt-6.2-sol", "high")],
         ...roleOverrides,
       },
       compaction: { default: { max_percent: 60 }, models: { "claude-opus-5-5": { max_tokens: 180_000, max_percent: 60 } } },
@@ -105,10 +108,35 @@ describe("prepare-spawn resolve: routes", () => {
   });
 });
 
+describe("prepare-spawn resolve: panels", () => {
+  it("resolves each seat of a panel on its own family and gives it the panel's instruction file, with no persona or brief", () => {
+    const seats = [1, 2, 3].map((seat) => helper.resolveSpawn(report(), { role: "solution-research", run: "demo", seat }, () => true));
+    expect(seats.map((spawn) => spawn.provider)).toEqual(["codex", "claude", "antigravity"]);
+    expect(existsSync((seats[0]!.files as string[])[0]!), "the panel's instruction file ships with the skill").toBe(true);
+    for (const spawn of seats) {
+      expect(spawn).toMatchObject({ persona: null, cwd: null });
+      expect(spawn.files).toEqual([join(root, "skills", "archflow-run-forge", "planning-agents", "solution-researcher.md")]);
+    }
+    expect(helper.resolveSpawn(report(), { role: "alternative-design" })).toMatchObject({
+      provider: "antigravity", files: [join(root, "skills", "archflow-run-forge", "planning-agents", "alternative-designer.md")],
+    });
+  });
+
+  it("refuses a seat past the panel, a seat for any other role, and escalation or writer families on a panel", () => {
+    expect(() => helper.resolveSpawn(report(), { role: "alternative-design", seat: 3 })).toThrow(/--seat 3 is outside run\.roles\.alternative-design, which has 2 seats/u);
+    expect(() => helper.resolveSpawn(report(), { role: "solution-research", seat: 0 })).toThrow(/--seat 0 is outside/u);
+    expect(() => helper.resolveSpawn(report(), { role: "reviewer-1", seat: 1 })).toThrow(/--seat applies only to a panel role/u);
+    for (const escalation of [0, 1]) {
+      expect(() => helper.resolveSpawn(report(), { role: "solution-research", escalation }), String(escalation)).toThrow(/is a panel: pick a seat with --seat/u);
+    }
+    expect(() => helper.resolveSpawn(report(), { role: "solution-research", writerCli: "claude" })).toThrow(/is a panel: pick a seat with --seat/u);
+  });
+});
+
 describe("prepare-spawn resolve: RootsEditScope cwd", () => {
   it("gives only the implementer a cwd, and every other role null even when a worktree is named", () => {
     const roles = Object.keys(report().run.roles).filter((role) => role !== "implementer");
-    expect(roles).toHaveLength(15);
+    expect(roles).toHaveLength(17);
     for (const role of roles) {
       expect(helper.resolveSpawn(report(), { role, worktree: "/wt/T1" }).cwd, role).toBeNull();
     }

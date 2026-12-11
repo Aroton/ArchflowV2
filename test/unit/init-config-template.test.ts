@@ -23,6 +23,7 @@ describe("config template", () => {
     const opus = (effort: string) => ({ cli: "claude", model: "claude-opus-5-5", effort });
     expect(run.roles).toEqual({
       orchestrator: sol("medium"),
+      "plan-orchestrator": neon("high"),
       "first-plan": neon("high"),
       "milestone-detail": { ...neon("medium"), escalate: [neon("high")] },
       "plan-review": sol("medium"),
@@ -38,6 +39,8 @@ describe("config template", () => {
       "gate-runtime": sol("medium"),
       deferral: sol("medium"),
       adjudicator: { cli: "antigravity", model: "gemini-4-hydrogen", effort: "high" },
+      "solution-research": [sol("high"), opus("high"), neon("high")],
+      "alternative-design": [neon("high"), sol("high"), opus("high")],
     });
     expect(Object.keys(run.roles ?? {}).sort()).toEqual([...FORGE_RUN_ROLES].sort());
     expect(run.compaction).toEqual({

@@ -3005,7 +3005,7 @@
       ]
     },
     "src/contracts/config.ts": {
-      "bytes": 5194,
+      "bytes": 6068,
       "format": "esm",
       "imports": [
         {
@@ -3484,7 +3484,7 @@
   },
   "outputs": {
     "archflow-local.mjs": {
-      "bytes": 874225,
+      "bytes": 874659,
       "entryPoint": "src/local/main.ts",
       "exports": [],
       "imports": [
@@ -4082,7 +4082,7 @@
           "bytesInOutput": 1448
         },
         "src/contracts/config.ts": {
-          "bytesInOutput": 3720
+          "bytesInOutput": 4154
         },
         "src/contracts/constitution.ts": {
           "bytesInOutput": 3013

@@ -22,12 +22,20 @@ export type WorkflowSubject = (typeof WORKFLOW_SUBJECTS)[number];
  * lists the ordered fallbacks the orchestrator moves to when a task needs a stronger route.
  */
 export const FORGE_CLI_PROVIDERS = ["claude", "codex", "antigravity"] as const;
+/**
+ * Panel roles take a list of routes, one seat per CLI family, instead of one route: their job is to bring
+ * independent answers from different model families (solution research, alternative designs).
+ */
+export const FORGE_PANEL_ROLES = ["solution-research", "alternative-design"] as const;
 export const FORGE_RUN_ROLES = [
-  "orchestrator", "first-plan", "milestone-detail", "plan-review", "implementer",
+  "orchestrator", "plan-orchestrator", "first-plan", "milestone-detail", "plan-review", "implementer",
   "reviewer-1", "reviewer-2", "verifier-fast", "verifier-deep", "merge-reviewer",
   "gate-fidelity", "gate-architecture", "gate-dogfood", "gate-runtime", "deferral", "adjudicator",
+  ...FORGE_PANEL_ROLES,
 ] as const;
 export type ForgeRunRole = (typeof FORGE_RUN_ROLES)[number];
+type ForgePanelRole = (typeof FORGE_PANEL_ROLES)[number];
+const isPanelRole = (role: ForgeRunRole): role is ForgePanelRole => (FORGE_PANEL_ROLES as readonly string[]).includes(role);
 
 const nonEmptyString = z.string().min(1).regex(/\S/, "value must contain a non-whitespace character");
 
@@ -41,9 +49,15 @@ export const forgeRunRouteSchema = forgeRunStepSchema.extend({
   escalate: z.array(forgeRunStepSchema).min(1).optional(),
 }).strict();
 
+export const forgeRunPanelSchema = z.array(forgeRunStepSchema).min(1).refine(
+  (seats) => new Set(seats.map((seat) => seat.cli)).size === seats.length,
+  "each seat of a panel must use a different cli",
+);
+
 const forgeRunRolesSchema = z.object(
-  Object.fromEntries(FORGE_RUN_ROLES.map((role) => [role, forgeRunRouteSchema.optional()])) as
-    Record<ForgeRunRole, z.ZodOptional<typeof forgeRunRouteSchema>>,
+  Object.fromEntries(FORGE_RUN_ROLES.map((role) => [role, (isPanelRole(role) ? forgeRunPanelSchema : forgeRunRouteSchema).optional()])) as
+    Record<Exclude<ForgeRunRole, ForgePanelRole>, z.ZodOptional<typeof forgeRunRouteSchema>> &
+    Record<ForgePanelRole, z.ZodOptional<typeof forgeRunPanelSchema>>,
 ).strict();
 
 export const compactionThresholdSchema = z.object({

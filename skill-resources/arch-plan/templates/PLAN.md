@@ -9,8 +9,9 @@ Run: `<name>` · Branch: `<run branch>` · Planned: <date> · Approved at STOP 0
      planner's: what an executing agent needs from them is carried in each milestone's file. -->
 
 ## 1. Requirements (shared)
-<What the human gets — including settled UX and behavior — and what is out of scope (non-goals), sized to the work
-from `research/planning.md`. These are the human's: the run does not drop, weaken or change one without asking. Number
+<What the human gets — including settled UX and behavior, and the experience criteria the human approved: what a user
+must be able to do and see, and performance budgets where performance matters — and what is out of scope (non-goals),
+sized to the work from `research/planning.md`. These are the human's: the run does not drop, weaken or change one without asking. Number
 them (R1, R2, …): each gate and STOP report accounts for them one by one.>
 
 ## 2. Architecture
@@ -21,14 +22,24 @@ choice as an ADR in DECISIONS.md and link it here, marked `human` when the human
 otherwise. The architecture is the approved means of meeting the requirements: the orchestrator corrects a detail
 the code shows to be wrong, updates this section, and reports it.>
 
-**Code shape.** <Where the run's new code goes: the units it adds and the one job of each, the existing units it
-extends, and the existing patterns it follows. Keep the design proportional—no speculative abstractions, excessive code,
+**Code shape.** <Start from what exists: the existing code the run reuses, extends or refactors for each capability it
+needs, with paths, from the reuse survey (`research/reuse.md`) or the brief. Then where the run's new code goes: the units it adds, the one
+job of each, and why nothing existing fits it; and the existing patterns it follows. Keep the design proportional—no speculative abstractions, excessive code,
 or defensive scaffolding for unlikely edge cases. Name any pattern in the touched code that new work must not copy, and
 what to do instead. A line per unit is enough. Packets carry the entries for a task's files, and the structure review
 and the architecture lens judge against them.>
 
+**Dependencies.** <Each library, framework, runtime, tool and external API the run relies on or adds: the version it
+uses, the latest release found (`research/dependencies.md`, or a check of its own, with the date checked), and the reason for any gap, such as an
+upgrade within an older major version or one deferred. Name anything the run builds that a maintained library already
+does, and why. "None" when the run touches no dependency.>
+
 ## 3. Invariants (shared)
 <Rules every agent and every task follows. Number them; agents and reviews cite them as I1, I2, …>
+
+**Test infrastructure.** <Each test framework, runner, fixture system or harness the run may add that the repository
+does not already have, with why. The human approves this list at STOP 0; implementers check every task against it, and
+anything beyond it is a halt for the human, even when a task row names it. "None" is the usual answer.>
 
 ## 4. Reference and validation
 <What the work is compared against (a reference implementation, a spec, an existing system) and how to validate
@@ -80,8 +91,11 @@ worktree; every other agent runs at the parent repository root.>
 
 | Work | Agent | `run.roles` key | Route |
 |---|---|---|---|
-| Orchestrate | this session | `orchestrator` | <route> |
-| Explore and research during planning | the host's built-in sub-agents | — | host default |
+| Orchestrate the planning, through STOP 0 | the planning session | `plan-orchestrator` | <route> |
+| Orchestrate execution, from the plan's approval | this session | `orchestrator` | <route> |
+| Explore, survey reuse, research dependencies and the experience, probe feasibility during planning | the host's built-in sub-agents, each with its `planning-agents/` file | — | host default |
+| Research an open question during planning, one seat per model family | `planning-agents/solution-researcher.md` | `solution-research` (panel) | <seats used> |
+| Sketch alternative architectures during planning, one seat per model family | `planning-agents/alternative-designer.md` | `alternative-design` (panel) | <seats used, or not run> |
 | Write the first plan; a human's revision of the requirements, architecture or invariants | planner, no persona | `first-plan` | <route> |
 | Detail a later milestone; every other revision, including every revision from a review | planner, no persona | `milestone-detail` (escalation when the milestone is marked so) | <route> |
 | Review the plan | no persona | `plan-review` | <route> |

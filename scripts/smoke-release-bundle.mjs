@@ -140,7 +140,7 @@ export async function smokeReleasePayload(payloadRoot) {
     const configReport = JSON.parse(configured.stdout);
     assert.equal(configReport.ok, true, configured.stdout);
     assert.equal(configReport.value.config_source, "repo");
-    assert.equal(Object.keys(configReport.value.run.roles).length, 16);
+    assert.equal(Object.keys(configReport.value.run.roles).length, 19);
     assert.equal(configReport.value.approval_triggers.wait, true, "the shipped template flags changed .sql files");
     assert.ok(configReport.value.constitution.files.every((path) => path.startsWith(join(repository, ".archflow", "constitution"))));
     assert.ok(configReport.value.rubrics.plan.startsWith(join(bundleRoot, "assets")));

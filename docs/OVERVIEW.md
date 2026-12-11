@@ -86,7 +86,7 @@ A human approves the plan before implementation. Each task is implemented in a l
 
 ## Glossary
 
-- **Role**: a named job in `run.roles` (`orchestrator`, `first-plan`, `implementer`, `reviewer-1`, `reviewer-2`, `adjudicator`, the gate lenses and the rest). Each role has one route: a CLI, a model, an effort and optional escalation steps.
+- **Role**: a named job in `run.roles` (`plan-orchestrator`, `orchestrator`, `first-plan`, `implementer`, `reviewer-1`, `reviewer-2`, `adjudicator`, the gate lenses and the rest). Each role has one route: a CLI, a model, an effort and optional escalation steps; the two planning panels (`solution-research`, `alternative-design`) instead list one route per model family, so their seats give independent answers.
 - **Stage**: `plan` or `implementation`, which picks the rubric a reviewer reads. Approval rules name the same two stages as the subjects `phase-design` and `phase-impl`; those names survive in config keys for compatibility.
 - **Constitution**: versioned rules in `.archflow/constitution/` (`default/` shipped, `custom/` the repository's own). The constitution adjudicator judges every active rule; a rule with a `review_trigger` can also name a reason for human review.
 - **Approval rule**: a `config.yaml` entry (`subjects` or content path globs) that asks a human to see matching work before it is accepted.

@@ -106,7 +106,7 @@ describe("staged release bundle", () => {
     };
     expect(report.ok, configured.stdout).toBe(true);
     expect(report.value.config_source).toBe("template-default");
-    expect(Object.keys(report.value.run.roles)).toHaveLength(16);
+    expect(Object.keys(report.value.run.roles)).toHaveLength(19);
     expect(report.value.rubrics).toEqual({
       implementation: join(bundleRoot, "assets", "rubrics", "implementation.yaml"),
       plan: join(bundleRoot, "assets", "rubrics", "simple-plan.yaml"),

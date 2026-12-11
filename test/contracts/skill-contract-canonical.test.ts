@@ -181,7 +181,7 @@ describe("canonical skill contracts", () => {
     }
     expect(stop).toContain("Do no run work, read nothing of the run, and stop with one message");
     expect(source).toContain("When the chat is in Archforge's Plan mode, the run cannot work");
-    expect(source).toContain("Explore with this host's own sub-agents, not `spawn_agent`");
+    expect(source).toContain("the lookups run on this host's own sub-agents on a cheap model; the two panels, solution research and alternative designs, are `spawn_agent` spawns");
     expect(source).toContain("Resolve `--role first-plan");
     expect(source).toContain("`--role plan-review --run <name> --writer-cli <planner CLI> --subject phase-design --worktree <repository root>`");
     expect(source).toContain("the resolve refuses a `plan-review` route on that same CLI");

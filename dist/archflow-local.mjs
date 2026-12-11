@@ -22163,8 +22163,10 @@ var REINIT = "re-run `archflow-local init --force` to replace .archflow/config.y
 var REASONING_EFFORTS = ["low", "medium", "high", "xhigh", "max", "ultra"];
 var WORKFLOW_SUBJECTS = ["phase-design", "phase-impl"];
 var FORGE_CLI_PROVIDERS = ["claude", "codex", "antigravity"];
+var FORGE_PANEL_ROLES = ["solution-research", "alternative-design"];
 var FORGE_RUN_ROLES = [
   "orchestrator",
+  "plan-orchestrator",
   "first-plan",
   "milestone-detail",
   "plan-review",
@@ -22179,8 +22181,10 @@ var FORGE_RUN_ROLES = [
   "gate-dogfood",
   "gate-runtime",
   "deferral",
-  "adjudicator"
+  "adjudicator",
+  ...FORGE_PANEL_ROLES
 ];
+var isPanelRole = (role) => FORGE_PANEL_ROLES.includes(role);
 var nonEmptyString = external_exports.string().min(1).regex(/\S/, "value must contain a non-whitespace character");
 var forgeRunStepSchema = external_exports.object({
   cli: external_exports.enum(FORGE_CLI_PROVIDERS),
@@ -22190,8 +22194,12 @@ var forgeRunStepSchema = external_exports.object({
 var forgeRunRouteSchema = forgeRunStepSchema.extend({
   escalate: external_exports.array(forgeRunStepSchema).min(1).optional()
 }).strict();
+var forgeRunPanelSchema = external_exports.array(forgeRunStepSchema).min(1).refine(
+  (seats) => new Set(seats.map((seat) => seat.cli)).size === seats.length,
+  "each seat of a panel must use a different cli"
+);
 var forgeRunRolesSchema = external_exports.object(
-  Object.fromEntries(FORGE_RUN_ROLES.map((role) => [role, forgeRunRouteSchema.optional()]))
+  Object.fromEntries(FORGE_RUN_ROLES.map((role) => [role, (isPanelRole(role) ? forgeRunPanelSchema : forgeRunRouteSchema).optional()]))
 ).strict();
 var compactionThresholdSchema = external_exports.object({
   max_tokens: external_exports.number().int().positive().safe().optional(),

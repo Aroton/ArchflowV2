@@ -26,7 +26,9 @@ advice, kept apart from defects.
 
 Plan review judges what makes a good plan: fidelity to the ask, real approach
 and security/scaling/assumption risks, feasibility and compatibility against
-current code and persisted state, consequential decisions, proportionality
+current code and persisted state, reuse of what the repository already has
+over parallel new code, dependency choices checked against current releases,
+consequential decisions, proportionality
 (stopping over-engineering and bloat before code is written), planned code
 architecture and structure, and right-layered verification. A finding names the
 missing decision or realistic failure and its consequence; plan length, a

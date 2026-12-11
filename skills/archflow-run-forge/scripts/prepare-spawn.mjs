@@ -4,10 +4,11 @@
 //
 //   node prepare-spawn.mjs resolve --role <role> [--run <name>] [--domain <d>] [--task <id>] [--worktree <abs-path>]
 //        [--writer-cli <claude|codex|antigravity>]... [--subject <phase-design|phase-impl>] [--changed-path <path>]...
-//        [--escalation <n>] [--stage <plan|implementation>] [--extra-file <path>]... [--repo <path>]
+//        [--escalation <n>] [--seat <n>] [--stage <plan|implementation>] [--extra-file <path>]... [--repo <path>]
 //     --writer-cli names who wrote the work: the implementer or fixer for reviewer-1/2, the planner for plan-review, and
 //     for the adjudicator each CLI that wrote the work it judges (repeat the flag once per CLI).
 //     --extra-file paths are relative to the repository root (--repo) unless absolute.
+//     --seat picks a panel role's seat (1 is the first; each seat is on its own CLI family) and applies to no other role.
 //   node prepare-spawn.mjs check-approval --subject <phase-design|phase-impl> [--worktree <abs-path>] [--changed-path <path>]... [--repo <path>]
 //   node prepare-spawn.mjs packet --run <name> --milestone <M<n>> --task <id> [--repo <path>]
 //   node prepare-spawn.mjs check-compaction --used <tokens|null> [--window <tokens|null>] [--model <id|null>] [--repo <path>]
@@ -28,10 +29,18 @@ import { parseArgs } from "node:util";
 export const MAX_SPAWN_FILES = 16;
 export const CLI_PROVIDERS = ["claude", "codex", "antigravity"];
 
-/** Roles that get no run persona: the orchestrator is never spawned, and the planners work from the plan alone. */
-const NO_PERSONA = new Set(["orchestrator", "first-plan", "milestone-detail", "plan-review"]);
+/**
+ * Panel roles: a list of routes, one seat per CLI family, for independent answers. Each runs before the plan exists
+ * and reads the instruction file named here, from this skill directory, instead of a run persona.
+ */
+const PANEL_FILES = {
+  "solution-research": "planning-agents/solution-researcher.md",
+  "alternative-design": "planning-agents/alternative-designer.md",
+};
+/** Roles that get no run persona: the orchestrators are never spawned, and the planners work from the plan alone. */
+const NO_PERSONA = new Set(["orchestrator", "plan-orchestrator", "first-plan", "milestone-detail", "plan-review", ...Object.keys(PANEL_FILES)]);
 /** Roles that do not read BRIEF.md: everyone else reviews, verifies or judges, and the brief is what they check against. */
-const NO_BRIEF = new Set(["orchestrator", "first-plan", "milestone-detail", "implementer"]);
+const NO_BRIEF = new Set(["orchestrator", "plan-orchestrator", "first-plan", "milestone-detail", "implementer", ...Object.keys(PANEL_FILES)]);
 /** The bundled rubric each reviewing role reads by default; `--stage` picks the other one. */
 const RUBRIC_STAGE = { "plan-review": "plan", "reviewer-1": "implementation", "reviewer-2": "implementation" };
 const OTHER_REVIEWER = { "reviewer-1": "reviewer-2", "reviewer-2": "reviewer-1" };
@@ -125,6 +134,15 @@ export function readConfig(repo, args = []) {
 /** The step of `route` at escalation `n` (0 is the route itself), or undefined when the chain is shorter. */
 const stepAt = (route, n) => (n === 0 ? route : route.escalate?.[n - 1]);
 
+/** A panel role's seat `seat` (1-based); every seat is on a CLI family no other seat of the panel uses. */
+function panelStep(roles, role, seat) {
+  const seats = roles[role];
+  if (seat < 1 || seat > seats.length) {
+    fail(`--seat ${seat} is outside run.roles.${role}, which has ${seats.length} seat${seats.length === 1 ? "" : "s"}`);
+  }
+  return seats[seat - 1];
+}
+
 function stepOf(roles, role, n) {
   const step = stepAt(roles[role], n);
   if (step !== undefined) return step;
@@ -190,7 +208,7 @@ function personaFor(root, role, run, domain, exists) {
 
 /**
  * Resolves one spawn from the `archflow-local config` report: route, persona, cwd and the files the child reads.
- * `options`: { role, run?, domain?, task?, worktree?, writerCli?, escalation?, stage?, extraFiles?, baseDir? }; `writerCli`
+ * `options`: { role, run?, domain?, task?, worktree?, writerCli?, escalation?, seat?, stage?, extraFiles?, baseDir? }; `writerCli`
  * is one CLI, or for the adjudicator a list of every CLI that wrote the work.
  */
 export function resolveSpawn(report, options, exists = existsSync) {
@@ -206,7 +224,10 @@ export function resolveSpawn(report, options, exists = existsSync) {
   if (writers.some((cli) => !CLI_PROVIDERS.includes(cli))) fail(`--writer-cli must be one of ${CLI_PROVIDERS.join(", ")}`);
   if (writers.length > 1 && role !== "adjudicator") fail("--writer-cli is repeated only for the adjudicator, which judges work of several writers");
   const n = options.escalation ?? 0;
-  const { step, derived_from, escalation } = role in OTHER_REVIEWER
+  const panel = Object.hasOwn(PANEL_FILES, role);
+  if (options.seat !== undefined && !panel) fail(`--seat applies only to a panel role (${Object.keys(PANEL_FILES).join(", ")})`);
+  if (panel && (options.escalation !== undefined || writers.length > 0)) fail(`${role} is a panel: pick a seat with --seat, not --escalation or --writer-cli`);
+  const { step, derived_from, escalation } = panel ? { step: panelStep(roles, role, options.seat ?? 1) } : role in OTHER_REVIEWER
     ? reviewerStep(roles, role, n, writers[0] ?? roles.implementer.cli)
     : role === "adjudicator" && writers.length > 0 ? adjudicatorStep(roles, n, writers) : { step: stepOf(roles, role, n) };
   // The plan is reviewed by another family than the one that wrote it (ADR-016); --writer-cli names the planner.
@@ -239,6 +260,7 @@ export function resolveSpawn(report, options, exists = existsSync) {
   const candidates = wanted.filter((path) => exists(path));
   if (role in RUBRIC_STAGE) candidates.push(report.rubrics[options.stage ?? RUBRIC_STAGE[role]]);
   if (role === "adjudicator") candidates.push(...report.constitution.files);
+  if (panel) candidates.push(fileURLToPath(new URL(`../${PANEL_FILES[role]}`, import.meta.url)));
   candidates.push(...(options.extraFiles ?? []).map((path) => resolve(options.baseDir ?? process.cwd(), path)));
   const ordered = [...new Set(candidates)];
   for (const path of ordered) {
@@ -427,7 +449,7 @@ const many = { type: "string", multiple: true };
 export const COMMANDS = {
   resolve: {
     role: one, run: one, domain: one, task: one, worktree: one, "writer-cli": many, subject: one,
-    "changed-path": many, escalation: one, stage: one, "extra-file": many, repo: one,
+    "changed-path": many, escalation: one, seat: one, stage: one, "extra-file": many, repo: one,
   },
   "check-approval": { subject: one, worktree: one, "changed-path": many, repo: one },
   packet: { run: one, milestone: one, task: one, repo: one },
@@ -469,11 +491,13 @@ export function main(argv) {
 
   if (command === "resolve") {
     if (values.escalation !== undefined && !/^\d+$/u.test(values.escalation)) fail("--escalation must be a whole number");
+    if (values.seat !== undefined && !/^\d+$/u.test(values.seat)) fail("--seat must be a whole number");
     if (values.stage !== undefined && !["plan", "implementation"].includes(values.stage)) fail("--stage must be plan or implementation");
     const report = readConfig(repo, approvalArgs(values));
     return resolveSpawn(report, {
       role: required(values, "role"), run: values.run, domain: values.domain, task: values.task, worktree: values.worktree,
-      writerCli: values["writer-cli"], escalation: values.escalation === undefined ? 0 : Number(values.escalation),
+      writerCli: values["writer-cli"], escalation: values.escalation === undefined ? undefined : Number(values.escalation),
+      seat: values.seat === undefined ? undefined : Number(values.seat),
       stage: values.stage, extraFiles: values["extra-file"] ?? [], baseDir: repo,
     });
   }

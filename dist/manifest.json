@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "digest": "4cf68cdc9350fa5ebab7b16ff859faab5c517f849c99b1b12f8679a10faf6960",
+      "digest": "8777bb891f7a99e074afddd96959cddc406f7dc4d6af239eb8f26a7cd1e6590d",
       "path": "archflow-local.mjs",
       "role": "executable",
-      "size": 874225
+      "size": 874659
     },
     {
       "digest": "65c27bdf45bb01f1715f50e8397577ebe67d5add9f9762c8dfc00e3495773d34",
@@ -29,7 +29,7 @@
       "role": "manifest"
     },
     {
-      "digest": "f8a8ad1fc67e059c1f5763480a45e19e94c7c55128a8d77048db546dd81229dd",
+      "digest": "cf291885272e34c15e948db4e73c7a7a6edf7d1ff0ba0072a43a7dd8de7de637",
       "path": "metafile.json",
       "role": "metafile",
       "size": 117120
@@ -44,7 +44,7 @@
       "role": "local-cli"
     }
   ],
-  "bundle_digest": "4cf68cdc9350fa5ebab7b16ff859faab5c517f849c99b1b12f8679a10faf6960",
+  "bundle_digest": "8777bb891f7a99e074afddd96959cddc406f7dc4d6af239eb8f26a7cd1e6590d",
   "bundle_inputs": [
     {
       "bytes_in_output": 3237,
@@ -1869,14 +1869,14 @@
       "size": 3049
     },
     {
-      "bytes_in_output": 3720,
-      "digest": "f6538b35a23f94890d7ad0f9622cbf426f27d12b1160d518e3df0e6c60502e7e",
+      "bytes_in_output": 4154,
+      "digest": "f8d737322b43d2530366c99978971c279b1668d9a3799bae2d402df5429439e9",
       "key": "src/contracts/config.ts",
       "origin": {
         "kind": "repository",
         "path": "src/contracts/config.ts"
       },
-      "size": 5194
+      "size": 6068
     },
     {
       "bytes_in_output": 3013,
@@ -2478,7 +2478,7 @@
       ],
       "entry_point": "src/local/main.ts",
       "id": "local-cli",
-      "output_digest": "4cf68cdc9350fa5ebab7b16ff859faab5c517f849c99b1b12f8679a10faf6960",
+      "output_digest": "8777bb891f7a99e074afddd96959cddc406f7dc4d6af239eb8f26a7cd1e6590d",
       "output_path": "archflow-local.mjs"
     }
   ],
@@ -2506,9 +2506,9 @@
       "size": 10
     },
     {
-      "digest": "852c521931b5d28515715d253b3eb5c48814478b308498bc01e386caca8c2451",
+      "digest": "83028a623b23c01aa1430155dc5f230d1e2be625822ba76e6b24654f7246d10e",
       "path": "assets/config.template.yaml",
-      "size": 3420
+      "size": 4403
     },
     {
       "digest": "f3d865f9b0250847bcfe641aa9b631541d689ae938705c1f56f03ecc5d9f0daf",
@@ -2581,9 +2581,9 @@
       "size": 6256
     },
     {
-      "digest": "b4067069b02bdac72fde4c7aeedc51a95e6d02d7ac866400e854a67cd7edd0b0",
+      "digest": "237efd38d66f394bf1149281feea02ddd35a71b6a1db88dd7c5e628064f98645",
       "path": "assets/rubrics/simple-plan.yaml",
-      "size": 4155
+      "size": 5480
     },
     {
       "digest": "0d0a14a66bf6456c95e9f1905e07f44035864111998c2c93d3daab81247c0400",
@@ -2626,7 +2626,7 @@
       "size": 510
     },
     {
-      "digest": "fb8696190cf8ff835164126dd22ef8b62c5256134b1a163d1c11e09dd716d645",
+      "digest": "20e06d977243c65a0c529d14232371097138e31ab101252a8287774a5f3d9e7b",
       "path": "scripts/smoke-release-bundle.mjs",
       "size": 7862
     },
@@ -2641,9 +2641,9 @@
       "size": 604
     },
     {
-      "digest": "e8feeaa4c8ff9ab0fca628f54d56bf33718d24347e1b380ca4c2adce13374ba4",
+      "digest": "27df602ec2a4c1f548ab061e0328ba92c4c6322d02b2ca945f09d01f83e8ff24",
       "path": "src/contracts/schemas/v1/config.schema.json",
-      "size": 5436
+      "size": 5929
     },
     {
       "digest": "5009f3ee3d15e846fb6186a2b59feccde6fe490795e4fed9b60dbf3b4662b897",
@@ -2676,7 +2676,7 @@
       "size": 8062
     },
     {
-      "digest": "2fc32028488fe9225857356a0a373c8ac6e97cd9d9bca99ae9c8d153cca49a85",
+      "digest": "6ed35e8b25cfc7a9f13cef3670dfcef19e2d567142661bdc00b9a56124f4d365",
       "path": "test/integration/release-bundle-assets.test.ts",
       "size": 6264
     },
@@ -2693,9 +2693,9 @@
       "size": 10
     },
     {
-      "digest": "852c521931b5d28515715d253b3eb5c48814478b308498bc01e386caca8c2451",
+      "digest": "83028a623b23c01aa1430155dc5f230d1e2be625822ba76e6b24654f7246d10e",
       "path": "assets/config.template.yaml",
-      "size": 3420
+      "size": 4403
     },
     {
       "digest": "f3d865f9b0250847bcfe641aa9b631541d689ae938705c1f56f03ecc5d9f0daf",
@@ -2768,9 +2768,9 @@
       "size": 6256
     },
     {
-      "digest": "b4067069b02bdac72fde4c7aeedc51a95e6d02d7ac866400e854a67cd7edd0b0",
+      "digest": "237efd38d66f394bf1149281feea02ddd35a71b6a1db88dd7c5e628064f98645",
       "path": "assets/rubrics/simple-plan.yaml",
-      "size": 4155
+      "size": 5480
     }
   ],
   "schema_version": "1"
