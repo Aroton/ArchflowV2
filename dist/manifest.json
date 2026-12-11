@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "digest": "8777bb891f7a99e074afddd96959cddc406f7dc4d6af239eb8f26a7cd1e6590d",
+      "digest": "7cf4f3b01083753025e55bb266ad5ef17ae7b8516134dcf858753d4310e2c685",
       "path": "archflow-local.mjs",
       "role": "executable",
-      "size": 874659
+      "size": 875500
     },
     {
       "digest": "65c27bdf45bb01f1715f50e8397577ebe67d5add9f9762c8dfc00e3495773d34",
@@ -29,7 +29,7 @@
       "role": "manifest"
     },
     {
-      "digest": "cf291885272e34c15e948db4e73c7a7a6edf7d1ff0ba0072a43a7dd8de7de637",
+      "digest": "dd741f22cada329b09485d909d4933e20e08aad5c9fe8c0157e25c9ac492c9e6",
       "path": "metafile.json",
       "role": "metafile",
       "size": 117120
@@ -44,7 +44,7 @@
       "role": "local-cli"
     }
   ],
-  "bundle_digest": "8777bb891f7a99e074afddd96959cddc406f7dc4d6af239eb8f26a7cd1e6590d",
+  "bundle_digest": "7cf4f3b01083753025e55bb266ad5ef17ae7b8516134dcf858753d4310e2c685",
   "bundle_inputs": [
     {
       "bytes_in_output": 3237,
@@ -1869,14 +1869,14 @@
       "size": 3049
     },
     {
-      "bytes_in_output": 4154,
-      "digest": "f8d737322b43d2530366c99978971c279b1668d9a3799bae2d402df5429439e9",
+      "bytes_in_output": 4543,
+      "digest": "5d89e22a6c0d8c65a5cdebac0d19b7074c2c476eff29d445dffc1ff6c2bb0e2c",
       "key": "src/contracts/config.ts",
       "origin": {
         "kind": "repository",
         "path": "src/contracts/config.ts"
       },
-      "size": 6068
+      "size": 6910
     },
     {
       "bytes_in_output": 3013,
@@ -1999,14 +1999,14 @@
       "size": 1524
     },
     {
-      "bytes_in_output": 11234,
-      "digest": "2c4562bcb3a2d6d03a70e0524b0498f1096b172f5042bee98185a063129fb520",
+      "bytes_in_output": 11686,
+      "digest": "6e92d23fdd2f15fd6c9d7db7aa4fb8075e152fb4c2f9f43e41f684d863e948f1",
       "key": "src/local/config.ts",
       "origin": {
         "kind": "repository",
         "path": "src/local/config.ts"
       },
-      "size": 16295
+      "size": 17037
     },
     {
       "bytes_in_output": 3748,
@@ -2478,7 +2478,7 @@
       ],
       "entry_point": "src/local/main.ts",
       "id": "local-cli",
-      "output_digest": "8777bb891f7a99e074afddd96959cddc406f7dc4d6af239eb8f26a7cd1e6590d",
+      "output_digest": "7cf4f3b01083753025e55bb266ad5ef17ae7b8516134dcf858753d4310e2c685",
       "output_path": "archflow-local.mjs"
     }
   ],
@@ -2506,9 +2506,9 @@
       "size": 10
     },
     {
-      "digest": "83028a623b23c01aa1430155dc5f230d1e2be625822ba76e6b24654f7246d10e",
+      "digest": "956934c134709a22054c8c77a6c0b409f21c95bca1dc0b9b219e3c4fe091859f",
       "path": "assets/config.template.yaml",
-      "size": 4403
+      "size": 5037
     },
     {
       "digest": "f3d865f9b0250847bcfe641aa9b631541d689ae938705c1f56f03ecc5d9f0daf",
@@ -2561,9 +2561,9 @@
       "size": 486
     },
     {
-      "digest": "5ea2c91066631b10053477f602cd75ac0e0118871ae617c0e372d4aac29d27e2",
+      "digest": "3265d9ed73451db44b1dd457944380540fc0c150041a7212955eb335198ecc84",
       "path": "assets/constitution/default/45-public-contracts.md",
-      "size": 691
+      "size": 1099
     },
     {
       "digest": "c8aa7d03235a587757907609aba64dbbe37a645ab14b48941b921a109c1bbc05",
@@ -2576,14 +2576,14 @@
       "size": 474
     },
     {
-      "digest": "e8fe937c36ab5cd029137848648cb210aa6bc298db45acb2ad05b1ad4223f9f9",
+      "digest": "2cdd7b1d43107fc9eeaeb79160e91d1e1ae2ffadded33adc709fc80a2c5d8b82",
       "path": "assets/rubrics/implementation.yaml",
-      "size": 6256
+      "size": 6966
     },
     {
-      "digest": "237efd38d66f394bf1149281feea02ddd35a71b6a1db88dd7c5e628064f98645",
+      "digest": "fb28f6206425ba86c84bda95d5dea4729a4bb51b93dda53325218a747aae6b72",
       "path": "assets/rubrics/simple-plan.yaml",
-      "size": 5480
+      "size": 5871
     },
     {
       "digest": "0d0a14a66bf6456c95e9f1905e07f44035864111998c2c93d3daab81247c0400",
@@ -2641,9 +2641,9 @@
       "size": 604
     },
     {
-      "digest": "27df602ec2a4c1f548ab061e0328ba92c4c6322d02b2ca945f09d01f83e8ff24",
+      "digest": "8824d5adcf7a22928f0bc15c8dbfa88676d68afa708e41637d21090a356a5127",
       "path": "src/contracts/schemas/v1/config.schema.json",
-      "size": 5929
+      "size": 6363
     },
     {
       "digest": "5009f3ee3d15e846fb6186a2b59feccde6fe490795e4fed9b60dbf3b4662b897",
@@ -2693,9 +2693,9 @@
       "size": 10
     },
     {
-      "digest": "83028a623b23c01aa1430155dc5f230d1e2be625822ba76e6b24654f7246d10e",
+      "digest": "956934c134709a22054c8c77a6c0b409f21c95bca1dc0b9b219e3c4fe091859f",
       "path": "assets/config.template.yaml",
-      "size": 4403
+      "size": 5037
     },
     {
       "digest": "f3d865f9b0250847bcfe641aa9b631541d689ae938705c1f56f03ecc5d9f0daf",
@@ -2748,9 +2748,9 @@
       "size": 486
     },
     {
-      "digest": "5ea2c91066631b10053477f602cd75ac0e0118871ae617c0e372d4aac29d27e2",
+      "digest": "3265d9ed73451db44b1dd457944380540fc0c150041a7212955eb335198ecc84",
       "path": "assets/constitution/default/45-public-contracts.md",
-      "size": 691
+      "size": 1099
     },
     {
       "digest": "c8aa7d03235a587757907609aba64dbbe37a645ab14b48941b921a109c1bbc05",
@@ -2763,14 +2763,14 @@
       "size": 474
     },
     {
-      "digest": "e8fe937c36ab5cd029137848648cb210aa6bc298db45acb2ad05b1ad4223f9f9",
+      "digest": "2cdd7b1d43107fc9eeaeb79160e91d1e1ae2ffadded33adc709fc80a2c5d8b82",
       "path": "assets/rubrics/implementation.yaml",
-      "size": 6256
+      "size": 6966
     },
     {
-      "digest": "237efd38d66f394bf1149281feea02ddd35a71b6a1db88dd7c5e628064f98645",
+      "digest": "fb28f6206425ba86c84bda95d5dea4729a4bb51b93dda53325218a747aae6b72",
       "path": "assets/rubrics/simple-plan.yaml",
-      "size": 5480
+      "size": 5871
     }
   ],
   "schema_version": "1"

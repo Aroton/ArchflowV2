@@ -22225,10 +22225,15 @@ var approvalRulesSchema = external_exports.object({
     paths: external_exports.array(external_exports.string().min(1).regex(/\S/u, "path pattern must contain a non-whitespace character"))
   }).strict())
 }).strict();
+var liveConfigSchema = external_exports.object({
+  ref: external_exports.string().regex(/^[^\s-]\S*$/u, "live.ref must be a git ref with no whitespace that does not start with '-'"),
+  prototype_paths: external_exports.array(external_exports.string().min(1).regex(/\S/u, "path pattern must contain a non-whitespace character")).optional()
+}).strict();
 var configV1Schema = external_exports.object({
   schema_version: external_exports.literal("1"),
   run: forgeRunConfigSchema.optional(),
-  approval_rules: approvalRulesSchema.optional()
+  approval_rules: approvalRulesSchema.optional(),
+  live: liveConfigSchema.optional()
 }).strict();
 function parseConfigV1(value) {
   assertPlainJson(value, "config");
@@ -22743,6 +22748,10 @@ function parseConfig(text, label) {
     throw new ConfigFailure("config-invalid", describeValidationIssues(error51) ?? [`${label} does not match the config schema`]);
   }
 }
+function templateLiveOf(template) {
+  if (template.live === void 0) throw new ConfigFailure("template-live-invalid", ["the bundled config template must define live; reinstall ArchFlow"]);
+  return template.live;
+}
 function templateRunOf(template) {
   const run = template.run;
   if (run === void 0 || run.compaction === void 0 || run.roles === void 0 || FORGE_RUN_ROLES.some((role) => run.roles?.[role] === void 0)) {
@@ -22813,6 +22822,7 @@ async function runLocalConfig(input) {
     const root = await repositoryRoot(input.working_directory, input.signal);
     const template = parseConfig(await regular(assets, "config.template.yaml"), "config.template.yaml");
     const templateRun = templateRunOf(template);
+    const templateLive = templateLiveOf(template);
     let repo;
     try {
       repo = parseConfig(await regular(root, ".archflow/config.yaml"), ".archflow/config.yaml");
@@ -22823,6 +22833,7 @@ async function runLocalConfig(input) {
     const effective = repo ?? template;
     const run = repo?.run !== void 0 ? mergeRun(templateRun, repo.run) : templateRun;
     const run_source = repo?.run === void 0 ? "template-default" : "repo";
+    const live = repo?.live ?? templateLive;
     const familyIssues = reviewerFamilyIssues(run.roles);
     if (familyIssues.length > 0) throw new ConfigFailure("run-reviewer-family-invalid", familyIssues.slice(0, 5));
     const constitution = await loadConstitution(root, assets);
@@ -22849,6 +22860,7 @@ async function runLocalConfig(input) {
       run_source,
       run: structuredClone(run),
       approval_rules: effective.approval_rules === void 0 ? null : structuredClone(effective.approval_rules),
+      live: { source: repo?.live === void 0 ? "template-default" : "repo", ref: live.ref, prototype_paths: [...live.prototype_paths ?? []] },
       constitution,
       rubrics,
       approval_triggers

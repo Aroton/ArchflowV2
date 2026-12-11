@@ -55,6 +55,7 @@ describe("archflow-local config run resolution", () => {
     expect(Object.keys(report.run.roles).sort()).toEqual([...FORGE_RUN_ROLES].sort());
     expect(report.run).toEqual(template.run);
     expect(report.approval_rules).toEqual(template.approval_rules);
+    expect(report.live).toEqual({ source: "template-default", ref: "origin/main", prototype_paths: [] });
     expect(report.constitution.source).toBe("template-default");
     expect(report.rubrics.plan.endsWith("rubrics/simple-plan.yaml")).toBe(true);
     expect(report.approval_triggers).toBeNull();
@@ -68,6 +69,18 @@ describe("archflow-local config run resolution", () => {
     expect(report).toMatchObject({ config_source: "repo", run_source: "template-default" });
     expect(report.run).toEqual(template.run);
     expect(report.approval_rules).toEqual({ subjects: [], content: [{ paths: ["db/**"] }] });
+  });
+
+  it("reports the repository's live section whole, and refuses a ref git could read as an option", async () => {
+    const root = await repo();
+    await put(root, ".archflow/config.yaml", config("live:\n  ref: release/1.x\n  prototype_paths: [\"src/next/**\"]\n"));
+    expect((await ok(root)).live).toEqual({ source: "repo", ref: "release/1.x", prototype_paths: ["src/next/**"] });
+    await put(root, ".archflow/config.yaml", config("live:\n  ref: v2.0.0\n"));
+    expect((await ok(root)).live).toEqual({ source: "repo", ref: "v2.0.0", prototype_paths: [] });
+    for (const ref of ["--output=/tmp/x", "origin main"]) {
+      await put(root, ".archflow/config.yaml", config(`live:\n  ref: "${ref}"\n`));
+      expect(issuesOf(await failure(root)).join(" ")).toContain("live.ref");
+    }
   });
 
   it("refuses a config with retired keys or the retired run map, naming init --force", async () => {

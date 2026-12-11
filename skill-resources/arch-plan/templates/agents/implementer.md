@@ -25,7 +25,7 @@ turn. Leave out a heading that has nothing run-specific to say. Typically:
   Example: port the reference logic rather than re-deriving it, cite the source on each ported block, and take
   expected test values from the reference, never from this implementation.
 - **Rules here.** The domain's own invariants and decisions, beyond the plan's §3. Example: the simulation steps on a
-  fixed timestep and is deterministic for a given seed; every schema change is a reversible migration.
+  fixed timestep and is deterministic for a given seed; every change to a live table's schema is a reversible migration.
 - **Where this work goes wrong.** The failures worth a standing warning. Example: tolerances compared with `==`;
   state updated outside the store; a query issued per row inside a loop.
 - **Conventions.** What this part of the repository does that agents keep getting wrong. Name any pattern here that

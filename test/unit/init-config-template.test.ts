@@ -7,10 +7,11 @@ import { FORGE_RUN_ROLES, parseConfigYaml, type ForgeRunConfig } from "../../src
 const template = () => readFile(new URL("../../assets/config.template.yaml", import.meta.url), "utf8");
 
 describe("config template", () => {
-  it("writes only the approval rules and the run routes, with no standalone review routing", async () => {
+  it("writes only the approval rules, the live ref and the run routes, with no standalone review routing", async () => {
     const config = parseConfigYaml(await template(), "config.template.yaml");
-    expect(Object.keys(config).sort()).toEqual(["approval_rules", "run", "schema_version"]);
+    expect(Object.keys(config).sort()).toEqual(["approval_rules", "live", "run", "schema_version"]);
     expect(config.approval_rules).toEqual({ subjects: [], content: [{ paths: ["**/*.sql"] }] });
+    expect(config.live).toEqual({ ref: "origin/main", prototype_paths: [] });
   });
 
   it("seeds the 2026-12-03 orchestrated-run roles and compaction thresholds", async () => {

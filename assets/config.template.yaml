@@ -14,6 +14,16 @@ approval_rules:
   content:
     - paths: ["**/*.sql"]
 
+# What counts as live. Code reachable from `ref` is live: someone outside the work in progress may
+# depend on it, so a change keeps compatibility with the shape it has there. Everything else
+# (a feature branch, commits not yet pushed, a run's own work) is in flight and is changed in
+# place, with no cutover, migration, shim or flag. `ref` is any git ref: the remote's main branch,
+# a release branch, or a tag. `prototype_paths` lists path globs that are on `ref` but still prototype;
+# `["**"]` marks a project with nothing live yet. Planning and reviewers check the ref with git.
+live:
+  ref: origin/main
+  prototype_paths: []
+
 # Every sub-agent ArchFlow spawns through Archforge is routed here: orchestrated runs
 # (`/archflow-run-forge`) use every role, and `/archflow-counter-review` uses reviewer-1,
 # reviewer-2 and adjudicator. Each role names a `cli` (claude, codex, or antigravity), `model`,

@@ -241,6 +241,27 @@
         "content"
       ],
       "additionalProperties": false
+    },
+    "live": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "pattern": "^[^\\s-]\\S*$"
+        },
+        "prototype_paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

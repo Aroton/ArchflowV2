@@ -37,6 +37,13 @@ does, and why. "None" when the run touches no dependency.>
 ## 3. Invariants (shared)
 <Rules every agent and every task follows. Number them; agents and reviews cite them as I1, I2, …>
 
+**Live surfaces.** <The live ref (`live` in `.archflow/config.yaml`) and its prototype paths, then each surface the run
+changes that exists on that ref outside those paths: the shape it has there is what the run stays compatible with.
+Add anything the human confirmed live outside git (an install, a deployment, data that must survive), with the shape to
+keep. Everything else the run touches is in flight, its own work included until the human pushes it, and is changed in
+place: no cutover, migration, shim, dual path or flag for it. "None" when the run changes nothing live. Keep it
+current: add a surface found live during the work, or one the human pushes mid-run.>
+
 **Test infrastructure.** <Each test framework, runner, fixture system or harness the run may add that the repository
 does not already have, with why. The human approves this list at STOP 0; implementers check every task against it, and
 anything beyond it is a halt for the human, even when a task row names it. "None" is the usual answer.>

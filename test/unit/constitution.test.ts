@@ -32,9 +32,10 @@ describe("constitution Markdown", () => {
 
   it("ships the human-boundary rules at their current versions without blanket triggers", async () => {
     const directory = new URL("../../assets/constitution/default/", import.meta.url);
-    for (const path of ["40-authentication.md", "45-public-contracts.md", "50-cryptography.md", "60-control-plane.md"]) {
+    const versions = { "40-authentication.md": 3, "45-public-contracts.md": 4, "50-cryptography.md": 3, "60-control-plane.md": 3 };
+    for (const [path, version] of Object.entries(versions)) {
       const current = parseConstitutionRuleMarkdown(await readFile(new URL(path, directory), "utf8"), path);
-      expect(current).toMatchObject({ version: 3, status: "active" });
+      expect(current, path).toMatchObject({ version, status: "active" });
       expect(current.review_trigger).toBeUndefined();
     }
   });

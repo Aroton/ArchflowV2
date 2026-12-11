@@ -25,8 +25,9 @@ the test to remove or the cheaper equivalent). Structure and test hygiene are
 advice, kept apart from defects.
 
 Plan review judges what makes a good plan: fidelity to the ask, real approach
-and security/scaling/assumption risks, feasibility and compatibility against
-current code and persisted state, reuse of what the repository already has
+and security/scaling/assumption risks, feasibility against current code and
+persisted state with compatibility owed only to what is live (on the
+repository's `live` ref, outside its prototype paths), reuse of what the repository already has
 over parallel new code, dependency choices checked against current releases,
 consequential decisions, proportionality
 (stopping over-engineering and bloat before code is written), planned code
@@ -35,7 +36,8 @@ missing decision or realistic failure and its consequence; plan length, a
 preferred representation, or a model recommendation alone is not a defect.
 Implementation review judges intent and design fit, real bugs, security, and
 reachable reliability/scaling failures, interfaces and persisted-state
-compatibility, anti-shortcut integrity, verification evidence, test correctness,
+compatibility with live surfaces (and no cutover machinery for in-flight ones),
+anti-shortcut integrity, verification evidence, test correctness,
 and non-blocking structure/proportion and test-hygiene advice; implementation
 notes and raw logs are supporting evidence when provided.
 

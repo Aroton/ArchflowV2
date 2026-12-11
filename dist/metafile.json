@@ -3005,7 +3005,7 @@
       ]
     },
     "src/contracts/config.ts": {
-      "bytes": 6068,
+      "bytes": 6910,
       "format": "esm",
       "imports": [
         {
@@ -3297,7 +3297,7 @@
       ]
     },
     "src/local/config.ts": {
-      "bytes": 16295,
+      "bytes": 17037,
       "format": "esm",
       "imports": [
         {
@@ -3484,7 +3484,7 @@
   },
   "outputs": {
     "archflow-local.mjs": {
-      "bytes": 874659,
+      "bytes": 875500,
       "entryPoint": "src/local/main.ts",
       "exports": [],
       "imports": [
@@ -4082,7 +4082,7 @@
           "bytesInOutput": 1448
         },
         "src/contracts/config.ts": {
-          "bytesInOutput": 4154
+          "bytesInOutput": 4543
         },
         "src/contracts/constitution.ts": {
           "bytesInOutput": 3013
@@ -4121,7 +4121,7 @@
           "bytesInOutput": 749
         },
         "src/local/config.ts": {
-          "bytesInOutput": 11234
+          "bytesInOutput": 11686
         },
         "src/local/main.ts": {
           "bytesInOutput": 3748

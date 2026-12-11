@@ -32,11 +32,11 @@ A run is markdown-driven: its state lives in `.archflow/runs/<name>/` and git, a
 
 ## How It Works
 
-Working files live in `.archflow/`. `config.yaml` (the `run.roles` routes every spawned sub-agent runs on, compaction thresholds, and approval rules) and `constitution/` (policy rules) are what `archflow-local config` reads; the run skill's `scripts/prepare-spawn.mjs` turns `config`'s answer into Archforge spawns for `/archflow-run-forge` and `/archflow-counter-review`, and a run keeps its own files under `runs/`. Run directories and the run's generated agents in `.claude/agents/` are working files: tracked in git during development to preserve progress across sessions, removed before a PR by the run's `shared/scripts/cleanup.sh`, which the orchestrator runs when the human says to.
+Working files live in `.archflow/`. `config.yaml` (the `run.roles` routes every spawned sub-agent runs on, compaction thresholds, approval rules, and the `live` ref that says which code others already depend on) and `constitution/` (policy rules) are what `archflow-local config` reads; the run skill's `scripts/prepare-spawn.mjs` turns `config`'s answer into Archforge spawns for `/archflow-run-forge` and `/archflow-counter-review`, and a run keeps its own files under `runs/`. Run directories and the run's generated agents in `.claude/agents/` are working files: tracked in git during development to preserve progress across sessions, removed before a PR by the run's `shared/scripts/cleanup.sh`, which the orchestrator runs when the human says to.
 
 ```
 .archflow/
-  config.yaml                 # Run routes (run.roles), compaction, approval rules
+  config.yaml                 # Run routes (run.roles), compaction, approval rules, live ref
   constitution/               # Repository-owned policy rules
     default/                  # Shipped rules, refreshed by init --force
     custom/                   # Repository rules and same-ID replacements

@@ -7,7 +7,7 @@ A lightweight, human-centered development workflow for Claude Code, Codex, and G
 ArchFlow has three parts:
 
 - **`/archflow-counter-review`**: the counter-review. The agent that wrote a plan or finished a change spawns fresh reviewers through Archforge: one from another model family, one from its own family on request, and a constitution adjudicator when your repository has active rules. They read the work against the repository, a rubric and its constitution, and report what they found. The agent triages the reports; a human is brought in when a constitution rule's trigger or one of the `approval_rules` in `.archflow/config.yaml` matches (by default: SQL/database changes and material changes to an approved plan), and the agent must honor every human-review reason.
-- **`archflow-local`**: a small CLI with two commands. `init` scaffolds `.archflow/config.yaml` (the route each spawned sub-agent runs on, and approval rules) and `.archflow/constitution/` (repository policy rules); `config` reports the effective routes, constitution files, rubrics and approval-rule verdicts the skills read before they spawn anything.
+- **`archflow-local`**: a small CLI with two commands. `init` scaffolds `.archflow/config.yaml` (the route each spawned sub-agent runs on, approval rules, and what counts as live) and `.archflow/constitution/` (repository policy rules); `config` reports the effective routes, the live ref, constitution files, rubrics and approval-rule verdicts the skills read before they spawn anything.
 - **`/archflow-run-forge`**: the workflow. You plan a large job once and approve it; from Claude Code, Codex or Antigravity, inside a chat the Archforge daemon started, the orchestrating session then hands each task to a sub-agent in its own worktree, has every task reviewed by a fresh reviewer from another model family (and a `full` task by one from the writer's family too), and keeps its state in markdown and git. It reads its routes and approval rules through `archflow-local config`.
 
 Six skills put these in front of you:
@@ -112,7 +112,7 @@ It needs an Archforge daemon session, the `archflow-local` launcher, Node 24, `b
 ```
 .archflow/
   .gitignore                        # Contains only: /runtime/
-  config.yaml                       # Sub-agent routes (run.roles) and approval rules
+  config.yaml                       # Sub-agent routes (run.roles), approval rules, live ref
   constitution/                     # Repository-owned policy rules
     default/                        # Shipped rules, refreshed only by init --force
     custom/                         # Preserved additions and ID-based replacements

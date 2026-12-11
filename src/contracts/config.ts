@@ -98,10 +98,24 @@ const approvalRulesSchema = z.object({
   }).strict()),
 }).strict();
 
+/**
+ * What counts as live: code reachable from `ref` (a git ref such as `origin/main`) is live, outside the `prototype_paths`
+ * path globs; everything else is in flight. Skills and reviewers owe compatibility only to the shape a surface has on
+ * that ref. Nothing here runs git: the planning skill and reviewers check the ref themselves. The ref may not start
+ * with `-`, so it can never be read as an option when pasted into a git command.
+ */
+const liveConfigSchema = z.object({
+  ref: z.string().regex(/^[^\s-]\S*$/u, "live.ref must be a git ref with no whitespace that does not start with '-'"),
+  prototype_paths: z.array(z.string().min(1).regex(/\S/u, "path pattern must contain a non-whitespace character")).optional(),
+}).strict();
+
+export type LiveConfig = z.infer<typeof liveConfigSchema>;
+
 export const configV1Schema = z.object({
   schema_version: z.literal("1"),
   run: forgeRunConfigSchema.optional(),
   approval_rules: approvalRulesSchema.optional(),
+  live: liveConfigSchema.optional(),
 }).strict();
 
 export type ConfigV1 = z.infer<typeof configV1Schema>;

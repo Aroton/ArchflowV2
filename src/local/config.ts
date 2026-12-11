@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 
 import {
-  FORGE_RUN_ROLES, parseConfigYaml, type ConfigV1, type ForgeRunConfig, type WorkflowSubject,
+  FORGE_RUN_ROLES, parseConfigYaml, type ConfigV1, type ForgeRunConfig, type LiveConfig, type WorkflowSubject,
 } from "../contracts/config.js";
 import { parseConstitutionRuleFiles, parseConstitutionRuleMarkdown } from "../contracts/constitution.js";
 import { createProjectError, describeValidationIssues, type ProjectResult } from "../contracts/errors.js";
@@ -29,6 +29,8 @@ export type LocalConfigReport = Readonly<{
   run_source: "template-default" | "repo";
   run: Run;
   approval_rules: ConfigV1["approval_rules"] | null;
+  /** What counts as live: the repository's `live` section when it has one, else the template's, taken whole. */
+  live: Readonly<{ source: "template-default" | "repo"; ref: string; prototype_paths: readonly string[] }>;
   constitution: Readonly<{
     source: "template-default" | "repo";
     files: readonly string[];
@@ -153,6 +155,11 @@ function parseConfig(text: string, label: string): ConfigV1 {
   catch (error) { throw new ConfigFailure("config-invalid", describeValidationIssues(error) ?? [`${label} does not match the config schema`]); }
 }
 
+function templateLiveOf(template: ConfigV1): LiveConfig {
+  if (template.live === undefined) throw new ConfigFailure("template-live-invalid", ["the bundled config template must define live; reinstall ArchFlow"]);
+  return template.live;
+}
+
 function templateRunOf(template: ConfigV1): Run {
   const run = template.run;
   if (run === undefined || run.compaction === undefined ||
@@ -217,7 +224,7 @@ async function changedPaths(input: LocalConfigInput, subject: WorkflowSubject): 
 }
 
 /**
- * Read-only resolver behind `archflow-local config`: the effective orchestrated-run routing, the
+ * Read-only resolver behind `archflow-local config`: the effective orchestrated-run routing, what counts as live, the
  * active constitution and rubric paths, and (with a subject) the approval-rule verdict. It never
  * reads stdin and never writes. An existing config or constitution that is invalid fails closed
  * instead of falling back to the shipped defaults.
@@ -234,6 +241,7 @@ export async function runLocalConfig(input: LocalConfigInput): Promise<ProjectRe
     const root = await repositoryRoot(input.working_directory, input.signal);
     const template = parseConfig(await regular(assets, "config.template.yaml"), "config.template.yaml");
     const templateRun = templateRunOf(template);
+    const templateLive = templateLiveOf(template);
 
     let repo: ConfigV1 | undefined;
     try { repo = parseConfig(await regular(root, ".archflow/config.yaml"), ".archflow/config.yaml"); }
@@ -244,6 +252,7 @@ export async function runLocalConfig(input: LocalConfigInput): Promise<ProjectRe
     const effective = repo ?? template;
     const run = repo?.run !== undefined ? mergeRun(templateRun, repo.run) : templateRun;
     const run_source = repo?.run === undefined ? "template-default" as const : "repo" as const;
+    const live = repo?.live ?? templateLive;
     const familyIssues = reviewerFamilyIssues(run.roles);
     if (familyIssues.length > 0) throw new ConfigFailure("run-reviewer-family-invalid", familyIssues.slice(0, 5));
 
@@ -265,6 +274,7 @@ export async function runLocalConfig(input: LocalConfigInput): Promise<ProjectRe
     const report: LocalConfigReport = {
       schema_version: "1", repository_root: root, config_source: repo === undefined ? "template-default" : "repo", run_source,
       run: structuredClone(run), approval_rules: effective.approval_rules === undefined ? null : structuredClone(effective.approval_rules),
+      live: { source: repo?.live === undefined ? "template-default" : "repo", ref: live.ref, prototype_paths: [...(live.prototype_paths ?? [])] },
       constitution, rubrics, approval_triggers,
     };
     return Object.freeze({ schema_version: "1" as const, ok: true as const, value: report });
