@@ -173,7 +173,7 @@ describe("prepare-spawn.mjs against the bundled archflow-local", () => {
     expect(resolved.files).not.toContain(join(elsewhere, "notes", "extra.md"));
   });
 
-  it("writes a packet from the milestone file and reports compaction from the configured thresholds", async () => {
+  it("writes a packet from the milestone file", async () => {
     const repo = repository("prepare-spawn-packet");
     const runDir = join(repo, ".archflow", "runs", "demo");
     mkdirSync(join(runDir, "milestones"), { recursive: true });
@@ -190,9 +190,19 @@ describe("prepare-spawn.mjs against the bundled archflow-local", () => {
     const text = readFileSync(packetPath, "utf8");
     expect(packet).toEqual({ packet_path: packetPath, bytes: Buffer.byteLength(text), dependency_rows: [], missing_dependency_rows: [], design_sections: ["M1.1"], carried_deferred: 1 });
     expect(text).toContain("### M1.1 Thing\n- detail");
+  });
 
+  it("uses the 300k cap for listed, unlisted and unreported models, with percentage as a fallback", async () => {
+    const repo = repository("prepare-spawn-compaction");
     expect(await json(repo, "check-compaction", "--used", "0", "--window", "null", "--model", "opus")).toMatchObject({ action: "continue", reason: "usage-unknown", threshold_source: "default" });
-    expect(await json(repo, "check-compaction", "--used", "200000", "--model", "gpt-6.2-sol")).toMatchObject({ action: "compact", reason: "max-tokens", threshold_source: "model" });
+    expect(await json(repo, "check-compaction", "--used", "299999", "--window", "400000", "--model", "gpt-6.2-sol"))
+      .toMatchObject({ action: "continue", reason: "below-threshold", threshold_source: "model" });
+    expect(await json(repo, "check-compaction", "--used", "300000", "--window", "828400", "--model", "unlisted"))
+      .toMatchObject({ action: "compact", reason: "max-tokens", threshold_source: "default", percent_used: 36.21 });
+    expect(await json(repo, "check-compaction", "--used", "300000", "--window", "null", "--model", "null"))
+      .toMatchObject({ action: "compact", reason: "max-tokens", threshold_source: "default" });
+    expect(await json(repo, "check-compaction", "--used", "null", "--percent", "60.25"))
+      .toMatchObject({ action: "compact", reason: "max-percent", percent_used: 60.25 });
   });
 
   it("gives a launch alias the threshold of the orchestrator route model it names", async () => {
@@ -204,7 +214,7 @@ describe("prepare-spawn.mjs against the bundled archflow-local", () => {
     writeFileSync(join(repo, ".archflow", "config.yaml"), template.replace(codex, "orchestrator: { cli: claude, model: claude-opus-5-5, effort: high }"));
     git(repo, "add", ".archflow/config.yaml");
     git(repo, "commit", "-q", "-m", "config");
-    expect(await json(repo, "check-compaction", "--used", "250000", "--window", "1000000", "--model", "opus")).toMatchObject({
+    expect(await json(repo, "check-compaction", "--used", "300000", "--window", "1000000", "--model", "opus")).toMatchObject({
       action: "compact", reason: "max-tokens", model: "opus", threshold_source: "model", threshold_model: "claude-opus-5-5",
     });
   });

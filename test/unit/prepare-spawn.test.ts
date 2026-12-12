@@ -28,7 +28,7 @@ type Helper = {
     milestone: string; taskId: string; milestoneText: string; deferredText?: string; otherMilestoneTexts?: string[];
   }): { text: string; dependency_rows: string[]; missing_dependency_rows: string[]; design_sections: string[]; carried_deferred: number };
   evaluateCompaction(
-    usage: { used: number | null; window: number | null; model?: string }, compaction: Report["run"]["compaction"], routeModel?: string,
+    usage: { used: number | null; window: number | null; percent?: number | null; model?: string }, compaction: Report["run"]["compaction"], routeModel?: string,
   ): Record<string, unknown>;
   parseCount(text: string | undefined, flag: string): number | null;
 };
@@ -494,9 +494,25 @@ describe("prepare-spawn check-compaction", () => {
     expect(helper.evaluateCompaction({ used: 180_000, window: 0, model: "claude-opus-5-5" }, compaction)).toMatchObject({ action: "compact", reason: "max-tokens" });
   });
 
-  it("compacts at the token or the percent threshold, with percent rounded to two decimals", () => {
+  it("lets the token cap decide even when the percentage crosses first", () => {
+    expect(helper.evaluateCompaction({ used: 120_000, window: 200_000, model: "claude-opus-5-5" }, compaction))
+      .toMatchObject({ action: "continue", reason: "below-threshold", percent_used: 60 });
+    expect(helper.evaluateCompaction({ used: 179_999, window: null, percent: 90, model: "opus" }, compaction, "claude-opus-5-5"))
+      .toMatchObject({ action: "continue", reason: "below-threshold" });
     expect(helper.evaluateCompaction({ used: 180_000, window: 1_000_000, model: "claude-opus-5-5" }, compaction))
       .toMatchObject({ action: "compact", reason: "max-tokens", percent_used: 18 });
+    expect(helper.evaluateCompaction({ used: 180_000, window: 200_000, model: "claude-opus-5-5" }, compaction))
+      .toMatchObject({ action: "compact", reason: "max-tokens", percent_used: 90 });
+  });
+
+  it("uses a reported percentage when the count is missing but respects the zero after a reload", () => {
+    const usage = { used: null, window: null, percent: 60, model: "claude-opus-5-5" };
+    expect(helper.evaluateCompaction(usage, compaction)).toMatchObject({ action: "compact", reason: "max-percent", percent_used: 60 });
+    expect(helper.evaluateCompaction({ ...usage, used: 0 }, compaction)).toMatchObject({ action: "continue", reason: "usage-unknown" });
+    expect(helper.evaluateCompaction(usage, { default: { max_tokens: 300_000 } })).toMatchObject({ action: "continue", reason: "usage-unknown" });
+  });
+
+  it("computes the percentage for percent-only thresholds, reporting two decimals", () => {
     expect(helper.evaluateCompaction({ used: 120_000, window: 200_000, model: "opus" }, compaction))
       .toMatchObject({ action: "compact", reason: "max-percent", percent_used: 60 });
     expect(helper.evaluateCompaction({ used: 2, window: 3, model: "opus" }, compaction)).toMatchObject({ action: "compact", percent_used: 66.67 });

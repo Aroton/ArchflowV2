@@ -11,7 +11,8 @@
 //     --seat picks a panel role's seat (1 is the first; each seat is on its own CLI family) and applies to no other role.
 //   node prepare-spawn.mjs check-approval --subject <phase-design|phase-impl> [--worktree <abs-path>] [--changed-path <path>]... [--repo <path>]
 //   node prepare-spawn.mjs packet --run <name> --milestone <M<n>> --task <id> [--repo <path>]
-//   node prepare-spawn.mjs check-compaction --used <tokens|null> [--window <tokens|null>] [--model <id|null>] [--repo <path>]
+//   node prepare-spawn.mjs check-compaction --used <tokens|null> [--window <tokens|null>] [--percent <percent_used|null>] [--model <id|null>] [--repo <path>]
+//     A known token count and max_tokens decide the result. --percent supplies a fallback when the ratio is unknown.
 //     --model is what get_context_usage reports; a launch alias (opus) naming the orchestrator route's model takes its threshold.
 //   node prepare-spawn.mjs --help
 //
@@ -409,6 +410,12 @@ export function parseCount(text, flag) {
   return Number(text);
 }
 
+function parsePercent(text) {
+  if (text === undefined || text === "" || text === "null") return null;
+  if (!/^\d+(?:\.\d+)?$/u.test(text) || Number(text) > 100) fail("--percent must be a number from 0 to 100 or null");
+  return Number(text);
+}
+
 /** Launch aliases `get_context_usage` can report instead of a model id; they name no threshold of their own. */
 const MODEL_ALIASES = new Set(["opus", "sonnet", "haiku", "fable"]);
 
@@ -416,10 +423,9 @@ const MODEL_ALIASES = new Set(["opus", "sonnet", "haiku", "fable"]);
  * Whether the orchestrator should compact now. An exact `run.compaction.models` key wins. A launch alias that names
  * the orchestrator route's model (`opus` names `claude-opus-5-5`), as the session's route check matches it, takes that
  * model's key; any other alias, and an unknown or missing model, uses `default`. A key spelled like an alias is never
- * read. Unknown usage (null, or Codex's 0 right after a compaction) never compacts; an unknown window (Claude's first
- * turn) can only trip `max_tokens`.
+ * read. A positive count and a token cap take precedence over the percentage, even when the window is unknown.
  */
-export function evaluateCompaction({ used, window, model }, compaction, routeModel) {
+export function evaluateCompaction({ used, window, percent: reportedPercent, model }, compaction, routeModel) {
   const name = model === undefined || model === "" || model === "null" ? null : model;
   const named = typeof routeModel === "string" && routeModel.split("-").includes(name) ? routeModel : null;
   const keyed = name !== null && MODEL_ALIASES.has(name) ? named : name;
@@ -431,16 +437,22 @@ export function evaluateCompaction({ used, window, model }, compaction, routeMod
     action, used_tokens: usedTokens, context_window: contextWindow, percent_used: percent, model: name,
     threshold_source: thresholdModel === null ? "default" : "model", threshold_model: thresholdModel, threshold, reason,
   });
-  if (usedTokens === null || usedTokens <= 0) return answer("continue", "usage-unknown");
-  const overTokens = threshold.max_tokens !== undefined && usedTokens >= threshold.max_tokens;
-  if (contextWindow === null || contextWindow <= 0) {
-    if (overTokens) return answer("compact", "max-tokens");
-    return answer("continue", threshold.max_tokens === undefined ? "window-unknown" : "below-threshold");
+  // Codex reports zero just after compaction. Wait for a fresh reading before considering another reset.
+  if (usedTokens !== null && usedTokens <= 0) return answer("continue", "usage-unknown");
+  const percent = usedTokens !== null && contextWindow > 0
+    ? Math.round((usedTokens / contextWindow) * 10_000) / 100
+    : reportedPercent ?? null;
+  if (usedTokens !== null && threshold.max_tokens !== undefined) {
+    return usedTokens >= threshold.max_tokens
+      ? answer("compact", "max-tokens", percent)
+      : answer("continue", "below-threshold", percent);
   }
-  const percent = Math.round((usedTokens / contextWindow) * 10_000) / 100;
-  if (overTokens) return answer("compact", "max-tokens", percent);
-  if (threshold.max_percent !== undefined && percent >= threshold.max_percent) return answer("compact", "max-percent", percent);
-  return answer("continue", "below-threshold", percent);
+  if (percent !== null && threshold.max_percent !== undefined) {
+    return percent >= threshold.max_percent
+      ? answer("compact", "max-percent", percent)
+      : answer("continue", "below-threshold", percent);
+  }
+  return answer("continue", usedTokens === null ? "usage-unknown" : "window-unknown");
 }
 
 const one = { type: "string" };
@@ -453,7 +465,7 @@ export const COMMANDS = {
   },
   "check-approval": { subject: one, worktree: one, "changed-path": many, repo: one },
   packet: { run: one, milestone: one, task: one, repo: one },
-  "check-compaction": { used: one, window: one, model: one, repo: one },
+  "check-compaction": { used: one, window: one, percent: one, model: one, repo: one },
 };
 
 const required = (values, name) => values[name] ?? fail(`--${name} is required`);
@@ -506,7 +518,10 @@ export function main(argv) {
     return checkApproval(readConfig(repo, approvalArgs(values)));
   }
   if (command === "check-compaction") {
-    const reported = { used: parseCount(values.used, "--used"), window: parseCount(values.window, "--window"), model: values.model };
+    const reported = {
+      used: parseCount(values.used, "--used"), window: parseCount(values.window, "--window"),
+      percent: parsePercent(values.percent), model: values.model,
+    };
     const { run } = readConfig(repo);
     return evaluateCompaction(reported, run.compaction, run.roles.orchestrator?.model);
   }

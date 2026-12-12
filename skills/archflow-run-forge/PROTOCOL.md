@@ -434,10 +434,12 @@ Keep the context lean meanwhile: prefer `grep -n` and bounded windows for large 
 **When.** After each task's merge commit, call `get_context_usage` (beside the commit, so it costs no turn of its own) and pass what it reports to the check, with `null` for a value it does not know:
 
 ```bash
-node <skill dir>/scripts/prepare-spawn.mjs check-compaction --used <used_tokens> --window <context_window> --model <model>
+node <skill dir>/scripts/prepare-spawn.mjs check-compaction --used <used_tokens> --window <context_window> --percent <percent_used> --model <model>
 ```
 
-It compares the usage with `run.compaction` in `.archflow/config.yaml`: the threshold for that exact model, else `default`. A launch alias takes the threshold of the orchestrator route's model when it names that model, as the session's route check matches it, and the default otherwise; a `null` model takes the default, an unknown window (Claude Code's first turn) can only trip `max_tokens`, and unknown usage never compacts: Codex reports `used_tokens` 0 from a compaction until the first model call after it, so a check right after a reload says `continue` whatever the context holds. When it answers `"action": "compact"`, spawn nothing new: let what is in flight finish and merge, then compact at that clean boundary. When usage cannot be read at all, compact after a batch, typically 8–10 merged tasks. The skill's start of execution after STOP 0 is a compaction too, made by default to leave the planning conversation behind.
+The check uses the exact model's entry in `run.compaction` or `default` for an unlisted or missing model. A launch alias that names the orchestrator route's model takes that model's entry. When `used_tokens` and `max_tokens` are available, the token count alone decides, even if the window is unknown. The check uses `max_percent` only when the count or token cap is missing. Codex reports zero tokens just after a reload, so a zero reading always returns `continue`.
+
+When the check answers `"action": "compact"`, stop starting new tasks immediately. Let the tasks in flight finish and merge, then compact at that clean boundary. When usage cannot be read at all, compact after a batch, typically 8–10 merged tasks. The skill's start of execution after STOP 0 is a compaction too, made by default to leave the planning conversation behind.
 
 **How.**
 

@@ -70,6 +70,10 @@ The result reports `assets` (what was `created`, `unchanged`, `overwritten`, `pr
 
 An existing config or constitution that is invalid is an error (`CONFIG_INVALID`, with the reason on stderr and in `issues`), never a silent fallback to the shipped defaults. A config written by an older template is refused the same way, naming what to do: the retired top-level review routing (`roles`, `producers`, `overrides`), the task workflow's `implementation`, `repositories` and `max_attempts`, and a `run:` map of `designer`/`implementer` routes each fail with a message to re-run `archflow-local init --force`, which replaces `.archflow/config.yaml` with the current template. Approval `subjects` are `phase-design` and `phase-impl` only.
 
+### Choosing a context limit
+
+The template sets `max_tokens` to 300,000 and `max_percent` to 60 for both `run.compaction.default` and each listed model. The run checks the token count first. It consults the percentage only when the token count or cap is missing. For a smaller window, set a lower token cap in that model's entry or specify only `max_percent`. A model entry replaces the whole default, so changing `default` alone affects only models without an entry. Existing repository settings keep their values.
+
 ## Where the pieces are built and shipped
 
 `npm run release:stage` builds the bundle and its assets into a staging directory, `release:check` verifies it, and `release:write` writes the tracked `dist/` payload that the installer copies. `check:release` runs the check, a smoke run of the built bundle, the integrity mutation tests and a reproducibility build together. Installing is a separate, explicit step (`install.sh`) and is never part of the build.

@@ -14,7 +14,7 @@ describe("config template", () => {
     expect(config.live).toEqual({ ref: "origin/main", prototype_paths: [] });
   });
 
-  it("seeds the 2026-12-03 orchestrated-run roles and compaction thresholds", async () => {
+  it("seeds the orchestrated-run roles and compaction thresholds", async () => {
     const config = parseConfigYaml(await template(), "config.template.yaml");
     expect(config.run?.roles).toBeDefined();
     const run = config.run as ForgeRunConfig;
@@ -45,11 +45,11 @@ describe("config template", () => {
     });
     expect(Object.keys(run.roles ?? {}).sort()).toEqual([...FORGE_RUN_ROLES].sort());
     expect(run.compaction).toEqual({
-      default: { max_percent: 60 },
+      default: { max_tokens: 300_000, max_percent: 60 },
       models: {
-        "gpt-6.2-sol": { max_tokens: 200000, max_percent: 60 },
-        "claude-opus-5-5": { max_tokens: 180000, max_percent: 60 },
-        "gemini-4-neon": { max_tokens: 180000, max_percent: 60 },
+        "gpt-6.2-sol": { max_tokens: 300_000, max_percent: 60 },
+        "claude-opus-5-5": { max_tokens: 300_000, max_percent: 60 },
+        "gemini-4-neon": { max_tokens: 300_000, max_percent: 60 },
       },
     });
   });
