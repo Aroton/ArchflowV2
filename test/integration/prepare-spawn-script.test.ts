@@ -130,7 +130,7 @@ describe("prepare-spawn.mjs against the bundled archflow-local", () => {
     writeFileSync(join(repo, "db", "schema.sql"), "create table s (id int);\n");
 
     const resolved = await json(repo, "resolve", "--role", "plan-review", "--run", "demo", "--subject", "phase-design", "--worktree", repo);
-    expect(resolved).toMatchObject({ provider: "codex", model: "gpt-6.2-sol", effort: "medium", persona: null, cwd: null, overflow_files: [], run_source: "template-default" });
+    expect(resolved).toMatchObject({ provider: "codex", model: "gpt-6.3-astra", effort: "high", persona: null, cwd: null, overflow_files: [], run_source: "template-default" });
     expect(resolved.files).toEqual([join(runDir, "BRIEF.md"), join(root, "assets", "rubrics", "simple-plan.yaml")]);
     expect(resolved.approval_triggers).toMatchObject({
       subject: "phase-design", wait: true, match: { kind: "content", paths: ["db/schema.sql"] },
@@ -144,7 +144,7 @@ describe("prepare-spawn.mjs against the bundled archflow-local", () => {
     expect(outcome.status).toBe(1);
     expect(outcome.stdout).toBe("");
     expect(outcome.stderr).toMatch(/^prepare-spawn: no configured route fits reviewer-2 for writer CLI "antigravity"/u);
-    expect(await json(repo, "resolve", "--role", "reviewer-1", "--writer-cli", "codex")).toMatchObject({ provider: "claude", derived_from: "reviewer-2" });
+    expect(await json(repo, "resolve", "--role", "reviewer-1", "--writer-cli", "claude")).toMatchObject({ provider: "codex", derived_from: "reviewer-2" });
     // The adjudicator takes one --writer-cli per writer of the milestone; the template's has no step outside claude and antigravity.
     const adjudicator = await json(repo, "resolve", "--role", "adjudicator", "--writer-cli", "claude");
     expect(adjudicator).toMatchObject({ provider: "antigravity", cwd: null });
@@ -194,7 +194,7 @@ describe("prepare-spawn.mjs against the bundled archflow-local", () => {
 
   it("uses the 300k cap for listed, unlisted and unreported models, with percentage as a fallback", async () => {
     const repo = repository("prepare-spawn-compaction");
-    expect(await json(repo, "check-compaction", "--used", "0", "--window", "null", "--model", "opus")).toMatchObject({ action: "continue", reason: "usage-unknown", threshold_source: "default" });
+    expect(await json(repo, "check-compaction", "--used", "0", "--window", "null", "--model", "sonnet")).toMatchObject({ action: "continue", reason: "usage-unknown", threshold_source: "default" });
     expect(await json(repo, "check-compaction", "--used", "299999", "--window", "400000", "--model", "gpt-6.2-sol"))
       .toMatchObject({ action: "continue", reason: "below-threshold", threshold_source: "model" });
     expect(await json(repo, "check-compaction", "--used", "300000", "--window", "828400", "--model", "unlisted"))
@@ -207,13 +207,8 @@ describe("prepare-spawn.mjs against the bundled archflow-local", () => {
 
   it("gives a launch alias the threshold of the orchestrator route model it names", async () => {
     const repo = repository("prepare-spawn-compaction-alias");
-    mkdirSync(join(repo, ".archflow"));
     const template = readFileSync(join(root, "assets", "config.template.yaml"), "utf8");
-    const codex = "orchestrator: { cli: codex, model: gpt-6.2-sol, effort: medium }";
-    expect(template).toContain(codex);
-    writeFileSync(join(repo, ".archflow", "config.yaml"), template.replace(codex, "orchestrator: { cli: claude, model: claude-opus-5-5, effort: high }"));
-    git(repo, "add", ".archflow/config.yaml");
-    git(repo, "commit", "-q", "-m", "config");
+    expect(template).toContain("orchestrator: { cli: claude, model: claude-opus-5-5, effort: high }");
     expect(await json(repo, "check-compaction", "--used", "300000", "--window", "1000000", "--model", "opus")).toMatchObject({
       action: "compact", reason: "max-tokens", model: "opus", threshold_source: "model", threshold_model: "claude-opus-5-5",
     });
@@ -223,14 +218,14 @@ describe("prepare-spawn.mjs against the bundled archflow-local", () => {
     const repo = repository("prepare-spawn-cross-family-escalation");
     mkdirSync(join(repo, ".archflow"));
     const template = readFileSync(join(root, "assets", "config.template.yaml"), "utf8");
-    const implementerSteps = "        - { cli: claude, model: claude-opus-5-5, effort: xhigh }\n        - { cli: claude, model: claude-fable-5-2, effort: high }\n";
-    const reviewerOne = "    reviewer-1: { cli: codex, model: gpt-6.2-sol, effort: medium }\n";
+    const implementerSteps = "        - { cli: codex, model: gpt-6.3-astra, effort: high }\n        - { cli: codex, model: gpt-6.3-astra, effort: xhigh }\n";
+    const reviewerOne = "    reviewer-1:\n      cli: claude\n      model: claude-opus-5-5\n      effort: high\n      escalate:\n        - { cli: claude, model: claude-opus-5-5, effort: xhigh }\n";
     expect(template).toContain(implementerSteps);
     expect(template).toContain(reviewerOne);
     // The first escalation step moves the writer to Antigravity; reviewer-1 gets an Antigravity step at that index so reviewer-2 can follow the writer.
     const escalated = template
       .replace(implementerSteps, "        - { cli: antigravity, model: gemini-4-neon, effort: high }\n")
-      .replace(reviewerOne, "    reviewer-1:\n      cli: codex\n      model: gpt-6.2-sol\n      effort: medium\n      escalate:\n        - { cli: antigravity, model: gemini-4-neon, effort: high }\n");
+      .replace(reviewerOne, "    reviewer-1:\n      cli: claude\n      model: claude-opus-5-5\n      effort: high\n      escalate:\n        - { cli: antigravity, model: gemini-4-neon, effort: high }\n");
     writeFileSync(join(repo, ".archflow", "config.yaml"), escalated);
     git(repo, "add", ".archflow/config.yaml");
     git(repo, "commit", "-q", "-m", "config");
@@ -240,13 +235,13 @@ describe("prepare-spawn.mjs against the bundled archflow-local", () => {
     expect(await json(repo, "resolve", "--role", "implementer", "--run", "demo", "--task", "T1", "--worktree", worktree, "--escalation", "1"))
       .toMatchObject({ provider: "antigravity", model: "gemini-4-neon" });
     expect(await json(repo, "resolve", "--role", "reviewer-1", "--writer-cli", "antigravity", "--escalation", "1"))
-      .toMatchObject({ provider: "claude", derived_from: "reviewer-2" });
+      .toMatchObject({ provider: "codex", derived_from: "reviewer-2" });
     expect(await json(repo, "resolve", "--role", "reviewer-2", "--writer-cli", "antigravity", "--escalation", "1"))
       .toMatchObject({ provider: "antigravity", derived_from: "reviewer-1" });
     // The delta review of that fixer's work is the same reviewer-1 resolution, with the findings' review file attached.
     const delta = await json(repo, "resolve", "--role", "reviewer-1", "--run", "demo", "--domain", "skills", "--task", "T1",
       "--writer-cli", "antigravity", "--escalation", "1", "--extra-file", ".archflow/runs/demo/reviews/T1-r1.md");
-    expect(delta).toMatchObject({ provider: "claude", cwd: null, derived_from: "reviewer-2" });
+    expect(delta).toMatchObject({ provider: "codex", cwd: null, derived_from: "reviewer-2" });
     expect(delta.files).toContain(join(repo, ".archflow", "runs", "demo", "reviews", "T1-r1.md"));
     // Without the escalation index no Reviewer 2 fits an Antigravity writer, which is why the protocol passes it.
     const refused = await helper(repo, "resolve", "--role", "reviewer-2", "--writer-cli", "antigravity");

@@ -18,7 +18,7 @@ The canonical set contains six skills:
 | `/archflow-init` | Scaffold `.archflow/config.yaml` and the constitution by running `archflow-local init`, and clean up registrations older versions left |
 | `/archflow-constitution` | Explain and configure repository-owned constitution rules |
 | `/archflow-explore` | Explore codebase, produce or refresh the maintained `docs/` documentation set |
-| `/archflow-counter-review [model]` | Run a standalone cross-model counter-review of the working tree or a plan with fresh reviewer sub-agents spawned through Archforge, optionally targeting a specific model or shorthand (e.g. `sol-6.2`, `astra-6.2`, `opus`, `fable`, `hydrogen`, `neon`) |
+| `/archflow-counter-review [model]` | Run a standalone cross-model counter-review of the working tree or a plan with fresh reviewer sub-agents spawned through Archforge, optionally targeting a specific model or shorthand (e.g. `sol-6.2`, `astra-6.3`, `opus`, `fable`, `hydrogen`, `neon`) |
 | `/archflow-run-forge <name> [ask]` | Plan a large job once, then orchestrate it from Claude Code, Codex or Antigravity inside an Archforge session, with per-task Archforge sub-agents, worktrees, cross-family review sized to each task's risk, and in-session context compaction; markdown state |
 | `/archflow-compact [name] [--ship]` | Compact a run's finished milestones, stale artifacts, and generated agents in place, or prepare a Ship & Continue reset from any host |
 

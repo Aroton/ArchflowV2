@@ -20,6 +20,7 @@ export const PRICING = {
   // OpenAI / Codex list rates (input_tokens includes cached_input_tokens on Responses/Codex API)
   "gpt-6.2-sol": { input: 2.0, cacheRead: 0.1, cacheWrite5m: 2.5, cacheWrite1h: 5.0, output: 10.0, inputIncludesCached: true, longContextAbove: 272_000, longContextMult: 2.0 },
   "gpt-6.1-sol": { input: 2.0, cacheRead: 0.1, cacheWrite5m: 2.5, cacheWrite1h: 5.0, output: 10.0, inputIncludesCached: true, longContextAbove: 272_000, longContextMult: 2.0 },
+  "gpt-6.3-astra": { input: 8.0, cacheRead: 0.4, cacheWrite5m: 10.0, cacheWrite1h: 16.0, output: 40.0, inputIncludesCached: true },
   "gpt-6.2-astra": { input: 10.0, cacheRead: 1.0, cacheWrite5m: 12.5, cacheWrite1h: 20.0, output: 40.0, inputIncludesCached: true },
   "gpt-6-luna": { input: 0.25, cacheRead: 0.025, cacheWrite5m: 0.3125, cacheWrite1h: 0.5, output: 1.0, inputIncludesCached: true },
 };

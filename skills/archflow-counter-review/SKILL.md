@@ -1,6 +1,6 @@
 ---
 name: archflow-counter-review
-description: Run a standalone cross-model counter-review of the current working tree or a plan by spawning fresh reviewer sub-agents through Archforge, optionally targeting a specific model or shorthand such as sol-6.2, astra-6.2, opus, fable, sonnet, hydrogen, or neon. Works without an orchestrated run configured.
+description: Run a standalone cross-model counter-review of the current working tree or a plan by spawning fresh reviewer sub-agents through Archforge, optionally targeting a specific model or shorthand such as sol-6.2, astra-6.3, opus, fable, sonnet, hydrogen, or neon. Works without an orchestrated run configured.
 ---
 
 # Counter-Review
@@ -26,7 +26,8 @@ The user may pass any combination of:
 | `fable`, `fable-5.2`, `fable 5.2` | `claude` | `claude-fable-5-2` |
 | `sonnet`, `sonnet-5.5`, `sonnet 5.5` | `claude` | `claude-sonnet-5-5` |
 | `sol`, `sol-6.2`, `sol 6.2` | `codex` | `gpt-6.2-sol` |
-| `astra`, `astra-6.2`, `astra 6.2` | `codex` | `gpt-6.2-astra` |
+| `astra`, `astra-6.3`, `astra 6.3` | `codex` | `gpt-6.3-astra` |
+| `astra-6.2`, `astra 6.2` | `codex` | `gpt-6.2-astra` |
 | `hydrogen`, `gemini` | `antigravity` | `gemini-4-hydrogen` |
 | `neon` | `antigravity` | `gemini-4-neon` |
 

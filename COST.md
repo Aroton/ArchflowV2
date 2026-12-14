@@ -53,6 +53,7 @@ Used when parsing session JSONL transcripts into API-equivalent dollars (USD per
 | `claude-opus-5-5` | $4.00 | $0.20 | $5.00 / $8.00 | $20.00 | — |
 | `claude-fable-5-2` | $8.00 | $0.40 | $10.00 / $16.00 | $40.00 | — |
 | `gpt-6.2-sol` | $2.00 | $0.10 | $2.50 / $5.00 | $10.00 | `2.0×` above **272k** |
+| `gpt-6.3-astra` | $8.00 | $0.40 | $10.00 / $16.00 | $40.00 | — |
 | `gpt-6.2-astra` | $10.00 | $1.00 | $12.50 / $20.00 | $40.00 | — |
 
 ### Why Anthropic-Only Pays a "Middle-Tier Tax"

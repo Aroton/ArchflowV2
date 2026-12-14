@@ -147,7 +147,7 @@ describe("bundled local CLI", () => {
   it("fails closed with CONFIG_INVALID and a nonzero exit on a reviewer-family violation", () => {
     const fixture = repository();
     mkdirSync(join(fixture.root, ".archflow"));
-    writeFileSync(join(fixture.root, ".archflow/config.yaml"), 'schema_version: "1"\nrun:\n  roles:\n    implementer: { cli: codex, model: m, effort: high }\n');
+    writeFileSync(join(fixture.root, ".archflow/config.yaml"), 'schema_version: "1"\nrun:\n  roles:\n    implementer: { cli: claude, model: m, effort: high }\n');
     const result = cli(fixture.root, fixture.env, "config");
     expect(result.status).toBe(1);
     expect(result.value).toMatchObject({ ok: false, error: { code: "CONFIG_INVALID" } });

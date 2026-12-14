@@ -102,9 +102,9 @@ describe("archflow-local config run resolution", () => {
     const report = await ok(root);
     expect(report.run_source).toBe("repo");
     expect(report.run.roles.deferral).toEqual({ cli: "claude", model: "custom-model", effort: "low" });
-    expect(report.run.roles.orchestrator).toMatchObject({ model: "gpt-6.2-sol" });
+    expect(report.run.roles.orchestrator).toMatchObject({ model: "claude-opus-5-5" });
     expect(report.run.compaction.default).toEqual({ max_tokens: 1000 });
-    expect(Object.keys(report.run.compaction.models ?? {}).sort()).toEqual(["claude-opus-5-5", "custom-model", "gemini-4-neon", "gpt-6.2-sol"]);
+    expect(Object.keys(report.run.compaction.models ?? {}).sort()).toEqual(["claude-opus-5-5", "custom-model", "gemini-4-neon", "gpt-6.2-sol", "gpt-6.3-astra"]);
   });
 
   it("fails closed on an invalid existing config, a symlinked config, and invalid constitution rules", async () => {
@@ -193,11 +193,11 @@ describe("archflow-local config reviewer-family policy", () => {
   const step = (cli: string) => `{ cli: ${cli}, model: m, effort: high }`;
   const withRoles = (lines: string[]) => config(`run:\n  roles:\n${lines.map((line) => `    ${line}`).join("\n")}\n`);
   const cases: Array<[string, string[], string[]]> = [
-    ["implementer moved to codex leaves template reviewer-1 codex and reviewer-2 claude", [`implementer: ${step("codex")}`], ["run.roles.reviewer-1.cli", "run.roles.reviewer-2.cli", "run.roles.reviewer-2.escalate[0].cli"]],
-    ["reviewer-1 in the writer family", [`reviewer-1: ${step("claude")}`], ["run.roles.reviewer-1.cli"]],
-    ["reviewer-1 escalate step in the writer family", [`reviewer-1: { cli: codex, model: m, effort: high, escalate: [${step("claude")}] }`], ["run.roles.reviewer-1.escalate[0].cli"]],
-    ["reviewer-2 in another family", [`reviewer-2: ${step("codex")}`], ["run.roles.reviewer-2.cli"]],
-    ["reviewer-2 escalate step in another family", [`reviewer-2: { cli: claude, model: m, effort: high, escalate: [${step("antigravity")}] }`], ["run.roles.reviewer-2.escalate[0].cli"]],
+    ["implementer moved to claude leaves template reviewer-1 claude and reviewer-2 codex", [`implementer: ${step("claude")}`], ["run.roles.reviewer-1.cli", "run.roles.reviewer-1.escalate[0].cli", "run.roles.reviewer-2.cli", "run.roles.reviewer-2.escalate[0].cli"]],
+    ["reviewer-1 in the writer family", [`reviewer-1: ${step("codex")}`], ["run.roles.reviewer-1.cli"]],
+    ["reviewer-1 escalate step in the writer family", [`reviewer-1: { cli: claude, model: m, effort: high, escalate: [${step("codex")}] }`], ["run.roles.reviewer-1.escalate[0].cli"]],
+    ["reviewer-2 in another family", [`reviewer-2: ${step("claude")}`], ["run.roles.reviewer-2.cli"]],
+    ["reviewer-2 escalate step in another family", [`reviewer-2: { cli: codex, model: m, effort: high, escalate: [${step("antigravity")}] }`], ["run.roles.reviewer-2.escalate[0].cli"]],
   ];
   for (const [name, lines, labels] of cases) {
     it(`refuses ${name}`, async () => {
@@ -232,15 +232,15 @@ describe("archflow-local config reviewer-family policy", () => {
   }
 
   const withEscalatedWriter = (writerFamily: string, reviewers: string[]) => withRoles([
-    `implementer: { cli: claude, model: m, effort: high, escalate: [${step(writerFamily)}] }`, ...reviewers,
+    `implementer: { cli: codex, model: m, effort: high, escalate: [${step(writerFamily)}] }`, ...reviewers,
   ]);
 
   it("refuses an implementer escalation to a family where reviewer-2 has no fitting step at that index", async () => {
     const root = await repo();
-    // Template reviewers: reviewer-1 codex without escalate, reviewer-2 claude with one claude escalate step.
-    // At escalation 1 the writer is codex: reviewer-1 resolves through reviewer-2's claude step, but reviewer-2 needs codex
+    // Template reviewer-2 is codex with one codex escalate step; reviewer-1 is overridden to claude without escalate.
+    // At escalation 1 the writer is claude: reviewer-1 resolves through reviewer-2's codex step, but reviewer-2 needs claude
     // and reviewer-1 has no step at that index.
-    await put(root, ".archflow/config.yaml", withEscalatedWriter("codex", []));
+    await put(root, ".archflow/config.yaml", withEscalatedWriter("claude", [`reviewer-1: ${step("claude")}`]));
     const error = await failure(root);
     expect(error.code).toBe("CONFIG_INVALID");
     const issues = issuesOf(error);
@@ -250,7 +250,7 @@ describe("archflow-local config reviewer-family policy", () => {
     // The remedy is the one that works: both chains extended through the failing index with complete route entries,
     // reviewer-1 taking the writer's family at that step, reviewer-2 keeping the base family.
     expect(issues[0]).toContain("extend reviewer-1 and reviewer-2 escalate through [0] with full {cli, model, effort} entries");
-    expect(issues[0]).toContain('reviewer-1 "codex", reviewer-2 "claude".');
+    expect(issues[0]).toContain('reviewer-1 "claude", reviewer-2 "codex".');
     expect(issues[0]!.length).toBeLessThanOrEqual(256);
   });
 
@@ -277,9 +277,9 @@ describe("archflow-local config reviewer-family policy", () => {
 
   it("accepts an implementer escalation whose reviewer pair swaps at the same index", async () => {
     const root = await repo();
-    for (const family of ["codex", "antigravity"]) {
+    for (const family of ["claude", "antigravity"]) {
       await put(root, ".archflow/config.yaml", withEscalatedWriter(family, [
-        `reviewer-1: { cli: codex, model: m, effort: high, escalate: [${step(family)}] }`,
+        `reviewer-1: { cli: claude, model: m, effort: high, escalate: [${step(family)}] }`,
       ]));
       await ok(root);
     }
@@ -288,12 +288,12 @@ describe("archflow-local config reviewer-family policy", () => {
   it("accepts a coherent override of the writer and both reviewers", async () => {
     const root = await repo();
     await put(root, ".archflow/config.yaml", withRoles([
-      `implementer: ${step("codex")}`, `reviewer-1: ${step("claude")}`,
-      `reviewer-2: { cli: codex, model: m, effort: high, escalate: [${step("codex")}] }`,
+      `implementer: ${step("claude")}`, `reviewer-1: ${step("codex")}`,
+      `reviewer-2: { cli: claude, model: m, effort: high, escalate: [${step("claude")}] }`,
     ]));
     const report = await ok(root);
-    expect(report.run.roles.implementer?.cli).toBe("codex");
-    expect(report.run.roles["reviewer-1"]?.cli).toBe("claude");
+    expect(report.run.roles.implementer?.cli).toBe("claude");
+    expect(report.run.roles["reviewer-1"]?.cli).toBe("codex");
   });
 });
 
