@@ -173,23 +173,27 @@ describe("prepare-spawn.mjs against the bundled archflow-local", () => {
     expect(resolved.files).not.toContain(join(elsewhere, "notes", "extra.md"));
   });
 
-  it("writes a packet from the milestone file", async () => {
+  it("keeps the design and checks for a complete feature together in its packet", async () => {
     const repo = repository("prepare-spawn-packet");
     const runDir = join(repo, ".archflow", "runs", "demo");
     mkdirSync(join(runDir, "milestones"), { recursive: true });
     writeFileSync(join(runDir, "milestones", "M1.md"), [
-      "# M1", "", "## Design", "", "### M1.1 Thing", "- detail", "", "## Tasks",
-      "| id | goal | files | acceptance tests | depends on | size | agent | review | lane |",
-      "|---|---|---|---|---|---|---|---|---|",
-      "| M1-T1 | Do it (M1.1) | `a.ts` | ok | — | S | impl | light | A |", "",
+      "# M1", "", "## Design", "", "### M1.1 Storage", "- persist selection: `pnpm test:store`", "",
+      "### M1.2 Picker", "- restore selection: `pnpm test:ui`", "", "## Tasks",
+      "| id | goal | files | acceptance tests | depends on | agent | review | lane |",
+      "|---|---|---|---|---|---|---|---|",
+      "| M1-T1 | Load presets | catalog.ts | lists presets | — | impl | full | A |",
+      "| M1-T2 | Remember selection (M1.1, M1.2) | store.ts, picker.ts | save and reopen | M1-T1 | impl | full | A |", "",
     ].join("\n"));
-    writeFileSync(join(runDir, "DEFERRED.md"), "- r1-F1 (minor): x → M1-T1 — later\n");
+    writeFileSync(join(runDir, "DEFERRED.md"), "- r1-F1 (minor): x → M1-T2 — later\n");
 
-    const packet = await json(repo, "packet", "--run", "demo", "--milestone", "M1", "--task", "M1-T1");
-    const packetPath = join(runDir, "packets", "M1-T1.md");
+    const packet = await json(repo, "packet", "--run", "demo", "--milestone", "M1", "--task", "M1-T2");
+    const packetPath = join(runDir, "packets", "M1-T2.md");
     const text = readFileSync(packetPath, "utf8");
-    expect(packet).toEqual({ packet_path: packetPath, bytes: Buffer.byteLength(text), dependency_rows: [], missing_dependency_rows: [], design_sections: ["M1.1"], carried_deferred: 1 });
-    expect(text).toContain("### M1.1 Thing\n- detail");
+    expect(packet).toEqual({ packet_path: packetPath, bytes: Buffer.byteLength(text), dependency_rows: ["M1-T1"], missing_dependency_rows: [], design_sections: ["M1.1", "M1.2"], carried_deferred: 1 });
+    expect(text).toContain("store.ts, picker.ts | save and reopen");
+    expect(text).toContain("### M1.1 Storage\n- persist selection: `pnpm test:store`");
+    expect(text).toContain("### M1.2 Picker\n- restore selection: `pnpm test:ui`");
   });
 
   it("uses the 300k cap for listed, unlisted and unreported models, with percentage as a fallback", async () => {

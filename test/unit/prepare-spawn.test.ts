@@ -417,6 +417,26 @@ describe("prepare-spawn packet", () => {
 `);
   });
 
+  it("keeps dependency rows under their own headers when an older milestone includes size", () => {
+    const milestoneText = `## Tasks
+| id | goal | files | acceptance tests | depends on | agent | review | lane |
+|---|---|---|---|---|---|---|---|
+| M3-T1 | Parse | parser.ts | ok | — | impl | full | A |
+| M3-T2 | Import | import.ts | ok | M3-T1, M2-T4 | impl | full | A |
+`;
+    const packet = helper.assemblePacket({ milestone: "M3", taskId: "M3-T2", milestoneText, otherMilestoneTexts: [OTHER] });
+    expect(packet.dependency_rows).toEqual(["M3-T1", "M2-T4"]);
+    expect(packet.text).toContain(`## Dependency rows
+
+| id | goal | files | acceptance tests | depends on | agent | review | lane |
+|---|---|---|---|---|---|---|---|
+| M3-T1 | Parse | parser.ts | ok | — | impl | full | A |
+
+| id | goal | files | acceptance tests | depends on | size | agent | review | lane |
+|---|---|---|---|---|---|---|---|---|
+| M2-T4 | Earlier | \`src/z.ts\` | ok | — | S | impl | light | A |`);
+  });
+
   it("reads the depends-on cell counted from the right when the goal or acceptance cell holds stray pipes", () => {
     // Guard test: the right-anchored read is already in place. A bare pipe outside code adds a cell to the left of the
     // dependency column, and a left-indexed lookup would read the acceptance cell instead.

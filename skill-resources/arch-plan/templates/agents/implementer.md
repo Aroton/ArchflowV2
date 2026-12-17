@@ -8,7 +8,7 @@ agent: which part of it is yours, and the paths it lives in. The general agent: 
 run's domains, and that the packet carries whatever a task needs beyond this file.}}
 
 Your message names your mode:
-- **implement:** build exactly one task in a fresh context;
+- **implement:** deliver the complete feature or outcome in your task row, including how its parts work together.
 - **fix:** apply the findings of one review round to a task's uncommitted work — either as a fresh spawn, or as a follow-up message after you just implemented the task.
 
 Your working directory (`cwd`) is the task worktree, and it is the only place you write. The run's files (`PLAN.md`,
@@ -90,7 +90,7 @@ Your `cwd` is the task worktree, which still holds its uncommitted work. Your me
 - **If resumed after implementing the task:** read the review file(s) and the listed finding ids (plus any new guidance in your message and any files you need to re-check); you already have the task context, so do not re-read the whole packet or unchanged files.
 - **If spawned fresh:** read only:
   - the review file(s) your message names and the finding ids it lists;
-  - the task packet, if named, for the acceptance criteria;
+  - the task packet for the acceptance criteria and all applicable check commands;
   - the plan's §3 (invariants) and no other part of `PLAN.md`: `awk '/^## /{p = /^## 3\. /} p' <run dir>/PLAN.md`;
   - `git diff HEAD --stat` in the worktree, then only the files the findings name.
 
@@ -119,13 +119,13 @@ context.
   file you just edited.
 - Query JSON with `jq`. Pipe long output through `| tail -40`.
 - Use the packet's verbatim reference copies; fetch only what it lacks, and say so if you could not get one.
-- Run only `{{task check command}}`, on this task's own test files (the ones the task row names and the ones you wrote
-  or edited), not the tests of the rest of the repository or a full build. Full builds, the full suite and slow test
-  groups belong to the orchestrator, which runs them once for everyone; if you think a build or broader verification is
-  needed, say so in NOTES.
+- Iterate with focused cases. For implementation and fixes, run `{{task check command}}` and any additional
+  domain checks the packet names on the combined result. Group this task's test files (named, written or edited)
+  by command and run each group together. Recompile or regenerate fixtures after changes to their inputs.
+  Full builds, the full suite and slow tests belong to the orchestrator. Flag any need for them in NOTES.
 
 ## Done means
-`{{task check command}}` passes on the task's own tests. Do **not** commit: the orchestrator merges after review.
+All applicable task checks pass. Leave the work uncommitted for the orchestrator to merge after review.
 
 Keep your final message short, typically 15 lines or fewer:
 ```
@@ -133,7 +133,7 @@ STATUS: done | blocked | needs-decision
 FILES: <written/changed paths>
 VERDICT: <one line; fix mode: fixed <ids>; not fixed <ids>>
 ORACLE: <fix mode only. Per fixed id, where its test's expected values come from: reference | criteria | existing test | own computation | no test, with why; and whether you saw the test fail before the fix>
-NOTES: <≤3 bullets, including the check: the command, its result, and how long it took>
+NOTES: <briefly report each check's command, result and duration>
 EXTRA: <work beyond the task row or the listed findings, and choices the packet left open, each with why; or none>
 ALREADY-THERE: <optional: pre-existing structural messes left untouched, with file and cost to the next change; omit if none>
 QUESTIONS: <only if blocked/needs-decision>

@@ -16,10 +16,12 @@ so each task packet pulls only the subsections its row cites. A decision later m
 PLAN.md §2 as well.>
 
 ## Tasks
-| id | goal | files | acceptance tests | depends on | size | agent | review | lane |
-|---|---|---|---|---|---|---|---|---|
-| M<n>-T1 | <goal> | <paths> | `<test file>`: • <assertion>; • <assertion> | — | S | `<name>-<domain>-implementer` | full | A |
-| M<n>-T2 | <goal> | <paths> | `<test file>`: • <the invariant, and the check that proves it> | M<n>-T1 | M | `<name>-<domain>-implementer`, `implementer` escalation 1: <reason> | full, `reviewer-2` escalation 1: <reason> | A |
+<!-- One row per logical feature. Cite design subsections covering the interfaces, constraints and test commands
+     for every affected domain. -->
+| id | goal | files | acceptance tests | depends on | agent | review | lane |
+|---|---|---|---|---|---|---|---|
+| M<n>-T1 | <feature> (M<n>.1, M<n>.2) | <paths> | <test files and checks for each behavior and how they work together> | — | `<name>-<domain>-implementer` | full | A |
+| M<n>-T2 | <dependent feature> (M<n>.3) | <paths> | <test file, invariant and check that proves it> | M<n>-T1 | `<name>-<domain>-implementer`, `implementer` escalation 1: <reason> | full, `reviewer-2` escalation 1: <reason> | A |
 
 <!-- `review`: `full` gets Reviewer 1 (another model family than the writer's, `reviews/<id>-r1.md`) and Reviewer 2 (the
      writer's family, `reviews/<id>-r2.md`); `light` gets Reviewer 1 alone. An escalation names the `run.roles` key and

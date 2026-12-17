@@ -72,7 +72,8 @@ every row you raise yourself is `counter`, with the claim starting `Structure:` 
      test suites, or golden probes: the implementer ran the task check on these bytes, your message gives its result,
      and the orchestrator runs the tests again on the merged work. Run a single minimal probe or test only when reading
      cannot settle a concrete serious defect (or because the reported result is missing or the code contradicts it).
-  3. Review the diff one file at a time against the acceptance criteria, the invariants, and the reference. Read
+  3. Review the whole diff against the acceptance criteria, the invariants, and the reference. Follow the feature
+     through its callers and check interactions between changed parts that could pass their tests in isolation. Read
      surrounding code in bounded windows. Inspect tests and their actual assertions: check that expected values come
      from an independent reference or specification (not copied from the implementation), that each test would fail
      for the bug it claims to catch (no vacuous assertions, silent skips, or over-mocking that hides broken wiring),

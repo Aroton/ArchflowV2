@@ -368,7 +368,7 @@ export function assemblePacket({ milestone, taskId, milestoneText, deferredText 
   for (const id of dependencyIds) {
     const found = [milestoneText, ...otherMilestoneTexts].map((text) => findRow(text, id)).find(Boolean);
     if (found === undefined) missing.push(id);
-    else dependencyRows.push({ id, row: found.row });
+    else dependencyRows.push({ id, ...found });
   }
 
   const lines = milestoneText.split("\n");
@@ -383,9 +383,13 @@ export function assemblePacket({ milestone, taskId, milestoneText, deferredText 
   const arrow = new RegExp(`→\\s*${escapeRegExp(taskId)}(?![\\w-])`, "u");
   const deferred = deferredText.split("\n").filter((line) => /^\s*- /u.test(line) && arrow.test(line));
 
-  const table = (rows) => [own.header, own.separator, ...rows].join("\n");
-  const parts = [`# Packet ${taskId} (${milestone})`, "## Task row", table([own.row]), "## Dependency rows"];
-  parts.push(dependencyRows.length === 0 ? "None." : table(dependencyRows.map((dependency) => dependency.row)));
+  // Older milestones can have extra columns. Keep each row under its source header in dependency order.
+  const table = (rows) => rows.map(({ header, separator, row }, index) => {
+    if (index > 0 && rows[index - 1].header === header) return row;
+    return (index > 0 ? "\n" : "") + [header, separator, row].join("\n");
+  }).join("\n");
+  const parts = [`# Packet ${taskId} (${milestone})`, "## Task row", table([own]), "## Dependency rows"];
+  parts.push(dependencyRows.length === 0 ? "None." : table(dependencyRows));
   if (missing.length > 0) parts.push(missing.map((id) => `- ${id}: no row in the milestone files (its milestone may be compacted).`).join("\n"));
   if (cited.length > 0) {
     parts.push(`## Design (${cited.map((section) => section.id).join(", ")})`, ...cited.map((section) => section.text));

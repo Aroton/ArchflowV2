@@ -63,11 +63,12 @@ carry it too.>
 | Purpose | Command |
 |---|---|
 | Task check (implementers and fixers): the task's own test files, by name, plus typecheck such as `tsc --noEmit` or `cargo check`, and lint; never tests selected by what imports the changed files, a whole suite or a full build | `<command taking test files>` |
-| Merge check (orchestrator, once after the tasks in flight together are merged): the task check over those tasks' test files | `<the same command>` |
+| Merge check (orchestrator, after the tasks in flight together are merged) | <each applicable task command once over its group's test files> |
 | Full validation (orchestrator, at each context compaction and milestone gate): full build, full suite and slow test groups. Takes <duration> today | `<command>` |
 | Install dependencies in a fresh worktree: the cheapest setup that is correct, such as an offline or cached install | `<command>` |
 
-<Add a task check row per domain when a domain validates its work differently.> Each run of the tests has one owner
+<List distinct task commands by domain. For a feature spanning domains, include all applicable commands in its
+task row or the design subsections it cites.> Each run of the tests has one owner
 (the protocol's "Where tests run"): implementers and fixers run the task check, reviewers read the result instead of
 repeating it, and the orchestrator runs the merge check and full validation. Agents run install, build, typecheck, lint
 and test commands directly — backgrounding anything expected to run longer than about two minutes on hosts whose shell
@@ -140,7 +141,8 @@ rest can be designed well. The plan chooses each gate's lenses,
 except that the last milestone always runs fidelity, over every requirement in §1, and runtime.>
 
 ## 8. Tasks (shared)
-Sizes: S ≤ ~150 changed lines, M ≤ ~300, L ≤ ~400 (split larger rows before spawning; target well under ~80 turns). `Tn` hard dependency, `Tn (soft)` preference.
+Each task delivers one logical feature or independently testable outcome. Its implementation, integration and tests
+go through review together. `Tn` is a hard dependency and `Tn (soft)` is a preference.
 
 Review depth: `full` is the default for tasks that change behavior or fall under an approval rule or constitution trigger,
 and gets two reviewers: Reviewer 1 from another model family than the writer's, and Reviewer 2 from the writer's.
